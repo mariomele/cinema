@@ -53,7 +53,7 @@ footer{padding:20px max(20px,env(safe-area-inset-left)) calc(20px + env(safe-are
 {
   // Per aggiungere una nuova app: crea la sua cartella nel repo e aggiungi una riga qui.
   const APPS = [
-    {href:'set/', icon:'set/icons/icon-192.png', name:'Script Supervisor', desc:'Note di edizione: ciak, buone, riserve e scarti, report di giornata, foto di continuity. Esporta PDF ed Excel.'}
+    {href:'supervisor/', icon:'supervisor/icons/icon-192.png', name:'Script Supervisor', desc:'Note di edizione: ciak, buone, riserve e scarti, report di giornata, foto di continuity. Esporta PDF ed Excel.'}
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   document.getElementById('apps').innerHTML = APPS.map(a =>
