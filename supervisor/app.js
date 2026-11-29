@@ -52,9 +52,9 @@ function load() {
 }
 function migrate(p) {
   if (p.tcAuto === undefined) p.tcAuto = true;
-  p.slate = Object.assign({clip:'', tcStart:'', notes:'', tags:[], size:'', move:'', fps:'', iso:'', stop:'', shutter:'', wb:'', filter:'', sound:''}, p.slate);
-  (p.scenes||[]).forEach(s => { s.cont = Object.assign({cast:'', costumi:'', trucco:'', oggetti:'', scenografia:'', note:''}, s.cont); s.photos = s.photos || []; if (s.est === undefined) s.est = null; });
-  (p.takes||[]).forEach(t => { t.fav = !!t.fav; t.photos = t.photos || []; t.tags = t.tags || []; });
+  p.slate = Object.assign({audio:[], clip:'', tcStart:'', notes:'', tags:[], size:'', move:'', fps:'', iso:'', stop:'', shutter:'', wb:'', filter:'', sound:''}, p.slate);
+  (p.scenes||[]).forEach(s => { s.cont = Object.assign({cast:'', costumi:'', trucco:'', oggetti:'', scenografia:'', note:''}, s.cont); s.photos = s.photos || []; s.audio = s.audio || []; if (s.est === undefined) s.est = null; });
+  (p.takes||[]).forEach(t => { t.fav = !!t.fav; t.photos = t.photos || []; t.tags = t.tags || []; t.audio = t.audio || []; });
 }
 let saveT;
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Memoria piena: esporta un backup'); } }
@@ -81,6 +81,13 @@ function compress(file, max = 1400, q = .74) {
   });
 }
 
+async function addFiles(files, push, collect) {
+  files = [...(files||[])]; if (!files.length) return 0; collect(); let ok = 0;
+  if (files.length > 1) toast(`Carico ${files.length} foto…`);
+  for (const f of files) { try { const data = await compress(f); const pid = uid(); await idb.set(pid, data); push(pid); ok++; } catch (x) {} }
+  if (ok < files.length) toast(`${files.length - ok} foto non caricate`);
+  return ok;
+}
 /* ---------- ui helpers ---------- */
 let toastT;
 function toast(msg, action, fn) {
@@ -91,7 +98,7 @@ function toast(msg, action, fn) {
 }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const dlg = $('#dlg'), dform = $('#dlgForm');
-function openDlg(html, onClick) { dform.innerHTML = html; dform.onclick = onClick || null; dlg.showModal(); }
+function openDlg(html, onClick) { dform.innerHTML = html; dform.onclick = onClick || null; if (!dlg.open) dlg.showModal(); }
 function closeDlg() { dlg.close(); dform.onclick = null; }
 dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
 function ask(msg, ok = 'Conferma', danger = true) {
@@ -155,7 +162,8 @@ function vCiak() {
     <div class="recrow"><div class="clock ${live?'live':''}" id="clock">${fmtClock(clockMs())}</div>
       <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button></div>
     <div class="tagrow">${TAGS.map(t => `<button type="button" class="chip ${s.tags.includes(t)?'on':''}" data-a="stag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-    <textarea class="snotes" id="sNotes" rows="2" placeholder="Note: recitazione, tecnica, raccordo…">${esc(s.notes)}</textarea>
+    ${dwrap(`<textarea class="snotes" id="sNotes" rows="2" placeholder="Note: recitazione, tecnica, raccordo…">${esc(s.notes)}</textarea>`, 'onslate')}
+    <div class="slmemo">${memoUI(s.audio)}</div>
     <div class="rate3">
       <button type="button" class="rbtn ok" data-a="save" data-r="ok">BUONA<small>salva e avanza</small></button>
       <button type="button" class="rbtn hold" data-a="save" data-r="hold">RISERVA<small>salva e avanza</small></button>
@@ -194,7 +202,7 @@ function takeRow(t) {
     <button type="button" class="fav ${t.fav?'on':''}" data-a="fav" data-id="${esc(t.id)}" aria-label="Scelta regia" aria-pressed="${t.fav}">★</button>
     <button type="button" class="tmain" data-a="edit" data-id="${esc(t.id)}">
       <span class="tn">T${esc(t.take)}</span>
-      <span class="tmeta">${esc(meta)}${t.photos?.length?` · ${t.photos.length} foto`:''}</span>
+      <span class="tmeta">${esc(meta)}${t.photos?.length?` · ${t.photos.length} foto`:''}${t.audio?.length?` · ${t.audio.length} audio`:''}</span>
       ${t.notes?`<span class="tnote">${esc(t.notes)}</span>`:''}
       ${t.tags?.length?`<span class="ttags">${t.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
     </button>
@@ -221,14 +229,14 @@ function saveTake(rating) {
   const dup = p.takes.some(t => t.dayId === d.id && String(t.scene) === String(s.scene) && String(t.shot) === String(s.shot) && String(t.take) === take);
   const t = {id:uid(), dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take, cam:s.cam, card:s.card, clip:s.clip||'', tc: s.tcStart || (p.tcAuto ? tcNow(s.fps||p.fps) : ''), lens:s.lens,
     size:s.size, move:s.move, fps:s.fps||p.fps, iso:s.iso, stop:s.stop, shutter:s.shutter, wb:s.wb, filter:s.filter, sound:s.sound,
-    dur: dur ? Math.round(dur*10)/10 : null, rating, fav:false, tags:[...s.tags], notes:s.notes.trim(), photos:[], time:hhmm(start), created:Date.now()};
+    dur: dur ? Math.round(dur*10)/10 : null, rating, fav:false, tags:[...s.tags], notes:s.notes.trim(), photos:[], audio:[...(s.audio||[])], time:hhmm(start), created:Date.now()};
   p.takes.push(t);
   if (!d.first) d.first = t.time;
-  const prevClip = s.clip; s.take = (parseInt(take) || 0) + 1; s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.notes = ''; s.tags = []; if (s.clip) s.clip = incClip(s.clip);
+  const prevClip = s.clip; s.take = (parseInt(take) || 0) + 1; s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.notes = ''; s.tags = []; s.audio = []; if (s.clip) s.clip = incClip(s.clip);
   save(); buzz(rating === 'ok' ? 30 : [20,40,20]);
   vCiak();
   toast(`${dup?'Attenzione, take doppio · ':''}Sc.${t.scene}/${t.shot}/T${t.take} · ${R[rating].l}`, 'Annulla', () => {
-    p.takes = p.takes.filter(x => x.id !== t.id); s.take = t.take; s.notes = t.notes; s.tags = t.tags; s.clip = prevClip; save(); vCiak();
+    p.takes = p.takes.filter(x => x.id !== t.id); s.take = t.take; s.notes = t.notes; s.tags = t.tags; s.audio = t.audio; s.clip = prevClip; save(); vCiak();
   });
 }
 
@@ -252,16 +260,14 @@ async function editTake(id) {
       <div class="grid2" style="margin-top:10px">${f('time','Ora','type="time"')}<label class="fld"><span>Giornata</span><select name="dayId">${p.days.map(d=>`<option value="${esc(d.id)}" ${d.id===w.dayId?'selected':''}>G${esc(d.n)} · ${esc(fmtDate(d.date))}</option>`).join('')}</select></label></div>
       <p class="fld" style="margin:14px 0 6px"><span>Tag</span></p>
       <div class="dtags">${TAGS.map(x=>`<button type="button" class="chip ${w.tags.includes(x)?'on':''}" data-a="tg" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-      <label class="fld" style="margin-top:12px"><span>Note</span><textarea name="notes">${esc(w.notes)}</textarea></label>
+      <label class="fld" style="margin-top:12px"><span>Note</span>${dwrap(`<textarea name="notes">${esc(w.notes)}</textarea>`)}</label>
+      <p class="fld" style="margin:14px 0 6px"><span>Note vocali</span></p>${memoUI(w.audio)}
       <p class="fld" style="margin:14px 0 6px"><span>Foto di continuity</span></p>
-      <div class="photos" id="phs">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt=""><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
-        <label class="addph"><b>+</b>Foto<input type="file" accept="image/*" capture="environment" hidden id="phIn"></label></div>
+      <div class="photos" id="phs">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt="" data-a="view" data-pid="${esc(pid)}"><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
+        <label class="addph"><b>+</b>Scatta<input type="file" accept="image/*" capture="environment" hidden id="phIn"></label><label class="addph"><b>▦</b>Album<input type="file" accept="image/*" multiple hidden id="phAl"></label></div>
       <div class="dact"><button type="button" class="btn danger" data-a="del">Elimina</button><button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
     for (const el of dform.querySelectorAll('.ph')) { const src = await idb.get(el.dataset.pid).catch(()=>null); if (src) el.querySelector('img').src = src; }
-    $('#phIn').onchange = async e => {
-      const file = e.target.files[0]; if (!file) return;
-      try { const data = await compress(file); const pid = uid(); await idb.set(pid, data); collect(); w.photos.push(pid); draw(); } catch (x) { toast('Foto non caricata'); }
-    };
+    $('#phIn').onchange = $('#phAl').onchange = async e => { const n = await addFiles(e.target.files, pid => w.photos.push(pid), collect); if (n) draw(); };
   };
   const collect = () => { const fd = new FormData(dform); for (const k of ['scene','shot','take','cam','card','clip','tc','lens','time','notes','dayId',...SETUP_KEYS]) if (fd.has(k)) w[k] = String(fd.get(k)).trim(); if (fd.has('dur')) w.dur = parseDur(fd.get('dur')); };
   const onClick = async e => {
@@ -269,9 +275,13 @@ async function editTake(id) {
     if (a === 'close') closeDlg();
     if (a === 'r') { collect(); w.rating = w.rating === b.dataset.r ? null : b.dataset.r; dform.querySelectorAll('.rseg button').forEach(x => x.classList.toggle('on', x.dataset.r === w.rating)); }
     if (a === 'fv') { w.fav = !w.fav; b.classList.toggle('on', w.fav); }
+    if (a === 'view') { collect(); viewPhoto(b.dataset.pid, {scene:w.scene, pending: () => w.photos.map(id => ({id, scene:String(w.scene), label:`Sc. ${w.scene} / ${w.shot} / T${w.take}`})), add: pid => { collect(); w.photos.push(pid); draw(); }}); }
+    if (a === 'mrec') { collect(); memoToggle(b, m => { if (m) { w.audio.push(m); } draw(); }); }
+    if (a === 'mplay') memoPlay(b, b.dataset.mid);
+    if (a === 'mdel') { collect(); w.audio = w.audio.filter(x => x.id !== b.dataset.mid); draw(); }
     if (a === 'tg') { const x = b.dataset.t; w.tags = w.tags.includes(x) ? w.tags.filter(y=>y!==x) : [...w.tags, x]; b.classList.toggle('on'); }
     if (a === 'phdel') { collect(); w.photos = w.photos.filter(x => x !== b.dataset.pid); draw(); }
-    if (a === 'ok') { collect(); const gone = t.photos.filter(x => !w.photos.includes(x)); gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()}); save(); closeDlg(); render(); toast('Ciak aggiornato'); }
+    if (a === 'ok') { collect(); const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))]; gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()}); save(); closeDlg(); render(); toast('Ciak aggiornato'); }
     if (a === 'del') {
       closeDlg(); const i = p.takes.indexOf(t); p.takes.splice(i, 1); save(); render();
       toast(`Eliminato Sc.${t.scene}/${t.shot}/T${t.take}`, 'Annulla', () => { p.takes.splice(i, 0, t); save(); render(); });
@@ -316,7 +326,7 @@ function sceneRow(s, p) {
   </div>`;
 }
 function editScene(id) {
-  const p = P(); const s = id ? p.scenes.find(x => x.id === id) : {id:uid(), num:'', desc:'', ie:'INT', dn:'GIORNO', set:'', pages:'', est:null, done:false, cont:{cast:'', costumi:'', trucco:'', oggetti:'', scenografia:'', note:''}, photos:[]};
+  const p = P(); const s = id ? p.scenes.find(x => x.id === id) : {id:uid(), num:'', desc:'', ie:'INT', dn:'GIORNO', set:'', pages:'', est:null, done:false, cont:{cast:'', costumi:'', trucco:'', oggetti:'', scenografia:'', note:''}, photos:[], audio:[]};
   const isNew = !id;
   const w = JSON.parse(JSON.stringify(s));
   const opt = (v, arr) => arr.map(x => `<option ${x===v?'selected':''}>${x}</option>`).join('');
@@ -333,21 +343,26 @@ function editScene(id) {
       <label class="fld"><span>Durata stimata</span><input name="est" value="${esc(fmtDur(w.est))}" placeholder="1:30" inputmode="numeric"></label></div>
     <label class="fld" style="margin-top:10px"><span>Descrizione</span><textarea name="desc">${esc(w.desc)}</textarea></label>
     <h3 style="margin:18px 0 8px">Scheda di raccordo</h3>
-    <div class="grid2">${CONT.map(([k,l]) => `<label class="fld ${k==='note'||k==='cast'?'full':''}"><span>${l}</span><textarea name="c_${k}" rows="2">${esc(w.cont[k])}</textarea></label>`).join('')}</div>
+    <div class="grid2">${CONT.map(([k,l]) => `<label class="fld ${k==='note'||k==='cast'?'full':''}"><span>${l}</span>${dwrap(`<textarea name="c_${k}" rows="2">${esc(w.cont[k])}</textarea>`)}</label>`).join('')}</div>
+    <p class="fld" style="margin:14px 0 6px"><span>Note vocali di raccordo</span></p>${memoUI(w.audio)}
     <p class="fld" style="margin:14px 0 6px"><span>Foto di raccordo della scena</span></p>
-    <div class="photos">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt=""><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
-      <label class="addph"><b>+</b>Foto<input type="file" accept="image/*" capture="environment" hidden id="sphIn"></label></div>
+    <div class="photos">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt="" data-a="view" data-pid="${esc(pid)}"><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
+      <label class="addph"><b>+</b>Scatta<input type="file" accept="image/*" capture="environment" hidden id="sphIn"></label><label class="addph"><b>▦</b>Album<input type="file" accept="image/*" multiple hidden id="sphAl"></label></div>
     <div class="dact">${isNew?'<span></span>':'<button type="button" class="btn danger" data-a="del">Elimina</button>'}<button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
     for (const el of dform.querySelectorAll('.ph')) { const src = await idb.get(el.dataset.pid).catch(()=>null); if (src) el.querySelector('img').src = src; }
-    $('#sphIn').onchange = async e => { const file = e.target.files[0]; if (!file) return;
-      try { const data = await compress(file); const pid = uid(); await idb.set(pid, data); collect(); w.photos.push(pid); draw(); } catch (x) { toast('Foto non caricata'); } };
+    $('#sphIn').onchange = $('#sphAl').onchange = async e => { const n = await addFiles(e.target.files, pid => w.photos.push(pid), collect); if (n) draw(); };
   };
   const onClick = e => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'close') closeDlg();
+    const b = e.target.closest('[data-a]');
     if (a === 'phdel') { collect(); w.photos = w.photos.filter(x => x !== e.target.closest('[data-pid]').dataset.pid); draw(); }
+    if (a === 'view') { collect(); viewPhoto(b.dataset.pid, {scene:w.num, pending: () => w.photos.map(id => ({id, scene:String(w.num), label:`Sc. ${w.num} · raccordo`})), add: pid => { collect(); w.photos.push(pid); draw(); }}); }
+    if (a === 'mrec') { collect(); memoToggle(b, m => { if (m) w.audio.push(m); draw(); }); }
+    if (a === 'mplay') memoPlay(b, b.dataset.mid);
+    if (a === 'mdel') { collect(); w.audio = w.audio.filter(x => x.id !== b.dataset.mid); draw(); }
     if (a === 'ok') { collect(); if (!w.num) { toast('Inserisci il numero di scena'); return; }
-      s.photos.filter(x => !w.photos.includes(x)).forEach(x => idb.del(x).catch(()=>{}));
+      [...s.photos.filter(x => !w.photos.includes(x)), ...(s.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))].forEach(x => idb.del(x).catch(()=>{}));
       Object.assign(s, w); if (isNew) p.scenes.push(s); save(); closeDlg(); render(); }
     if (a === 'del') { const i = p.scenes.indexOf(s); p.scenes.splice(i, 1); save(); closeDlg(); render(); toast('Scena eliminata', 'Annulla', () => { p.scenes.splice(i, 0, s); save(); render(); }); }
   };
@@ -421,7 +436,7 @@ function vReport() {
     <div class="card"><h3>Selezione per il montaggio</h3>
       <div class="sel">${selKeys.length ? selKeys.map(k => `<div class="selr"><span class="k">${esc(k)}</span><span class="v">${sel.get(k).sort((a,b)=>Number(a.take)-Number(b.take)).map(t=>`<span class="pill ${t.rating==='hold'?'hold':''}">${t.fav?'★ ':''}T${esc(t.take)}${t.cam?' '+esc(t.cam):''}</span>`).join('')}</span></div>`).join('') : '<p class="note">Le buone (verde) e le riserve (ambra) compaiono qui, divise per scena e inquadratura. La stella indica la scelta della regia.</p>'}</div>
     </div>
-    <div class="card"><label class="fld"><span>Note di giornata (ritardi, problemi, cambi di piano, raccordi da ricordare)</span><textarea data-df="notes" data-day="${esc(d.id)}" rows="5">${esc(d.notes)}</textarea></label></div>
+    <div class="card"><label class="fld"><span>Note di giornata (ritardi, problemi, cambi di piano, raccordi da ricordare)</span>${dwrap(`<textarea data-df="notes" data-day="${esc(d.id)}" rows="5">${esc(d.notes)}</textarea>`)}</label></div>
     <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-a="pdfday">PDF della giornata</button><button type="button" class="btn" data-a="xlsx">Excel</button></div>
     </div>`;
 }
@@ -525,7 +540,7 @@ async function exportPDF(all) {
       doc.setTextColor(...(col[0]===20?col:col.map(v=>Math.round(v*.78)))); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(String(v), x, y+6); doc.setFontSize(8.5);
     });
     doc.setTextColor(20);
-    const body = ts.map(t => [t.time||'', t.scene, t.shot, t.take, t.cam||'', t.card||'', t.clip||'', t.tc||'', fmtDur(t.dur), setupLine(t), (t.rating?R[t.rating].l:'—') + (t.fav?' ★':''), (t.tags||[]).join(', '), t.notes||'']);
+    const body = ts.map(t => [t.time||'', t.scene, t.shot, t.take, t.cam||'', t.card||'', t.clip||'', t.tc||'', fmtDur(t.dur), setupLine(t), (t.rating?R[t.rating].l:'—') + (t.fav?' ★':''), (t.tags||[]).join(', '), (t.notes||'') + (t.audio?.length ? `${t.notes?' · ':''}[${t.audio.length} nota vocale]` : '')]);
     doc.autoTable({
       startY: 60, margin:{left:M, right:M},
       head:[['Ora','Sc.','Inq.','Take','Cam','Card','Clip','TC','Durata','Setup','Valutazione','Tag','Note']],
@@ -603,7 +618,9 @@ async function exportXLSX() {
 
 async function backup() {
   const p = P(), photos = {};
+  const toURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); });
   for (const pid of [...p.takes.flatMap(t => t.photos||[]), ...p.scenes.flatMap(s => s.photos||[])]) { const v = await idb.get(pid).catch(()=>null); if (v) photos[pid] = v; }
+  for (const m of [...p.takes.flatMap(t => t.audio||[]), ...p.scenes.flatMap(s => s.audio||[]), ...(p.slate.audio||[])]) { const v = await idb.get(m.id).catch(()=>null); if (v) photos[m.id] = typeof v === 'string' ? v : await toURL(v); }
   const blob = new Blob([JSON.stringify({app:'ciak', v:1, exported:new Date().toISOString(), project:p, photos})], {type:'application/json'});
   deliver(blob, `${safeName(p.title)}_backup_${localDate()}.json`);
 }
@@ -614,7 +631,7 @@ async function importBackup(e) {
     if (data.app !== 'ciak' || !data.project || !Array.isArray(data.project.takes)) throw new Error('fmt');
     const pr = data.project; migrate(pr); const i = S.projects.findIndex(x => x.id === pr.id);
     if (i >= 0 && !(await ask(`“${pr.title}” esiste già su questo telefono. Sostituirlo con il backup?`, 'Sostituisci'))) return;
-    for (const [k, v] of Object.entries(data.photos || {})) if (typeof v === 'string' && v.startsWith('data:image/')) await idb.set(k, v);
+    for (const [k, v] of Object.entries(data.photos || {})) { if (typeof v !== 'string') continue; if (v.startsWith('data:image/')) await idb.set(k, v); else if (v.startsWith('data:audio/')) await idb.set(k, await (await fetch(v)).blob()); }
     if (i >= 0) S.projects[i] = pr; else S.projects.push(pr);
     S.cur = pr.id; save(); render(); toast('Backup importato');
   } catch (x) { toast('File di backup non valido'); }
@@ -715,9 +732,134 @@ async function pdfContinuity(doc, p, scenes, W, M) {
   }
 }
 
+/* ---------- voice: dictation + audio memos ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let dictR = null;
+function dictate(btn) {
+  const ta = btn.closest('.dwrap')?.querySelector('textarea'); if (!ta) return;
+  if (dictR) { dictR.stop(); return; }
+  if (!SR) { toast('Dettatura non disponibile qui: usa il microfono della tastiera'); return; }
+  const r = new SR(); r.lang = 'it-IT'; r.interimResults = true; r.continuous = true;
+  const base = ta.value ? ta.value.replace(/\s*$/, ' ') : ''; let fin = '';
+  r.onresult = e => { let mid = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t + ' '; else mid += t; }
+    ta.value = (base + fin + mid).replace(/\s+$/, mid ? '' : ' '); ta.dispatchEvent(new Event('input', {bubbles:true})); };
+  r.onerror = e => { if (e.error === 'not-allowed') toast('Consenti il microfono per dettare'); else if (e.error !== 'aborted' && e.error !== 'no-speech') toast('Dettatura interrotta'); };
+  r.onend = () => { dictR = null; document.querySelectorAll('.mic.on').forEach(x => x.classList.remove('on')); ta.value = ta.value.trimEnd(); ta.dispatchEvent(new Event('input', {bubbles:true})); };
+  try { r.start(); dictR = r; btn.classList.add('on'); buzz(20); } catch (e) { toast('Dettatura non avviata'); }
+}
+const dwrap = (ta, cls = '') => `<div class="dwrap ${cls}">${ta}<button type="button" class="mic" data-a="dict" aria-label="Detta la nota"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>`;
+
+const REC = {mr:null, stream:null, chunks:[], t0:0, iv:null, btn:null, done:null};
+async function memoToggle(btn, done) {
+  if (REC.mr) { REC.mr.stop(); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Registrazione audio non supportata da questo browser'); return; }
+  try { REC.stream = await navigator.mediaDevices.getUserMedia({audio:true}); } catch (e) { toast('Consenti il microfono per registrare'); return; }
+  const mime = ['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+  const mr = new MediaRecorder(REC.stream, mime ? {mimeType:mime} : {});
+  Object.assign(REC, {mr, chunks:[], t0:Date.now(), btn, done});
+  mr.ondataavailable = e => e.data.size && REC.chunks.push(e.data);
+  mr.onstop = async () => {
+    clearInterval(REC.iv); REC.stream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(REC.chunks, {type: mr.mimeType || 'audio/webm'}), dur = (Date.now() - REC.t0)/1000, cb = REC.done;
+    Object.assign(REC, {mr:null, stream:null, btn:null, done:null});
+    if (dur < .6 || !blob.size) { toast('Nota troppo breve'); cb(null); return; }
+    const id = uid(); await idb.set(id, blob); buzz(20); cb({id, dur:Math.round(dur*10)/10, at:hhmm()});
+  };
+  mr.start(250); buzz(40); btn.classList.add('live');
+  REC.iv = setInterval(() => { if (REC.btn && REC.btn.isConnected) REC.btn.querySelector('span').textContent = 'Stop ' + fmtDur((Date.now() - REC.t0)/1000); }, 250);
+}
+let player = null;
+async function memoPlay(btn, id) {
+  if (player) { player.pause(); const was = player.dataset.id; player = null; document.querySelectorAll('.memo .pl.on').forEach(x => x.classList.remove('on')); if (was === id) return; }
+  const blob = await idb.get(id).catch(() => null); if (!blob) { toast('Audio non trovato'); return; }
+  const a = new Audio(URL.createObjectURL(blob)); a.dataset.id = id; player = a; btn.classList.add('on');
+  a.onended = () => { btn.classList.remove('on'); URL.revokeObjectURL(a.src); player = null; };
+  a.play().catch(() => { toast('Riproduzione non riuscita'); btn.classList.remove('on'); });
+}
+const memoUI = list => `<div class="memos">${(list||[]).map((m,i) => `<div class="memo"><button type="button" class="pl" data-a="mplay" data-mid="${esc(m.id)}" aria-label="Ascolta"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><span>Nota ${i+1} · ${fmtDur(m.dur)}${m.at?' · '+esc(m.at):''}</span><button type="button" class="md" data-a="mdel" data-mid="${esc(m.id)}" aria-label="Elimina nota vocale">✕</button></div>`).join('')}
+  <button type="button" class="mrec ${REC.mr?'live':''}" data-a="mrec"><i></i><span>${REC.mr?'Stop':'Registra nota vocale'}</span></button></div>`;
+
+/* ---------- photo viewer, compare, guided continuity camera ---------- */
+const vw = $('#vw');
+let camStream = null;
+function stopCam() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+vw.addEventListener('close', stopCam);
+function allPhotos(p) {
+  return [...p.scenes.flatMap(s => (s.photos||[]).map(id => ({id, scene:String(s.num), label:`Sc. ${s.num} · raccordo`}))),
+          ...p.takes.flatMap(t => (t.photos||[]).map(id => ({id, scene:String(t.scene), label:`Sc. ${t.scene} / ${t.shot} / T${t.take}`})))];
+}
+let vctx = null;
+const photoPool = () => { const seen = new Set(); return [...(vctx?.pending ? vctx.pending() : []), ...allPhotos(P())].filter(x => !seen.has(x.id) && seen.add(x.id)); };
+const labelOf = id => photoPool().find(x => x.id === id)?.label || 'Foto';
+function vwOpen(html, onClick) { vw.innerHTML = html; vw.onclick = onClick; if (!vw.open) vw.showModal(); }
+async function fillImgs(root) { for (const im of root.querySelectorAll('img[data-src]')) { const s = await idb.get(im.dataset.src).catch(() => null); if (s) im.src = s; } }
+function viewPhoto(pid, ctx) {
+  stopCam(); vctx = ctx;
+  vwOpen(`<div class="vbar"><b>${esc(ctx.label || labelOf(pid))}</b><button type="button" class="vx" data-a="vclose" aria-label="Chiudi">✕</button></div>
+    <div class="vstage"><img data-src="${esc(pid)}" alt=""></div>
+    <div class="vact"><button type="button" data-a="vcmp">Confronta</button><button type="button" class="pri" data-a="vghost">Raccordo guidato</button></div>`,
+  e => { const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'vclose') vw.close(); if (a === 'vcmp') pickCompare(pid, ctx); if (a === 'vghost') ghostCam(pid, ctx); });
+  fillImgs(vw);
+}
+function pickCompare(pid, ctx) {
+  const ph = photoPool().filter(x => x.id !== pid);
+  const same = ph.filter(x => x.scene === String(ctx.scene)), other = ph.filter(x => x.scene !== String(ctx.scene));
+  const grid = arr => `<div class="vgrid">${arr.map(x => `<button type="button" data-a="vpick" data-pid="${esc(x.id)}"><img data-src="${esc(x.id)}" alt=""><span>${esc(x.label)}</span></button>`).join('')}</div>`;
+  vwOpen(`<div class="vbar"><b>Confronta con…</b><button type="button" class="vx" data-a="vback" aria-label="Indietro">←</button></div>
+    <div class="vscroll">${ph.length ? (same.length ? `<h4>Stessa scena</h4>${grid(same)}` : '') + (other.length ? `<h4>Altre foto</h4>${grid(other)}` : '') : '<p class="vnote">Non ci sono altre foto. Usa “Raccordo guidato” per scattarne una sopra questa.</p>'}</div>`,
+  e => { const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'vback') viewPhoto(pid, ctx); if (b.dataset.a === 'vpick') compare(pid, b.dataset.pid, ctx); });
+  fillImgs(vw);
+}
+function compare(a, b, ctx, mode = 'wipe') {
+  stopCam();
+  const modes = [['wipe','Tendina'],['side','Affiancate'],['over','Sovrapposte']];
+  vwOpen(`<div class="vbar"><b>Confronto</b><button type="button" class="vx" data-a="vclose" aria-label="Chiudi">✕</button></div>
+    <div class="vseg">${modes.map(([k,l]) => `<button type="button" class="${k===mode?'on':''}" data-a="vmode" data-m="${k}">${l}</button>`).join('')}</div>
+    <div class="cmp ${mode}" id="cmp">
+      <figure class="cb"><img data-src="${esc(b)}" alt=""><figcaption>${esc(labelOf(b))}</figcaption></figure>
+      <figure class="ca"><img data-src="${esc(a)}" alt=""><figcaption>${esc(labelOf(a))}</figcaption></figure>
+      ${mode==='wipe' ? '<i class="wl" id="wl"></i>' : ''}
+    </div>
+    ${mode==='side' ? '' : `<label class="vrange"><span>${mode==='wipe'?'Tendina':'Trasparenza'}</span><input type="range" id="cr" min="0" max="100" value="50"></label>`}
+    <div class="vact"><button type="button" data-a="vswap">Scambia</button><button type="button" data-a="vghost">Raccordo guidato</button></div>`,
+  e => { const t = e.target.closest('[data-a]'); if (!t) return; const x = t.dataset.a;
+    if (x === 'vclose') vw.close(); if (x === 'vmode') compare(a, b, ctx, t.dataset.m); if (x === 'vswap') compare(b, a, ctx, mode); if (x === 'vghost') ghostCam(a, ctx); });
+  fillImgs(vw);
+  const cr = $('#cr'), set = () => { const v = cr.value, el = $('#cmp');
+    if (mode === 'wipe') { el.querySelector('.ca').style.clipPath = `inset(0 ${100-v}% 0 0)`; $('#wl').style.left = v + '%'; }
+    else el.querySelector('.ca').style.opacity = v/100; };
+  if (cr) { cr.oninput = set; set(); }
+}
+async function ghostCam(ref, ctx) {
+  if (!navigator.mediaDevices?.getUserMedia) { toast('Fotocamera non disponibile in questo browser'); return; }
+  vwOpen(`<div class="vbar"><b>Raccordo guidato</b><button type="button" class="vx" data-a="vclose" aria-label="Chiudi">✕</button></div>
+    <div class="ghost"><video id="gv" playsinline autoplay muted></video><img id="gi" data-src="${esc(ref)}" alt="" style="opacity:.45"></div>
+    <label class="vrange"><span>Riferimento</span><input type="range" id="go" min="0" max="90" value="45"></label>
+    <p class="vnote">Allinea l’inquadratura alla foto di riferimento in trasparenza, poi scatta.</p>
+    <div class="vact"><button type="button" data-a="gflip">Bordi</button><button type="button" class="pri shoot" data-a="gshot" aria-label="Scatta"></button><button type="button" data-a="vclose">Annulla</button></div>`,
+  async e => { const x = e.target.closest('[data-a]')?.dataset.a;
+    if (x === 'vclose') vw.close();
+    if (x === 'gflip') $('#gi').classList.toggle('edges');
+    if (x === 'gshot') {
+      const v = $('#gv'); if (!v.videoWidth) return;
+      const k = Math.min(1, 1400/Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+      c.width = Math.round(v.videoWidth*k); c.height = Math.round(v.videoHeight*k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      const pid = uid(); await idb.set(pid, c.toDataURL('image/jpeg', .74)); buzz(40); stopCam();
+      ctx.add(pid); compare(pid, ref, ctx, 'wipe'); toast('Foto di raccordo salvata');
+    } });
+  fillImgs(vw);
+  $('#go').oninput = e => $('#gi').style.opacity = e.target.value/100;
+  try { camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false}); const v = $('#gv'); if (v) { v.srcObject = camStream; v.play().catch(()=>{}); } else stopCam(); }
+  catch (e) { toast('Consenti l’uso della fotocamera'); vw.close(); }
+}
+
 /* ---------- global actions ---------- */
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-a]'); if (!b || dform.contains(b)) return;
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  if (b.dataset.a === 'dict') { dictate(b); return; }
+  if (dform.contains(b)) return;
   const a = b.dataset.a, p = P(), s = p.slate;
   switch (a) {
     case 'sc+': case 'sc-': s.scene = stepNum(s.scene, a === 'sc+' ? 1 : -1); s.shot = 'A'; s.take = 1; save(); vCiak(); break;
@@ -738,6 +880,9 @@ document.addEventListener('click', async e => {
     case 'edit': editTake(b.dataset.id); break;
     case 'fav': { const t = p.takes.find(x => x.id === b.dataset.id); if (!t) break; t.fav = !t.fav; if (t.fav && !t.rating) t.rating = 'ok'; save(); buzz(15); render(); toast(t.fav ? `★ Scelta regia: Sc.${t.scene}/${t.shot}/T${t.take}` : 'Scelta regia rimossa'); break; }
     case 'setup': editSetup(); break;
+    case 'mrec': memoToggle(b, m => { if (m) { s.audio = [...(s.audio||[]), m]; save(); toast('Nota vocale allegata al prossimo ciak'); } vCiak(); }); break;
+    case 'mplay': memoPlay(b, b.dataset.mid); break;
+    case 'mdel': idb.del(b.dataset.mid).catch(()=>{}); s.audio = (s.audio||[]).filter(x => x.id !== b.dataset.mid); save(); vCiak(); break;
     case 'dslate': openSlate(); break;
     case 'importscript': importScript(); break;
     case 'resolve': exportResolve(); break;
