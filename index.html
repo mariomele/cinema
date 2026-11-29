@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinema · App per il set</title>
+<meta name="description" content="Strumenti per lavorare sul set: app leggere, offline, pensate per il telefono.">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cinema · App per il set">
+<meta property="og:description" content="Strumenti per lavorare sul set: app leggere, offline, pensate per il telefono.">
+<meta property="og:url" content="https://mariomele.github.io/cinema/">
+<meta property="og:image" content="https://mariomele.github.io/cinema/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mariomele.github.io/cinema/assets/og.png">
+<style>
+@font-face{font-family:BC;src:url(assets/bc-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:BC;src:url(assets/bc-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--bg:#101113;--s1:#1a1c1f;--line:#33373c;--ink:#f3f1ec;--mute:#9aa0a6;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+.stripe{height:28px;background:repeating-linear-gradient(-55deg,#f3f1ec 0 22px,#101113 22px 44px);flex:none}
+main{width:100%;max-width:1040px;margin:0 auto;padding:clamp(32px,7vw,80px) max(20px,env(safe-area-inset-left)) 40px;flex:1}
+h1{font:700 clamp(64px,15vw,132px)/.86 BC,"Arial Narrow",sans-serif;margin:0}
+.lead{font-size:clamp(17px,2.4vw,21px);color:var(--mute);max-width:34ch;margin:18px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:clamp(32px,6vw,56px)}
+.app{display:flex;flex-direction:column;gap:14px;padding:20px;background:var(--s1);border:1px solid var(--line);border-radius:22px;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+.app:hover,.app:focus-visible{transform:translateY(-2px);border-color:#5a6068;outline:none}
+.app img{width:64px;height:64px;border-radius:15px}
+.app h2{font:700 30px/1 BC,"Arial Narrow",sans-serif;margin:0}
+.app p{margin:0;color:var(--mute);font-size:15px}
+.app .go{margin-top:auto;font-weight:700;font-size:15px}
+.soon{border-style:dashed;background:none;justify-content:center;min-height:200px}
+.soon h2{color:var(--mute)}
+footer{padding:20px max(20px,env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom));color:var(--mute);font-size:13px;text-align:center}
+@media (prefers-reduced-motion:reduce){.app{transition:none}}
+</style>
+</head>
+<body>
+<div class="stripe" aria-hidden="true"></div>
+<main>
+  <h1>Cinema</h1>
+  <p class="lead">Strumenti per lavorare sul set. Leggeri, offline, fatti per il telefono.</p>
+  <div class="grid" id="apps"></div>
+</main>
+<footer>Mario Mele · NOOR</footer>
+<script>
+{
+  // Per aggiungere una nuova app: crea la sua cartella nel repo e aggiungi una riga qui.
+  const APPS = [
+    {href:'set/', icon:'set/icons/icon-192.png', name:'Script Supervisor', desc:'Note di edizione: ciak, buone, riserve e scarti, report di giornata, foto di continuity. Esporta PDF ed Excel.'}
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.getElementById('apps').innerHTML = APPS.map(a =>
+    `<a class="app" href="${esc(a.href)}"><img src="${esc(a.icon)}" alt="" width="64" height="64"><h2>${esc(a.name)}</h2><p>${esc(a.desc)}</p><span class="go">Apri →</span></a>`
+  ).join('') + `<div class="app soon"><h2>Prossimamente</h2><p>Altri strumenti per il set in arrivo.</p></div>`;
+}
+</script>
+</body>
+</html>

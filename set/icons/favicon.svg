@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><clipPath id="st"><path d="M0 0h340v64H0z"/></clipPath>
+<pattern id="pt" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><rect width="32" height="64" fill="#f3f1ec"/><rect x="32" width="32" height="64" fill="#101113"/></pattern></defs>
+<rect width="512" height="512" rx="112" fill="#101113"/>
+<g transform="translate(256 262) scale(1.0) translate(-256 -262)">
+<rect x="96" y="228" width="320" height="196" rx="22" fill="#f3f1ec"/>
+<rect x="128" y="368" width="78" height="22" rx="11" fill="#3ecf8e"/>
+<rect x="217" y="368" width="78" height="22" rx="11" fill="#f2b632"/>
+<rect x="306" y="368" width="78" height="22" rx="11" fill="#ff5d5d"/>
+<rect x="128" y="268" width="150" height="20" rx="10" fill="#101113" opacity=".85"/>
+<rect x="128" y="306" width="96" height="20" rx="10" fill="#101113" opacity=".35"/>
+<g transform="translate(96 150) rotate(-12 0 64)"><rect width="330" height="64" rx="14" fill="url(#pt)" stroke="#f3f1ec" stroke-width="8"/></g>
+<circle cx="112" cy="214" r="16" fill="#f3f1ec"/>
+</g></svg>

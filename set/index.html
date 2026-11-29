@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Script Supervisor · Note di edizione</title>
+<meta name="description" content="Note di edizione sul set: ciak, valutazioni buona/riserva/scarto, report di giornata e foto di continuity. Funziona offline, esporta in PDF ed Excel.">
+<meta name="theme-color" content="#101113" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Script Sup">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- Open Graph: se pubblichi altrove, aggiorna og:url e og:image con il nuovo indirizzo -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Script Supervisor · Note di edizione">
+<meta property="og:description" content="Ciak, valutazioni e report di set in un'app. Funziona offline, esporta in PDF ed Excel.">
+<meta property="og:image" content="https://mariomele.github.io/cinema/set/og.png">
+<meta property="og:url" content="https://mariomele.github.io/cinema/set/">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mariomele.github.io/cinema/set/og.png">
+<link rel="stylesheet" href="style.css">
+<script>try{const t=JSON.parse(localStorage.getItem('ciak.v1')||'{}').theme;if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="proj" data-tab="progetto" aria-label="Progetto">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="ptxt"><span class="pt" id="pTitle">Progetto</span><span class="ps" id="pSub"></span></span>
+  </button>
+  <label class="daysel"><span class="sr">Giornata</span><select id="daySel"></select></label>
+</header>
+
+<main>
+  <section class="view" id="v-ciak"></section>
+  <section class="view" id="v-scene" hidden></section>
+  <section class="view" id="v-report" hidden></section>
+  <section class="view" id="v-progetto" hidden></section>
+</main>
+
+<nav class="tabs" aria-label="Sezioni">
+  <button data-tab="ciak"><svg viewBox="0 0 24 24"><path d="M3 9h18v11H3z"/><path d="M3 9 4.5 4l16 2.5L21 9"/><path d="m8 4.8 2 3.8M13 5.6l2 3.4"/></svg><span>Ciak</span></button>
+  <button data-tab="scene"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Scene</span></button>
+  <button data-tab="report"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>Report</span></button>
+  <button data-tab="progetto"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 14v6h16v-6"/></svg><span>Esporta</span></button>
+</nav>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

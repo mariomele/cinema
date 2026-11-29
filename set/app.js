@@ -1,0 +1,576 @@
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+const pad = n => String(n).padStart(2, '0');
+const KEY = 'ciak.v1';
+const R = {
+  ok:   {l:'Buona',   s:'B', c:[62,207,142]},
+  hold: {l:'Riserva', s:'R', c:[242,182,50]},
+  ng:   {l:'Scarto',  s:'S', c:[255,93,93]}
+};
+const TAGS = ['Fuoco','Battuta','Recitazione','Audio','Macchina','Luce','Raccordo','Falso partito','Rumore','MOS','Pick-up','Wild track'];
+const isTouch = matchMedia('(pointer:coarse)').matches;
+
+/* ---------- date / time helpers ---------- */
+const localDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hhmm = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'short'}); };
+const fmtDur = s => { if (s == null || s === '' || isNaN(s)) return ''; s = Math.round(s); return `${Math.floor(s/60)}:${pad(s%60)}`; };
+const parseDur = v => { v = String(v||'').trim(); if (!v) return null; if (v.includes(':')) { const [m,s] = v.split(':').map(Number); return (m||0)*60 + (s||0); } const n = Number(v.replace(',','.')); return isNaN(n) ? null : n; };
+const fmtClock = ms => { const t = Math.max(0, ms)/1000; return `${pad(Math.floor(t/60))}:${pad(Math.floor(t%60))}.${Math.floor((t*10)%10)}`; };
+const sumDur = ts => ts.reduce((a,t) => a + (Number(t.dur)||0), 0);
+const fmtLong = s => { s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return h ? `${h}h ${pad(m)}m` : `${m}m ${pad(x)}s`; };
+
+/* ---------- state ---------- */
+function newDay(n, date) { return {id:uid(), n, date:date||localDate(), location:'', call:'', first:'', lunchIn:'', lunchOut:'', wrap:'', notes:''}; }
+function newProject(o = {}) {
+  const days = (o.dates || [localDate()]).map((d,i) => Object.assign(newDay(i+1, d), {location:o.location||''}));
+  return {id:uid(), title:o.title||'Nuovo progetto', client:o.client||'', director:o.director||'', dop:'', supervisor:'', production:o.production||'', fps:'25', format:'', notes:'',
+    days, dayId:days[0].id, scenes:[], takes:[],
+    slate:{scene:'1', shot:'A', take:1, cam:'A', card:'A001', lens:'', recStart:null, lastDur:0, notes:'', tags:[]}, created:Date.now()};
+}
+let S;
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || !Array.isArray(S.projects) || !S.projects.length) {
+    const p = newProject({title:'La Fiammante · Spot TV', client:'Storytelling Meridiano', director:'Mario Mele', production:'NOOR srls', location:'San Mauro Cilento', dates:['2026-11-30','2026-12-01']});
+    S = {v:1, theme:'auto', cur:p.id, projects:[p], tab:'ciak', filter:'all', q:''};
+  }
+  if (!S.projects.some(p => p.id === S.cur)) S.cur = S.projects[0].id;
+}
+let saveT;
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Memoria piena: esporta un backup'); } }
+function save() { clearTimeout(saveT); saveT = setTimeout(persist, 120); }
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(saveT); persist(); } });
+addEventListener('pagehide', persist);
+const P = () => S.projects.find(p => p.id === S.cur) || S.projects[0];
+const D = () => { const p = P(); return p.days.find(d => d.id === p.dayId) || p.days[0]; };
+const dayOf = (p, id) => p.days.find(d => d.id === id);
+
+/* ---------- photo store (IndexedDB) ---------- */
+const idb = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('ciak-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('p', mode); const q = fn(t.objectStore('p')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+  return {get:k => tx('readonly', s => s.get(k)), set:(k,v) => tx('readwrite', s => s.put(v,k)), del:k => tx('readwrite', s => s.delete(k))};
+})();
+function compress(file, max = 1400, q = .74) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max/Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', q)); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
+    img.src = u;
+  });
+}
+
+/* ---------- ui helpers ---------- */
+let toastT;
+function toast(msg, action, fn) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>` + (action ? `<button type="button">${esc(action)}</button>` : '');
+  if (action) t.querySelector('button').onclick = () => { fn(); t.classList.remove('on'); };
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), action ? 6000 : 2400);
+}
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const dlg = $('#dlg'), dform = $('#dlgForm');
+function openDlg(html, onClick) { dform.innerHTML = html; dform.onclick = onClick || null; dlg.showModal(); }
+function closeDlg() { dlg.close(); dform.onclick = null; }
+dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
+function ask(msg, ok = 'Conferma', danger = true) {
+  return new Promise(res => {
+    openDlg(`<p style="font-size:17px;margin:4px 0 16px">${esc(msg)}</p><div class="dact"><button type="button" class="btn" data-a="no">Annulla</button><button type="button" class="btn ${danger?'danger':'pri'}" data-a="yes">${esc(ok)}</button></div>`,
+      e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; closeDlg(); res(a === 'yes'); });
+    dlg.addEventListener('close', () => res(false), {once:true});
+  });
+}
+const nextShot = v => { v = String(v||'').trim(); const m = v.match(/^(.*?)([A-Za-z])$/); if (m) { const c = m[2]; if (c === 'Z' || c === 'z') return m[1] + (c === 'Z' ? 'AA' : 'aa'); return m[1] + String.fromCharCode(c.charCodeAt(0)+1); } const n = v.match(/^(.*?)(\d+)$/); return n ? n[1] + (Number(n[2])+1) : v + 'A'; };
+const prevShot = v => { v = String(v||'').trim(); const m = v.match(/^(.*?)([B-Zb-z])$/); if (m) return m[1] + String.fromCharCode(m[2].charCodeAt(0)-1); const n = v.match(/^(.*?)(\d+)$/); return n && Number(n[2]) > 1 ? n[1] + (Number(n[2])-1) : v; };
+const stepNum = (v, d) => { const n = String(v).match(/^(.*?)(\d+)$/); if (!n) return v; return n[1] + Math.max(1, Number(n[2]) + d); };
+const natCmp = (a, b) => String(a).localeCompare(String(b), 'it', {numeric:true, sensitivity:'base'});
+const byTime = (a, b) => a.created - b.created;
+const rateCounts = ts => ({all:ts.length, ok:ts.filter(t=>t.rating==='ok').length, hold:ts.filter(t=>t.rating==='hold').length, ng:ts.filter(t=>t.rating==='ng').length});
+
+/* ---------- header & tabs ---------- */
+function renderTop() {
+  const p = P(), d = D();
+  $('#pTitle').textContent = p.title;
+  $('#pSub').textContent = [p.client, d.location].filter(Boolean).join(' · ') || 'Tocca per i dati del progetto';
+  $('#daySel').innerHTML = p.days.map(x => `<option value="${esc(x.id)}" ${x.id===d.id?'selected':''}>G${esc(x.n)} · ${esc(fmtDate(x.date))}</option>`).join('');
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+}
+function render() {
+  renderTop();
+  ['ciak','scene','report','progetto'].forEach(t => $('#v-'+t).hidden = S.tab !== t);
+  ({ciak:vCiak, scene:vScene, report:vReport, progetto:vProgetto})[S.tab]();
+}
+$('#daySel').addEventListener('change', e => { P().dayId = e.target.value; save(); render(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; save(); render(); scrollTo({top:0}); } });
+
+/* ---------- CIAK view ---------- */
+let tick;
+function clockMs() { const s = P().slate; return s.recStart ? Date.now() - s.recStart : (s.lastDur||0)*1000; }
+function runClock() { clearInterval(tick); tick = setInterval(() => { const c = $('#clock'); if (c) c.textContent = fmtClock(clockMs()); }, 100); }
+function nextLabel() { const s = P().slate; return `Sc. ${s.scene} · Inq. ${s.shot} · Take ${s.take}`; }
+
+function vCiak() {
+  const p = P(), s = p.slate, live = !!s.recStart;
+  const el = $('#v-ciak');
+  el.innerHTML = `
+  <section class="slate ${live?'rolling':''}" id="slate">
+    <div class="clap"></div>
+    <div class="sgrid">
+      <div class="cell"><label for="sScene">Scena</label><input class="big" id="sScene" value="${esc(s.scene)}" inputmode="text" autocomplete="off">
+        <div class="stp"><button type="button" data-a="sc-" aria-label="Scena precedente">−</button><button type="button" data-a="sc+" aria-label="Scena successiva">+</button></div></div>
+      <div class="cell"><label for="sShot">Inquadratura</label><input class="big" id="sShot" value="${esc(s.shot)}" autocomplete="off" autocapitalize="characters">
+        <div class="stp"><button type="button" data-a="sh-" aria-label="Inquadratura precedente">−</button><button type="button" data-a="sh+" aria-label="Inquadratura successiva">+</button></div></div>
+      <div class="cell"><label for="sTake">Take</label><input class="big" id="sTake" value="${esc(s.take)}" inputmode="numeric" autocomplete="off">
+        <div class="stp"><button type="button" data-a="tk-" aria-label="Take precedente">−</button><button type="button" data-a="tk+" aria-label="Take successivo">+</button></div></div>
+    </div>
+    <div class="srow">
+      <div class="mini"><label for="sCam">Camera</label><input id="sCam" value="${esc(s.cam)}" autocapitalize="characters"></div>
+      <div class="mini"><label for="sCard">Card / Roll</label><input id="sCard" value="${esc(s.card)}" autocapitalize="characters"></div>
+      <div class="mini"><label for="sLens">Obiettivo</label><input id="sLens" value="${esc(s.lens)}" placeholder="35mm"></div>
+    </div>
+    <div class="recrow"><div class="clock ${live?'live':''}" id="clock">${fmtClock(clockMs())}</div>
+      <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button></div>
+    <div class="tagrow">${TAGS.map(t => `<button type="button" class="chip ${s.tags.includes(t)?'on':''}" data-a="stag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <textarea class="snotes" id="sNotes" rows="2" placeholder="Note: recitazione, tecnica, raccordo…">${esc(s.notes)}</textarea>
+    <div class="rate3">
+      <button type="button" class="rbtn ok" data-a="save" data-r="ok">BUONA<small>salva e avanza</small></button>
+      <button type="button" class="rbtn hold" data-a="save" data-r="hold">RISERVA<small>salva e avanza</small></button>
+      <button type="button" class="rbtn ng" data-a="save" data-r="ng">SCARTO<small>salva e avanza</small></button>
+    </div>
+    <div class="nextrow"><span id="nextLbl">In lavagna: ${esc(nextLabel())}</span><button type="button" class="ghost" data-a="newshot">Nuova inquadratura</button></div>
+  </section>
+  <section class="sec" id="listSec"></section>`;
+  renderList();
+  if (live) runClock(); else clearInterval(tick);
+}
+
+function renderList() {
+  const p = P(), d = D(), q = (S.q||'').toLowerCase().trim();
+  const all = p.takes.filter(t => t.dayId === d.id);
+  const c = rateCounts(all);
+  let ts = all.filter(t => S.filter === 'all' || t.rating === S.filter);
+  if (q) ts = ts.filter(t => [t.scene, t.shot, 'sc'+t.scene, t.notes, t.card, t.clip, t.lens, (t.tags||[]).join(' ')].join(' ').toLowerCase().includes(q));
+  const groups = new Map();
+  ts.forEach(t => { const k = t.scene + '\u0000' + t.shot; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
+  const gl = [...groups.values()].sort((a,b) => Math.max(...b.map(t=>t.created)) - Math.max(...a.map(t=>t.created)));
+  const seg = [['all','Tutti',''],['ok','Buone','var(--ok)'],['hold','Riserve','var(--hold)'],['ng','Scarti','var(--ng)']];
+  $('#listSec').innerHTML = `
+    <div class="lhead"><h2>Ciak di oggi</h2><span class="n">${c.all} ciak · ${fmtLong(sumDur(all))} girati</span></div>
+    <div class="seg" role="tablist">${seg.map(([k,l,col]) => `<button type="button" class="${S.filter===k?'on':''}" data-a="filter" data-f="${k}">${col?`<i class="d" style="background:${col}"></i>`:''}${l} ${c[k]}</button>`).join('')}</div>
+    <input class="search" id="q" type="search" placeholder="Cerca scena, nota, card, tag…" value="${esc(S.q||'')}">
+    <div id="groups">${gl.length ? gl.map(g => {
+      const gc = rateCounts(g);
+      return `<div class="grp"><div class="ghd"><h3>Sc. ${esc(g[0].scene)} <span>· Inq. ${esc(g[0].shot)}</span></h3><span class="c">${gc.all} take · ${gc.ok} buone</span></div>
+      ${g.sort((a,b)=>Number(b.take)-Number(a.take)||b.created-a.created).map(takeRow).join('')}</div>`;
+    }).join('') : `<div class="empty"><b>${all.length ? 'Nessun ciak con questo filtro' : 'Ancora nessun ciak'}</b>${all.length ? 'Cambia filtro o ricerca.' : 'Premi Motore all’azione, poi Buona, Riserva o Scarto: il ciak si salva e la lavagna passa al take successivo.'}</div>`}</div>`;
+}
+function takeRow(t) {
+  const meta = [t.time, fmtDur(t.dur), t.cam && 'Cam '+t.cam, t.card, t.clip, t.lens, t.tc].filter(Boolean).join(' · ');
+  return `<article class="take ${t.rating?'r-'+t.rating:''}">
+    <button type="button" class="tmain" data-a="edit" data-id="${esc(t.id)}">
+      <span class="tn">T${esc(t.take)}</span>
+      <span class="tmeta">${esc(meta)}${t.photos?.length?` · ${t.photos.length} foto`:''}</span>
+      ${t.notes?`<span class="tnote">${esc(t.notes)}</span>`:''}
+      ${t.tags?.length?`<span class="ttags">${t.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
+    </button>
+    <div class="rpick">${Object.keys(R).map(k => `<button type="button" class="${k} ${t.rating===k?'on':''}" data-a="rate" data-id="${esc(t.id)}" data-r="${k}" aria-label="${R[k].l}">${R[k].s}</button>`).join('')}</div>
+  </article>`;
+}
+
+function syncSlateInputs() { const l = $('#nextLbl'); if (l) l.textContent = 'In lavagna: ' + nextLabel(); }
+document.addEventListener('input', e => {
+  const t = e.target, s = P().slate;
+  const map = {sScene:'scene', sShot:'shot', sTake:'take', sCam:'cam', sCard:'card', sLens:'lens', sNotes:'notes'};
+  if (map[t.id]) { s[map[t.id]] = map[t.id] === 'take' ? (parseInt(t.value) || t.value) : t.value; save(); syncSlateInputs(); return; }
+  if (t.id === 'q') { S.q = t.value; save(); const pos = t.selectionStart; renderList(); const n = $('#q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} return; }
+  if (t.dataset.pf) { P()[t.dataset.pf] = t.value; save(); if (t.dataset.pf === 'title' || t.dataset.pf === 'client') renderTop(); return; }
+  if (t.dataset.df) { const d = dayOf(P(), t.dataset.day); if (d) { d[t.dataset.df] = t.value; save(); if (t.dataset.df === 'date' || t.dataset.df === 'location') renderTop(); } }
+});
+
+function setSlate(k, v) { P().slate[k] = v; save(); vCiak(); }
+function saveTake(rating) {
+  const p = P(), s = p.slate, d = D();
+  let dur = s.recStart ? (Date.now() - s.recStart)/1000 : (s.lastDur || null);
+  const start = s.recStart ? new Date(s.recStart) : new Date();
+  const take = String(s.take).trim() || '1';
+  const dup = p.takes.some(t => t.dayId === d.id && String(t.scene) === String(s.scene) && String(t.shot) === String(s.shot) && String(t.take) === take);
+  const t = {id:uid(), dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take, cam:s.cam, card:s.card, clip:'', tc:'', lens:s.lens,
+    dur: dur ? Math.round(dur*10)/10 : null, rating, tags:[...s.tags], notes:s.notes.trim(), photos:[], time:hhmm(start), created:Date.now()};
+  p.takes.push(t);
+  if (!d.first) d.first = t.time;
+  s.take = (parseInt(take) || 0) + 1; s.recStart = null; s.lastDur = 0; s.notes = ''; s.tags = [];
+  save(); buzz(rating === 'ok' ? 30 : [20,40,20]);
+  vCiak();
+  toast(`${dup?'Attenzione, take doppio · ':''}Sc.${t.scene}/${t.shot}/T${t.take} · ${R[rating].l}`, 'Annulla', () => {
+    p.takes = p.takes.filter(x => x.id !== t.id); s.take = t.take; s.notes = t.notes; s.tags = t.tags; save(); vCiak();
+  });
+}
+
+/* ---------- take editor ---------- */
+async function editTake(id) {
+  const p = P(), t = p.takes.find(x => x.id === id); if (!t) return;
+  const w = JSON.parse(JSON.stringify(t));
+  const f = (k, l, attrs = '') => `<label class="fld"><span>${l}</span><input name="${k}" value="${esc(k==='dur'?fmtDur(w.dur):w[k])}" ${attrs}></label>`;
+  const draw = async () => {
+    openDlg(`
+      <div class="dh"><h2>Sc. ${esc(w.scene)} · ${esc(w.shot)} · T${esc(w.take)}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <div class="rseg">${Object.keys(R).map(k=>`<button type="button" class="${k} ${w.rating===k?'on':''}" data-a="r" data-r="${k}">${R[k].l}</button>`).join('')}</div>
+      <div class="grid3" style="margin-top:12px">${f('scene','Scena')}${f('shot','Inquadratura')}${f('take','Take','inputmode="numeric"')}</div>
+      <div class="grid3" style="margin-top:10px">${f('cam','Camera')}${f('card','Card / Roll')}${f('clip','Clip')}</div>
+      <div class="grid3" style="margin-top:10px">${f('tc','Timecode','placeholder="01:02:03:04" inputmode="numeric"')}${f('dur','Durata','placeholder="0:45" inputmode="numeric"')}${f('lens','Obiettivo')}</div>
+      <div class="grid2" style="margin-top:10px">${f('time','Ora','type="time"')}<label class="fld"><span>Giornata</span><select name="dayId">${p.days.map(d=>`<option value="${esc(d.id)}" ${d.id===w.dayId?'selected':''}>G${esc(d.n)} · ${esc(fmtDate(d.date))}</option>`).join('')}</select></label></div>
+      <p class="fld" style="margin:14px 0 6px"><span>Tag</span></p>
+      <div class="dtags">${TAGS.map(x=>`<button type="button" class="chip ${w.tags.includes(x)?'on':''}" data-a="tg" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <label class="fld" style="margin-top:12px"><span>Note</span><textarea name="notes">${esc(w.notes)}</textarea></label>
+      <p class="fld" style="margin:14px 0 6px"><span>Foto di continuity</span></p>
+      <div class="photos" id="phs">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt=""><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
+        <label class="addph"><b>+</b>Foto<input type="file" accept="image/*" capture="environment" hidden id="phIn"></label></div>
+      <div class="dact"><button type="button" class="btn danger" data-a="del">Elimina</button><button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
+    for (const el of dform.querySelectorAll('.ph')) { const src = await idb.get(el.dataset.pid).catch(()=>null); if (src) el.querySelector('img').src = src; }
+    $('#phIn').onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try { const data = await compress(file); const pid = uid(); await idb.set(pid, data); collect(); w.photos.push(pid); draw(); } catch (x) { toast('Foto non caricata'); }
+    };
+  };
+  const collect = () => { const fd = new FormData(dform); for (const k of ['scene','shot','take','cam','card','clip','tc','lens','time','notes','dayId']) if (fd.has(k)) w[k] = String(fd.get(k)).trim(); if (fd.has('dur')) w.dur = parseDur(fd.get('dur')); };
+  const onClick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'close') closeDlg();
+    if (a === 'r') { collect(); w.rating = w.rating === b.dataset.r ? null : b.dataset.r; dform.querySelectorAll('.rseg button').forEach(x => x.classList.toggle('on', x.dataset.r === w.rating)); }
+    if (a === 'tg') { const x = b.dataset.t; w.tags = w.tags.includes(x) ? w.tags.filter(y=>y!==x) : [...w.tags, x]; b.classList.toggle('on'); }
+    if (a === 'phdel') { collect(); w.photos = w.photos.filter(x => x !== b.dataset.pid); draw(); }
+    if (a === 'ok') { collect(); const gone = t.photos.filter(x => !w.photos.includes(x)); gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()}); save(); closeDlg(); render(); toast('Ciak aggiornato'); }
+    if (a === 'del') {
+      closeDlg(); const i = p.takes.indexOf(t); p.takes.splice(i, 1); save(); render();
+      toast(`Eliminato Sc.${t.scene}/${t.shot}/T${t.take}`, 'Annulla', () => { p.takes.splice(i, 0, t); save(); render(); });
+    }
+  };
+  draw();
+}
+
+/* ---------- SCENE view ---------- */
+function vScene() {
+  const p = P();
+  const planned = new Set(p.scenes.map(s => String(s.num)));
+  const extra = [...new Set(p.takes.map(t => String(t.scene)))].filter(n => !planned.has(n));
+  const list = [...p.scenes].sort((a,b) => natCmp(a.num, b.num));
+  const done = list.filter(s => s.done).length;
+  $('#v-scene').innerHTML = `
+    <div class="sec"><div class="lhead"><h2>Piano scene</h2><button type="button" class="btn sm pri" data-a="addscene">+ Scena</button></div>
+    <p class="note" style="margin:-4px 0 12px">${list.length ? `${done} di ${list.length} completate` : 'Inserisci le scene della sceneggiatura o dell’ordine del giorno.'}</p>
+    ${list.map(s => sceneRow(s, p)).join('')}
+    ${extra.length ? `<h3 style="margin:18px 0 8px">Girate fuori piano</h3>${extra.sort(natCmp).map(n => sceneRow({id:'', num:n, desc:'Scena non presente nel piano', ie:'', dn:'', set:'', pages:'', done:false}, p)).join('')}` : ''}
+    ${!list.length && !extra.length ? `<div class="empty"><b>Nessuna scena</b>Aggiungi le scene: per ognuna vedrai ciak girati, buone e stato.</div>` : ''}
+    </div>`;
+}
+function sceneRow(s, p) {
+  const ts = p.takes.filter(t => String(t.scene) === String(s.num)); const c = rateCounts(ts);
+  const shots = new Set(ts.map(t => t.shot)).size;
+  return `<div class="scn ${s.done?'done':''}">
+    <div class="no">${esc(s.num)}</div>
+    <div ${s.id?`data-a="editscene" data-id="${esc(s.id)}" role="button" tabindex="0"`:''}>
+      <div class="meta">${esc([s.ie, s.dn, s.set, s.pages && s.pages+' pag.'].filter(Boolean).join(' · '))}</div>
+      <div class="ds">${esc(s.desc || 'Senza descrizione')}</div>
+      <div class="pr">${c.all} ciak · ${shots} inq. · <b style="color:var(--ok)">${c.ok} buone</b>${c.hold?` · ${c.hold} riserve`:''}</div>
+    </div>
+    <div class="act"><button type="button" class="btn sm" data-a="shoot" data-n="${esc(s.num)}">Gira</button>
+    ${s.id?`<button type="button" class="chk ${s.done?'on':''}" data-a="done" data-id="${esc(s.id)}" aria-label="Completata">✓</button>`:''}</div>
+  </div>`;
+}
+function editScene(id) {
+  const p = P(); const s = id ? p.scenes.find(x => x.id === id) : {id:uid(), num:'', desc:'', ie:'INT', dn:'GIORNO', set:'', pages:'', done:false};
+  const isNew = !id;
+  const opt = (v, arr) => arr.map(x => `<option ${x===v?'selected':''}>${x}</option>`).join('');
+  openDlg(`<div class="dh"><h2>${isNew?'Nuova scena':'Scena '+esc(s.num)}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <div class="grid3"><label class="fld"><span>Numero</span><input name="num" value="${esc(s.num)}" required></label>
+      <label class="fld"><span>Int / Est</span><select name="ie">${opt(s.ie,['INT','EST','INT/EST'])}</select></label>
+      <label class="fld"><span>Momento</span><select name="dn">${opt(s.dn,['GIORNO','NOTTE','ALBA','TRAMONTO'])}</select></label></div>
+    <div class="grid2" style="margin-top:10px"><label class="fld"><span>Set / Ambiente</span><input name="set" value="${esc(s.set)}"></label>
+      <label class="fld"><span>Pagine (ottavi)</span><input name="pages" value="${esc(s.pages)}" placeholder="1 3/8"></label></div>
+    <label class="fld" style="margin-top:10px"><span>Descrizione</span><textarea name="desc">${esc(s.desc)}</textarea></label>
+    <div class="dact">${isNew?'<span></span>':'<button type="button" class="btn danger" data-a="del">Elimina</button>'}<button type="button" class="btn pri" data-a="ok">Salva</button></div>`,
+  e => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'close') closeDlg();
+    if (a === 'ok') { const fd = new FormData(dform); const num = String(fd.get('num')).trim(); if (!num) { toast('Inserisci il numero di scena'); return; }
+      Object.assign(s, {num, ie:fd.get('ie'), dn:fd.get('dn'), set:String(fd.get('set')).trim(), pages:String(fd.get('pages')).trim(), desc:String(fd.get('desc')).trim()});
+      if (isNew) p.scenes.push(s); save(); closeDlg(); render(); }
+    if (a === 'del') { const i = p.scenes.indexOf(s); p.scenes.splice(i, 1); save(); closeDlg(); render(); toast('Scena eliminata', 'Annulla', () => { p.scenes.splice(i, 0, s); save(); render(); }); }
+  });
+}
+
+/* ---------- REPORT view ---------- */
+function vReport() {
+  const p = P(), d = D(), ts = p.takes.filter(t => t.dayId === d.id).sort(byTime), c = rateCounts(ts);
+  const setups = new Set(ts.map(t => t.scene+'/'+t.shot)).size, scenes = new Set(ts.map(t => t.scene)).size;
+  const tf = (k, l) => `<div class="tfld"><label class="fld"><span>${l}</span><input type="time" data-df="${k}" data-day="${esc(d.id)}" value="${esc(d[k])}"></label><button type="button" class="now" data-a="now" data-k="${k}">Ora</button></div>`;
+  const sel = new Map();
+  ts.filter(t => t.rating === 'ok' || t.rating === 'hold').forEach(t => { const k = `${t.scene} / ${t.shot}`; if (!sel.has(k)) sel.set(k, []); sel.get(k).push(t); });
+  const selKeys = [...sel.keys()].sort(natCmp);
+  const w = k => c.all ? (c[k]/c.all*100).toFixed(1) : 0;
+  $('#v-report').innerHTML = `
+    <div class="sec"><div class="lhead"><h2>Giornata ${esc(d.n)}</h2><span class="n">${esc(fmtDate(d.date))}</span></div>
+    <div class="stats">
+      <div class="stat"><b>${c.all}</b><span>Ciak</span></div><div class="stat ok"><b>${c.ok}</b><span>Buone</span></div>
+      <div class="stat hold"><b>${c.hold}</b><span>Riserve</span></div><div class="stat ng"><b>${c.ng}</b><span>Scarti</span></div>
+      <div class="stat"><b>${setups}</b><span>Inquadrature</span></div><div class="stat"><b>${scenes}</b><span>Scene girate</span></div>
+      <div class="stat" style="grid-column:span 2"><b>${fmtLong(sumDur(ts))}</b><span>Tempo girato</span></div>
+    </div>
+    ${c.all?`<div class="bar" aria-hidden="true"><i style="width:${w('ok')}%;background:var(--ok)"></i><i style="width:${w('hold')}%;background:var(--hold)"></i><i style="width:${w('ng')}%;background:var(--ng)"></i></div>`:''}
+    <div class="card"><h3 style="margin-bottom:10px">Orari e luogo</h3>
+      <div class="grid2" style="margin-bottom:10px"><label class="fld"><span>Data</span><input type="date" data-df="date" data-day="${esc(d.id)}" value="${esc(d.date)}"></label>
+      <label class="fld"><span>Location</span><input data-df="location" data-day="${esc(d.id)}" value="${esc(d.location)}"></label></div>
+      <div class="times">${tf('call','Convocazione')}${tf('first','Primo ciak')}${tf('lunchIn','Inizio pausa')}${tf('lunchOut','Fine pausa')}${tf('wrap','Fine riprese')}</div>
+    </div>
+    <div class="card"><h3>Selezione per il montaggio</h3>
+      <div class="sel">${selKeys.length ? selKeys.map(k => `<div class="selr"><span class="k">${esc(k)}</span><span class="v">${sel.get(k).sort((a,b)=>Number(a.take)-Number(b.take)).map(t=>`<span class="pill ${t.rating==='hold'?'hold':''}">T${esc(t.take)}${t.cam?' '+esc(t.cam):''}</span>`).join('')}</span></div>`).join('') : '<p class="note">Le buone (verde) e le riserve (ambra) compaiono qui, divise per scena e inquadratura.</p>'}</div>
+    </div>
+    <div class="card"><label class="fld"><span>Note di giornata (ritardi, problemi, cambi di piano, raccordi da ricordare)</span><textarea data-df="notes" data-day="${esc(d.id)}" rows="5">${esc(d.notes)}</textarea></label></div>
+    <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-a="pdfday">PDF della giornata</button><button type="button" class="btn" data-a="xlsx">Excel</button></div>
+    </div>`;
+}
+
+/* ---------- PROGETTO / ESPORTA view ---------- */
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.tab === 'progetto') vProgetto(); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function vProgetto() {
+  const p = P(), d = D();
+  const pf = (k, l, full) => `<label class="fld ${full?'full':''}"><span>${l}</span><input data-pf="${k}" value="${esc(p[k])}"></label>`;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('#v-progetto').innerHTML = `
+    <div class="sec"><div class="lhead"><h2>Esporta</h2><span class="n">${p.takes.length} ciak in ${p.days.length} giornate</span></div>
+    <div class="exp">
+      <button type="button" class="btn pri" data-a="pdfday">PDF giornata<small>G${esc(d.n)} · ${esc(fmtDate(d.date))}</small></button>
+      <button type="button" class="btn" data-a="pdfall">PDF completo<small>tutte le giornate + foto</small></button>
+      <button type="button" class="btn" data-a="xlsx">Excel<small>ciak, buone, scene, giornate</small></button>
+      <button type="button" class="btn" data-a="backup">Backup<small>file .json con le foto</small></button>
+    </div>
+    <label class="btn" style="width:100%;margin-top:8px">Importa backup<input type="file" accept="application/json,.json" hidden id="impIn"></label>
+    </div>
+
+    <div class="card"><h3 style="margin-bottom:10px">Dati del progetto</h3>
+      <div class="grid2">${pf('title','Titolo',1)}${pf('client','Cliente')}${pf('production','Produzione')}${pf('director','Regia')}${pf('dop','Direttore della fotografia')}${pf('supervisor','Segretaria di edizione')}${pf('format','Camera / formato')}${pf('fps','FPS')}</div>
+    </div>
+
+    <div class="card"><div class="lhead"><h3>Giornate</h3><button type="button" class="btn sm" data-a="addday">+ Giornata</button></div>
+      <div class="plist">${p.days.map(x => `<div class="pi"><div class="t"><b>Giornata ${esc(x.n)} · ${esc(fmtDate(x.date))}</b><span>${esc(x.location||'Location da inserire')} · ${p.takes.filter(t=>t.dayId===x.id).length} ciak</span></div>
+        <button type="button" class="btn sm" data-a="pickday" data-id="${esc(x.id)}">${x.id===d.id?'Attiva':'Apri'}</button>
+        ${p.days.length>1?`<button type="button" class="btn sm danger" data-a="delday" data-id="${esc(x.id)}" aria-label="Elimina giornata">✕</button>`:''}</div>`).join('')}</div>
+    </div>
+
+    <div class="card"><div class="lhead"><h3>Progetti</h3><button type="button" class="btn sm" data-a="newproj">+ Nuovo</button></div>
+      <div class="plist">${S.projects.map(x => `<div class="pi"><div class="t"><b>${esc(x.title)}</b><span>${esc(x.client||'—')} · ${x.takes.length} ciak</span></div>
+        ${x.id===p.id?'<span class="note" style="margin:0">In uso</span>':`<button type="button" class="btn sm" data-a="openproj" data-id="${esc(x.id)}">Apri</button>`}
+        ${S.projects.length>1?`<button type="button" class="btn sm danger" data-a="delproj" data-id="${esc(x.id)}" aria-label="Elimina progetto">✕</button>`:''}</div>`).join('')}</div>
+    </div>
+
+    <div class="card"><h3 style="margin-bottom:10px">Aspetto</h3>
+      <div class="seg">${[['auto','Automatico'],['light','Chiaro (sole)'],['dark','Scuro (notte)']].map(([k,l])=>`<button type="button" class="${(S.theme||'auto')===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
+    </div>
+
+    <div class="card"><h3 style="margin-bottom:6px">App sul telefono</h3>
+      ${standalone() ? '<p class="note">Stai usando l’app installata. Funziona anche senza rete.</p>'
+        : installEvt ? '<button type="button" class="btn pri" data-a="install" style="width:100%">Installa Script Supervisor</button>'
+        : `<p class="note">${ios ? 'Su iPhone: apri in Safari, tocca Condividi e poi “Aggiungi alla schermata Home”.' : 'Dal menu del browser scegli “Installa app” o “Aggiungi a schermata Home”.'} Dopo il primo avvio funziona anche offline.</p>`}
+      <p class="note">I dati restano salvati su questo dispositivo, anche chiudendo l’app. Fai un backup a fine giornata.</p>
+    </div>`;
+  $('#impIn').onchange = importBackup;
+}
+
+/* ---------- export ---------- */
+const loaded = {};
+function loadScript(src) { return loaded[src] || (loaded[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error(src)); }; document.head.appendChild(s); })); }
+const safeName = s => String(s||'progetto').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');
+async function deliver(blob, name) {
+  const file = new File([blob], name, {type: blob.type});
+  if (isTouch && navigator.canShare && navigator.canShare({files:[file]})) {
+    try { await navigator.share({files:[file], title:name}); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  toast('File pronto: ' + name);
+}
+const imgSize = src => new Promise(res => { const i = new Image(); i.onload = () => res([i.naturalWidth, i.naturalHeight]); i.onerror = () => res([4,3]); i.src = src; });
+
+async function exportPDF(all) {
+  toast('Preparo il PDF…');
+  try { await loadScript('vendor/jspdf.umd.min.js'); await loadScript('vendor/jspdf.plugin.autotable.min.js'); } catch (e) { toast('Libreria PDF non disponibile'); return; }
+  const {jsPDF} = window.jspdf, p = P();
+  const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'}), W = 297, M = 12;
+  const days = all ? [...p.days].sort((a,b)=>natCmp(a.date,b.date)) : [D()];
+  let firstPage = true;
+  for (const d of days) {
+    const ts = p.takes.filter(t => t.dayId === d.id).sort(byTime);
+    if (all && !ts.length && days.length > 1) continue;
+    if (!firstPage) doc.addPage(); firstPage = false;
+    // header band + clapper stripes
+    doc.setFillColor(17,18,20); doc.rect(0, 0, W, 24, 'F');
+    doc.setFillColor(243,241,236);
+    for (let x = -6; x < W; x += 10) { doc.triangle(x,24, x+5,24, x+8,21.5, 'F'); doc.triangle(x,24, x+8,21.5, x+3,21.5, 'F'); }
+    doc.setTextColor(243,241,236); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('RAPPORTO DI EDIZIONE', M, 8);
+    doc.setFontSize(17); doc.text(p.title || 'Progetto', M, 16.5);
+    doc.setFontSize(11); doc.text(`Giornata ${d.n} · ${fmtDate(d.date)}`, W-M, 16.5, {align:'right'});
+    doc.setTextColor(20); doc.setFontSize(8.5);
+    const info = [['Cliente',p.client],['Produzione',p.production],['Regia',p.director],['DoP',p.dop],['Edizione',p.supervisor],['Camera/FPS',[p.format,p.fps&&p.fps+' fps'].filter(Boolean).join(' · ')]];
+    const day = [['Location',d.location],['Convocazione',d.call],['Primo ciak',d.first],['Pausa',[d.lunchIn,d.lunchOut].filter(Boolean).join(' - ')],['Fine riprese',d.wrap]];
+    const c = rateCounts(ts), setups = new Set(ts.map(t=>t.scene+'/'+t.shot)).size;
+    const kv = (arr, x, y) => arr.forEach(([k,v],i) => { doc.setFont('helvetica','bold'); doc.text(k, x, y+i*4.6); doc.setFont('helvetica','normal'); doc.text(String(v||'—'), x+24, y+i*4.6); });
+    kv(info, M, 31); kv(day, 110, 31);
+    doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
+    [['Ciak',c.all,[20,20,20]],['Buone',c.ok,R.ok.c],['Riserve',c.hold,R.hold.c],['Scarti',c.ng,R.ng.c],['Inquadrature',setups,[20,20,20]],['Girato',fmtLong(sumDur(ts)),[20,20,20]]].forEach(([k,v,col],i) => {
+      const x = 200 + (i%3)*29, y = 31 + Math.floor(i/3)*12;
+      doc.setTextColor(110); doc.setFont('helvetica','normal'); doc.text(k, x, y);
+      doc.setTextColor(...(col[0]===20?col:col.map(v=>Math.round(v*.78)))); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(String(v), x, y+6); doc.setFontSize(8.5);
+    });
+    doc.setTextColor(20);
+    const body = ts.map(t => [t.time||'', t.scene, t.shot, t.take, t.cam||'', t.card||'', t.clip||'', t.tc||'', fmtDur(t.dur), t.lens||'', t.rating?R[t.rating].l:'—', (t.tags||[]).join(', '), t.notes||'']);
+    doc.autoTable({
+      startY: 60, margin:{left:M, right:M},
+      head:[['Ora','Sc.','Inq.','Take','Cam','Card','Clip','TC','Durata','Ob.','Valutazione','Tag','Note']],
+      body: body.length ? body : [['','','','','','','','','','','','','Nessun ciak registrato']],
+      styles:{fontSize:8, cellPadding:1.7, lineColor:[220,218,212], lineWidth:.15, valign:'middle'},
+      headStyles:{fillColor:[17,18,20], textColor:[243,241,236], fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[247,246,243]},
+      columnStyles:{0:{cellWidth:11},1:{cellWidth:10,fontStyle:'bold'},2:{cellWidth:10,fontStyle:'bold'},3:{cellWidth:10,fontStyle:'bold'},4:{cellWidth:11},5:{cellWidth:15},6:{cellWidth:20},7:{cellWidth:20},8:{cellWidth:13},9:{cellWidth:13},10:{cellWidth:19,fontStyle:'bold'},11:{cellWidth:26},12:{cellWidth:'auto'}},
+      didParseCell: h => { if (h.section === 'body' && h.column.index === 10) { const k = Object.keys(R).find(k => R[k].l === h.cell.raw); if (k) { h.cell.styles.fillColor = R[k].c; h.cell.styles.textColor = [13,14,15]; } } }
+    });
+    // selection
+    const sel = new Map();
+    ts.filter(t => t.rating === 'ok' || t.rating === 'hold').forEach(t => { const k = `Sc. ${t.scene} / Inq. ${t.shot}`; if (!sel.has(k)) sel.set(k, {ok:[], hold:[]}); sel.get(k)[t.rating].push('T'+t.take+(t.cam?' ('+t.cam+')':'')+(t.clip?' '+t.clip:'')); });
+    if (sel.size) {
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 7, margin:{left:M, right:M},
+        head:[['Selezione per il montaggio','Buone','Riserve']],
+        body:[...sel.keys()].sort(natCmp).map(k => [k, sel.get(k).ok.join(', '), sel.get(k).hold.join(', ')]),
+        styles:{fontSize:8.5, cellPadding:1.8, lineColor:[220,218,212], lineWidth:.15},
+        headStyles:{fillColor:[17,18,20], textColor:[243,241,236]},
+        columnStyles:{0:{cellWidth:60, fontStyle:'bold'}, 1:{textColor:[10,120,70], fontStyle:'bold'}, 2:{textColor:[150,100,0]}}
+      });
+    }
+    if (d.notes) {
+      let y = doc.lastAutoTable.finalY + 8; const lines = doc.splitTextToSize(d.notes, W - 2*M);
+      if (y + 6 + lines.length*4 > 200) { doc.addPage(); y = 16; }
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('Note di giornata', M, y); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.text(lines, M, y+5);
+    }
+    // continuity photos
+    const withPh = ts.filter(t => t.photos?.length);
+    if (withPh.length) {
+      doc.addPage(); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(20); doc.text(`Foto di continuity · Giornata ${d.n}`, M, 15);
+      const cw = 64, gap = 5.3; let col = 0, x = M, y = 22, rowH = 0;
+      for (const t of withPh) for (const pid of t.photos) {
+        const src = await idb.get(pid).catch(() => null); if (!src) continue;
+        const [iw, ih] = await imgSize(src); const h = Math.min(cw * ih/iw, 80);
+        const wImg = h * iw/ih;
+        if (y + h + 8 > 200) { doc.addPage(); y = 16; col = 0; x = M; rowH = 0; }
+        doc.addImage(src, 'JPEG', x, y, wImg, h);
+        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.text(`Sc.${t.scene} / ${t.shot} / T${t.take}${t.rating?' · '+R[t.rating].l:''}`, x, y + h + 4);
+        rowH = Math.max(rowH, h + 8); col++; x += cw + gap;
+        if (col === 4) { col = 0; x = M; y += rowH + 2; rowH = 0; }
+      }
+    }
+  }
+  if (firstPage) { toast('Nessun ciak da esportare'); return; }
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Note di edizione · generato il ${new Date().toLocaleString('it-IT')}`, M, 203); doc.text(`${i} / ${n}`, W-M, 203, {align:'right'}); }
+  const name = `${safeName(p.title)}_edizione_${all ? 'completo' : 'G'+D().n+'_'+D().date}.pdf`;
+  deliver(doc.output('blob'), name);
+}
+
+async function exportXLSX() {
+  toast('Preparo il file Excel…');
+  try { await loadScript('vendor/xlsx.full.min.js'); } catch (e) { toast('Libreria Excel non disponibile'); return; }
+  const p = P(), X = window.XLSX, wb = X.utils.book_new();
+  const sorted = [...p.takes].sort((a,b) => natCmp(dayOf(p,a.dayId)?.date||'', dayOf(p,b.dayId)?.date||'') || byTime(a,b));
+  const row = t => { const d = dayOf(p, t.dayId) || {}; return {'Giornata':d.n, 'Data':d.date, 'Ora':t.time, 'Scena':t.scene, 'Inquadratura':t.shot, 'Take':isNaN(+t.take)?t.take:+t.take, 'Camera':t.cam, 'Card/Roll':t.card, 'Clip':t.clip, 'Timecode':t.tc, 'Durata':fmtDur(t.dur), 'Durata (s)':t.dur ?? '', 'Obiettivo':t.lens, 'Valutazione':t.rating?R[t.rating].l:'', 'Tag':(t.tags||[]).join(', '), 'Note':t.notes, 'Foto':t.photos?.length||0}; };
+  const add = (rows, name, widths) => { const ws = X.utils.json_to_sheet(rows.length ? rows : [{}]); if (widths) ws['!cols'] = widths.map(w => ({wch:w})); if (rows.length) ws['!autofilter'] = {ref: ws['!ref']}; X.utils.book_append_sheet(wb, ws, name); };
+  const cw = [9,11,7,7,12,6,8,10,12,13,8,10,10,12,24,48,6];
+  add(sorted.map(row), 'Ciak', cw);
+  add(sorted.filter(t => t.rating === 'ok').map(row), 'Buone', cw);
+  add(sorted.filter(t => t.rating === 'hold').map(row), 'Riserve', cw);
+  add([...p.scenes].sort((a,b)=>natCmp(a.num,b.num)).map(s => { const ts = p.takes.filter(t => String(t.scene) === String(s.num)); const c = rateCounts(ts);
+    return {'Scena':s.num, 'Int/Est':s.ie, 'Momento':s.dn, 'Set':s.set, 'Pagine':s.pages, 'Descrizione':s.desc, 'Ciak':c.all, 'Buone':c.ok, 'Riserve':c.hold, 'Scarti':c.ng, 'Completata':s.done?'Sì':'No'}; }), 'Scene', [8,9,11,20,9,48,7,7,8,7,11]);
+  add(p.days.map(d => { const ts = p.takes.filter(t => t.dayId === d.id); const c = rateCounts(ts);
+    return {'Giornata':d.n, 'Data':d.date, 'Location':d.location, 'Convocazione':d.call, 'Primo ciak':d.first, 'Inizio pausa':d.lunchIn, 'Fine pausa':d.lunchOut, 'Fine riprese':d.wrap, 'Ciak':c.all, 'Buone':c.ok, 'Riserve':c.hold, 'Scarti':c.ng, 'Inquadrature':new Set(ts.map(t=>t.scene+'/'+t.shot)).size, 'Girato':fmtLong(sumDur(ts)), 'Note':d.notes}; }), 'Giornate', [9,11,20,12,10,11,10,11,6,7,8,7,12,10,48]);
+  const info = X.utils.aoa_to_sheet([['Progetto',p.title],['Cliente',p.client],['Produzione',p.production],['Regia',p.director],['DoP',p.dop],['Segretaria di edizione',p.supervisor],['Camera / formato',p.format],['FPS',p.fps],['Esportato',new Date().toLocaleString('it-IT')]]);
+  info['!cols'] = [{wch:24},{wch:40}]; X.utils.book_append_sheet(wb, info, 'Progetto');
+  const out = X.write(wb, {bookType:'xlsx', type:'array'});
+  deliver(new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `${safeName(p.title)}_edizione.xlsx`);
+}
+
+async function backup() {
+  const p = P(), photos = {};
+  for (const t of p.takes) for (const pid of t.photos||[]) { const v = await idb.get(pid).catch(()=>null); if (v) photos[pid] = v; }
+  const blob = new Blob([JSON.stringify({app:'ciak', v:1, exported:new Date().toISOString(), project:p, photos})], {type:'application/json'});
+  deliver(blob, `${safeName(p.title)}_backup_${localDate()}.json`);
+}
+async function importBackup(e) {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.app !== 'ciak' || !data.project || !Array.isArray(data.project.takes)) throw new Error('fmt');
+    const pr = data.project, i = S.projects.findIndex(x => x.id === pr.id);
+    if (i >= 0 && !(await ask(`“${pr.title}” esiste già su questo telefono. Sostituirlo con il backup?`, 'Sostituisci'))) return;
+    for (const [k, v] of Object.entries(data.photos || {})) if (typeof v === 'string' && v.startsWith('data:image/')) await idb.set(k, v);
+    if (i >= 0) S.projects[i] = pr; else S.projects.push(pr);
+    S.cur = pr.id; save(); render(); toast('Backup importato');
+  } catch (x) { toast('File di backup non valido'); }
+}
+
+/* ---------- global actions ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b || dform.contains(b)) return;
+  const a = b.dataset.a, p = P(), s = p.slate;
+  switch (a) {
+    case 'sc+': case 'sc-': s.scene = stepNum(s.scene, a === 'sc+' ? 1 : -1); s.shot = 'A'; s.take = 1; save(); vCiak(); break;
+    case 'sh+': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); break;
+    case 'sh-': s.shot = prevShot(s.shot); s.take = 1; save(); vCiak(); break;
+    case 'tk+': setSlate('take', (parseInt(s.take)||0) + 1); break;
+    case 'tk-': setSlate('take', Math.max(1, (parseInt(s.take)||2) - 1)); break;
+    case 'newshot': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); toast(`Nuova inquadratura ${s.shot}`); break;
+    case 'rec':
+      if (s.recStart) { s.lastDur = (Date.now() - s.recStart)/1000; s.recStart = null; buzz(15); }
+      else { s.recStart = Date.now(); s.lastDur = 0; buzz(40); }
+      save(); vCiak(); break;
+    case 'stag': { const t = b.dataset.t; s.tags = s.tags.includes(t) ? s.tags.filter(x => x !== t) : [...s.tags, t]; save(); b.classList.toggle('on'); break; }
+    case 'save': saveTake(b.dataset.r); break;
+    case 'filter': S.filter = b.dataset.f; save(); renderList(); break;
+    case 'rate': { const t = p.takes.find(x => x.id === b.dataset.id); if (!t) break; const old = t.rating; t.rating = t.rating === b.dataset.r ? null : b.dataset.r; t.updated = Date.now(); save(); buzz(15); render();
+      toast(`Sc.${t.scene}/${t.shot}/T${t.take} → ${t.rating ? R[t.rating].l : 'senza valutazione'}`, 'Annulla', () => { t.rating = old; save(); render(); }); break; }
+    case 'edit': editTake(b.dataset.id); break;
+    case 'addscene': editScene(null); break;
+    case 'editscene': editScene(b.dataset.id); break;
+    case 'done': { const sc = p.scenes.find(x => x.id === b.dataset.id); if (sc) { sc.done = !sc.done; save(); vScene(); } break; }
+    case 'shoot': { const n = b.dataset.n; if (String(s.scene) !== n) { s.scene = n; const last = p.takes.filter(t => String(t.scene) === n).sort(byTime).pop(); s.shot = last ? last.shot : 'A'; s.take = last ? (parseInt(last.take)||0) + 1 : 1; } S.tab = 'ciak'; save(); render(); scrollTo({top:0}); break; }
+    case 'now': { const d = D(); d[b.dataset.k] = hhmm(); save(); vReport(); break; }
+    case 'pdfday': exportPDF(false); break;
+    case 'pdfall': exportPDF(true); break;
+    case 'xlsx': exportXLSX(); break;
+    case 'backup': backup(); break;
+    case 'addday': { const last = [...p.days].sort((a,b)=>natCmp(a.date,b.date)).pop(); let dt = localDate(); if (last && last.date >= dt) { const [y,m,dd] = last.date.split('-').map(Number); dt = localDate(new Date(y, m-1, dd+1)); }
+      const nd = newDay(Math.max(...p.days.map(x=>Number(x.n)||0)) + 1, dt); nd.location = last?.location || ''; p.days.push(nd); p.dayId = nd.id; save(); render(); toast(`Giornata ${nd.n} aggiunta`); break; }
+    case 'pickday': p.dayId = b.dataset.id; save(); render(); break;
+    case 'delday': { const d = p.days.find(x => x.id === b.dataset.id); const n = p.takes.filter(t => t.dayId === d.id).length;
+      if (!(await ask(`Eliminare la giornata ${d.n}${n?` e i suoi ${n} ciak`:''}?`, 'Elimina'))) break;
+      p.takes = p.takes.filter(t => t.dayId !== d.id); p.days = p.days.filter(x => x !== d); if (p.dayId === d.id) p.dayId = p.days[0].id; save(); render(); break; }
+    case 'newproj': { const np = newProject({title:'Nuovo progetto', director:p.director, production:p.production}); np.supervisor = p.supervisor; S.projects.push(np); S.cur = np.id; save(); render(); scrollTo({top:0}); toast('Progetto creato: compila i dati'); break; }
+    case 'openproj': S.cur = b.dataset.id; save(); render(); toast('Progetto aperto'); break;
+    case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await ask(`Eliminare “${x.title}” con ${x.takes.length} ciak? Fai prima un backup se ti serve.`, 'Elimina'))) break;
+      x.takes.forEach(t => (t.photos||[]).forEach(pid => idb.del(pid).catch(()=>{}))); S.projects = S.projects.filter(y => y !== x); save(); render(); break; }
+    case 'theme': S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; vProgetto(); break;
+    case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt = null; vProgetto(); } break;
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-a="editscene"]')) e.target.click(); });
+
+/* ---------- boot ---------- */
+load();
+render();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
