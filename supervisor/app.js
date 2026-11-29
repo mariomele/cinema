@@ -117,7 +117,7 @@ function holdConfirm({title, msg, label = 'Tieni premuto per eliminare', reason 
     openDlg(`<div class="dh"><h2>${esc(title)}</h2><button type="button" class="x" data-a="no" aria-label="Annulla">✕</button></div>
       <p style="margin:0 0 14px;font-size:16px">${esc(msg)}</p>
       ${reason ? `<label class="fld" style="margin-bottom:14px"><span>Motivo (facoltativo)</span><input name="reason" placeholder="Es. registrato per errore, doppione"></label>` : ''}
-      <button type="button" class="hold" id="holdBtn"><i></i><span>${esc(label)}</span></button>
+      <button type="button" class="holdbtn" id="holdBtn"><i></i><span>${esc(label)}</span></button>
       <p class="note" id="holdHint" style="text-align:center">Tieni premuto finché la barra non si riempie.</p>
       <div class="dact"><button type="button" class="btn" data-a="no" style="flex:1">Annulla</button></div>`,
       e => { if (e.target.closest('[data-a="no"]')) finish(false); });
@@ -183,11 +183,15 @@ function vCiak() {
       <div class="cell"><label for="sTake">Take</label><input class="big" id="sTake" value="${esc(s.take)}" inputmode="numeric" autocomplete="off">
         <div class="stp"><button type="button" data-a="tk-" aria-label="Take precedente">−</button><button type="button" data-a="tk+" aria-label="Take successivo">+</button></div></div>
     </div>
-    <div class="srow">
+    <div class="camrow">
       <div class="mini"><label for="sCam">Camera</label><input id="sCam" value="${esc(s.cam)}" autocapitalize="characters"></div>
       <div class="mini"><label for="sCard">Card</label><input id="sCard" value="${esc(s.card)}" autocapitalize="characters"></div>
-      <div class="mini"><label for="sClip">Clip</label><input id="sClip" value="${esc(s.clip)}" placeholder="C0001" autocapitalize="characters"></div>
+      <div class="mini clipm"><label for="sClip">Prossima clip in camera</label><div class="clipin"><button type="button" data-a="cl-" aria-label="Clip precedente">−</button><input id="sClip" value="${esc(s.clip)}" placeholder="C0001" autocapitalize="characters" autocomplete="off"><button type="button" data-a="cl+" aria-label="Clip successiva">+</button></div></div>
+    </div>
+    ${s.clip ? '' : '<p class="cliphint">Leggi sulla camera il nome della prossima clip (es. C0012) e scrivilo qui: a ogni take avanza da solo.</p>'}
+    <div class="srow2">
       <div class="mini"><label for="sLens">Obiettivo</label><input id="sLens" value="${esc(s.lens)}" placeholder="35mm"></div>
+      <button type="button" class="ghost" data-a="newcard">Nuova card…</button>
     </div>
     <div class="setrow"><button type="button" class="setupbtn" data-a="setup"><span>Setup</span><b id="setupLbl">${esc(setupLine(Object.assign({}, s, {lens:''})) || 'Tipo, movimento, diaframma, ISO, audio')}</b></button>
       <button type="button" class="dslbtn" data-a="dslate" aria-label="Ciak digitale a schermo intero"><svg viewBox="0 0 24 24"><path d="M3 9h18v11H3z"/><path d="M3 9 4.5 4l16 2.5L21 9"/></svg>Ciak digitale</button></div>
@@ -234,7 +238,7 @@ function renderList() {
     }).join('') : `<div class="empty"><b>${all.length ? 'Nessun ciak con questo filtro' : 'Ancora nessun ciak'}</b>${all.length ? 'Cambia filtro o ricerca.' : 'Premi Motore all’azione, poi Buona, Riserva o Scarto: il ciak si salva e la lavagna passa al take successivo.'}</div>`}</div>`;
 }
 function takeRow(t) {
-  const meta = [t.time, fmtDur(t.dur), t.cam && 'Cam '+t.cam, t.clip || t.card, t.size, t.lens].filter(Boolean).join(' · ');
+  const meta = [t.time, fmtDur(t.dur), t.cam && 'Cam '+t.cam, t.clip ? t.clip + (t.clipOk ? ' ✓' : ' (prevista)') : t.card, t.size, t.lens].filter(Boolean).join(' · ');
   return `<article class="take ${t.rating?'r-'+t.rating:''}">
     <button type="button" class="fav ${t.fav?'on':''}" data-a="fav" data-id="${esc(t.id)}" aria-label="Scelta regia" aria-pressed="${t.fav}">★</button>
     <button type="button" class="tmain" data-a="edit" data-id="${esc(t.id)}">
@@ -266,7 +270,7 @@ function saveTake(rating) {
   const start = s.recStart ? new Date(s.recStart) : new Date();
   const take = String(s.take).trim() || '1';
   const dup = p.takes.some(t => t.dayId === d.id && String(t.scene) === String(s.scene) && String(t.shot) === String(s.shot) && String(t.take) === take);
-  const t = {id:uid(), dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take, cam:s.cam, card:s.card, clip:s.clip||'', tc: s.tcStart || (p.tcAuto ? tcNow(s.fps||p.fps) : ''), lens:s.lens,
+  const t = {id:uid(), dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take, cam:s.cam, card:s.card, clip:s.clip||'', clipOk:false, tc: s.tcStart || (p.tcAuto ? tcNow(s.fps||p.fps) : ''), lens:s.lens,
     size:s.size, move:s.move, fps:s.fps||p.fps, iso:s.iso, stop:s.stop, shutter:s.shutter, wb:s.wb, filter:s.filter, sound:s.sound,
     startAt: s.recStart || Date.now(), dur: dur ? Math.round(dur*10)/10 : null, rating, fav:false, tags:[...s.tags], notes:s.notes.trim(), photos:[], audio:[...(s.audio||[])], time:hhmm(start), created:Date.now()};
   p.takes.push(t);
@@ -322,7 +326,7 @@ async function editTake(id) {
     if (a === 'mdel') { collect(); w.audio = w.audio.filter(x => x.id !== b.dataset.mid); draw(); }
     if (a === 'tg') { const x = b.dataset.t; w.tags = w.tags.includes(x) ? w.tags.filter(y=>y!==x) : [...w.tags, x]; b.classList.toggle('on'); }
     if (a === 'phdel') { collect(); w.photos = w.photos.filter(x => x !== b.dataset.pid); draw(); }
-    if (a === 'ok') { collect(); const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))]; gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()}); save(); closeDlg(); render(); toast('Ciak aggiornato'); }
+    if (a === 'ok') { collect(); if (w.clip !== t.clip) w.clipOk = false; const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))]; gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()}); save(); closeDlg(); render(); toast('Ciak aggiornato'); }
     if (a === 'del') {
       closeDlg();
       const r = await holdConfirm({title:`Eliminare Sc.${t.scene} / ${t.shot} / T${t.take}?`, msg:'Il ciak non viene cancellato: va nel Cestino (scheda Progetto), da dove puoi ripristinarlo.', reason:true});
@@ -1023,14 +1027,17 @@ function readCardCSV(txt, dayDate, fps) {
     if (start != null && dur) end = start + dur*1000;
     return start == null ? null : {name, file: name, start, end, src: 'csv'}; }).filter(Boolean);
 }
-function matchClips(files, takes, tol = 45000) {
+function matchClips(files, takes, tol = 20000) {
   const diff = (f, t) => f.end != null ? f.end - takeEnd(t) : f.start - takeStart(t);
-  const cands = []; files.forEach(f => takes.forEach(t => cands.push(diff(f, t))));
-  let best = 0, bestN = -1;
-  for (const o of [0, ...cands]) { let n = 0; for (const f of files) if (takes.some(t => Math.abs(diff(f, t) - o) < tol)) n++; if (n > bestN || (n === bestN && Math.abs(o) < Math.abs(best))) { best = o; bestN = n; } }
+  const cands = new Set([0]); files.forEach(f => takes.forEach(t => cands.add(Math.round(diff(f, t)/1000)*1000)));
+  let best = 0, bestN = -1, bestE = Infinity;
+  for (const o of cands) { let n = 0, err = 0;
+    for (const f of files) { let m = Infinity; for (const t of takes) { const e = Math.abs(diff(f, t) - o); if (e < m) m = e; } if (m < tol) { n++; err += m; } }
+    if (n > bestN || (n === bestN && err < bestE)) { best = o; bestN = n; bestE = err; } }
   const pairs = []; files.forEach(f => takes.forEach(t => { const e = Math.abs(diff(f, t) - best); if (e < tol) pairs.push({f, t, e}); }));
   pairs.sort((a, b) => a.e - b.e); const uf = new Set(), ut = new Set(), res = [];
   for (const x of pairs) if (!uf.has(x.f) && !ut.has(x.t)) { uf.add(x.f); ut.add(x.t); res.push(x); }
+  for (const t of takes) { if (ut.has(t) || !t.clip) continue; const f = files.find(x => !uf.has(x) && x.name.toUpperCase() === String(t.clip).toUpperCase()); if (f) { uf.add(f); ut.add(t); res.push({f, t, e: 0, byName: true}); } }
   return {offset: best, pairs: res.sort((a, b) => takeStart(a.t) - takeStart(b.t)), freeFiles: files.filter(f => !uf.has(f)), freeTakes: takes.filter(t => !ut.has(t))};
 }
 function fmtOffset(ms) { const s = Math.round(Math.abs(ms)/1000); if (s < 5) return 'allineato al telefono'; const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return `${ms > 0 ? 'avanti' : 'indietro'} di ${h ? h+'h ' : ''}${m ? m+'m ' : ''}${x}s rispetto al telefono`; }
@@ -1051,14 +1058,14 @@ function clipMatchDlg(onDone) {
         <label class="btn">CSV da Resolve<small>File Name + Start TC</small><input type="file" accept=".csv,text/csv" hidden id="cmCsv"></label>
       </div>
       <p class="note" id="cmMsg">${esc(st.msg || `${takes.length} ciak da abbinare${st.cam ? ' per la camera ' + st.cam : ''}.`)}</p>
-      ${r ? `<div class="card" style="margin-top:8px"><b>${r.pairs.length} abbinamenti</b><p class="note" style="margin:2px 0 8px">Orologio camera ${esc(fmtOffset(r.offset))}${r.freeFiles.length ? ` · ${r.freeFiles.length} clip senza ciak` : ''}${r.freeTakes.length ? ` · ${r.freeTakes.length} ciak senza clip` : ''}</p>
-        <div class="mlist">${r.pairs.map((x, i) => `<label class="mrow"><input type="checkbox" data-i="${i}" ${st.checked.has(i)?'checked':''}><span class="mt">Sc.${esc(x.t.scene)}/${esc(x.t.shot)}/T${esc(x.t.take)}<small>${esc(x.t.time||'')}${x.t.cam?' · Cam '+esc(x.t.cam):''}</small></span><span class="mf">${esc(x.f.name)}<small>${x.t.clip && x.t.clip !== x.f.name ? 'era ' + esc(x.t.clip) + ' · ' : ''}differenza ${Math.round(x.e/1000)}s</small></span></label>`).join('')}</div></div>` : ''}
+      ${r ? `<div class="card" style="margin-top:8px"><b>${r.pairs.length} abbinamenti · ${r.pairs.filter(x => x.t.clip && x.t.clip.toUpperCase() === x.f.name.toUpperCase()).length} previste giuste · ${r.pairs.filter(x => x.t.clip && x.t.clip.toUpperCase() !== x.f.name.toUpperCase()).length} da correggere</b><p class="note" style="margin:2px 0 8px">Orologio camera ${esc(fmtOffset(r.offset))}${r.freeFiles.length ? ` · ${r.freeFiles.length} clip senza ciak` : ''}${r.freeTakes.length ? ` · ${r.freeTakes.length} ciak senza clip` : ''}</p>
+        <div class="mlist">${r.pairs.map((x, i) => `<label class="mrow"><input type="checkbox" data-i="${i}" ${st.checked.has(i)?'checked':''}><span class="mt">Sc.${esc(x.t.scene)}/${esc(x.t.shot)}/T${esc(x.t.take)}<small>${esc(x.t.time||'')}${x.t.cam?' · Cam '+esc(x.t.cam):''}</small></span><span class="mf ${x.t.clip && x.t.clip.toUpperCase() !== x.f.name.toUpperCase() ? 'fix' : 'same'}">${esc(x.f.name)}<small>${!x.t.clip ? 'nuova' : x.t.clip.toUpperCase() === x.f.name.toUpperCase() ? '✓ come prevista' : 'prevista ' + esc(x.t.clip)}${x.byName ? ' · per nome' : ' · ' + Math.round(x.e/1000) + 's'}</small></span></label>`).join('')}</div></div>` : ''}
       <div class="dact"><button type="button" class="btn" data-a="close">${onDone ? 'Indietro' : 'Annulla'}</button><button type="button" class="btn pri" data-a="apply" ${r && r.pairs.length ? '' : 'disabled'}>Applica ${r ? st.checked.size : ''}</button></div>`,
     e => { const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'close') { closeDlg(); back(); }
       if (b.dataset.a === 'apply' && st.result) {
-        let n = 0; st.result.pairs.forEach((x, i) => { if (!st.checked.has(i)) return; x.t.clip = x.f.name; if (st.card) x.t.card = st.card; n++; });
-        save(); closeDlg(); render(); toast(`${n} clip abbinate`); back(); }
+        let n = 0, fixed = 0; st.result.pairs.forEach((x, i) => { if (!st.checked.has(i)) return; if (x.t.clip && x.t.clip.toUpperCase() !== x.f.name.toUpperCase()) fixed++; x.t.clip = x.f.name; x.t.clipOk = true; if (st.card) x.t.card = st.card; n++; });
+        save(); closeDlg(); render(); toast(`${n} clip verificate${fixed ? ` · ${fixed} corrette` : ''}`); back(); }
     });
     dform.onchange = async e => {
       const t = e.target;
@@ -1092,7 +1099,7 @@ function closeDay() {
   const p = P(), d = D();
   const st = {backup: true};
   const draw = () => {
-    const ts = p.takes.filter(t => t.dayId === d.id).sort(byTime), unr = ts.filter(t => !t.rating), noclip = ts.filter(t => !t.clip);
+    const ts = p.takes.filter(t => t.dayId === d.id).sort(byTime), unr = ts.filter(t => !t.rating), noclip = ts.filter(t => !t.clip), unver = ts.filter(t => t.clip && !t.clipOk);
     const shotScenes = [...new Set(ts.map(t => String(t.scene)))].sort(natCmp), planned = shotScenes.map(n => p.scenes.find(s => String(s.num) === n)).filter(Boolean);
     const ok = v => `<i class="ck ${v ? 'ok' : 'todo'}">${v ? '✓' : '!'}</i>`;
     const tf = (k, l) => `<div class="tfld"><label class="fld"><span>${l}</span><input type="time" data-df="${k}" data-day="${esc(d.id)}" value="${esc(d[k])}"></label><button type="button" class="now" data-a="wnow" data-k="${k}">Ora</button></div>`;
@@ -1100,7 +1107,7 @@ function closeDay() {
       <p class="note" style="margin:-4px 0 12px">${esc(fmtDate(d.date))} · ${ts.length} ciak · ${fmtLong(sumDur(ts))} girati${d.closed ? ' · già chiusa alle ' + new Date(d.closed).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}) : ''}</p>
       <section class="wstep"><h3>${ok(d.call && d.first && d.wrap)} Orari</h3><div class="times">${tf('call','Convocazione')}${tf('first','Primo ciak')}${tf('wrap','Fine riprese')}</div></section>
       <section class="wstep"><h3>${ok(!unr.length)} Valutazioni</h3>${unr.length ? `<p class="note" style="margin:0 0 6px">${unr.length} ciak senza valutazione:</p>${unr.map(t => `<div class="wrow"><span>Sc.${esc(t.scene)}/${esc(t.shot)}/T${esc(t.take)} <small>${esc(t.time||'')}</small></span><span class="rpick h">${Object.keys(R).map(k => `<button type="button" class="${k}" data-a="wrate" data-id="${esc(t.id)}" data-r="${k}">${R[k].s}</button>`).join('')}</span></div>`).join('')}` : '<p class="note" style="margin:0">Tutti i ciak sono valutati.</p>'}</section>
-      <section class="wstep"><h3>${ok(!noclip.length)} Nomi clip</h3><p class="note" style="margin:0 0 8px">${noclip.length ? `${noclip.length} ciak senza nome clip: servono per l'export verso Resolve.` : 'Tutti i ciak hanno il nome clip.'}</p>${noclip.length ? '<button type="button" class="btn sm" data-a="wclips">Abbina clip dalla card</button>' : ''}</section>
+      <section class="wstep"><h3>${ok(!noclip.length && !unver.length)} Nomi clip</h3><p class="note" style="margin:0 0 8px">${[noclip.length && `${noclip.length} ciak senza nome clip`, unver.length && `${unver.length} clip previste da verificare con la card`].filter(Boolean).join(' · ') || 'Tutte le clip sono verificate con la card.'}</p>${noclip.length || unver.length ? '<button type="button" class="btn sm" data-a="wclips">Verifica con i file della card</button>' : ''}</section>
       <section class="wstep"><h3>${ok(!planned.some(s => !s.done))} Scene di oggi</h3>${planned.length ? planned.map(s => `<div class="wrow"><span>Scena ${esc(s.num)} <small>${esc(s.desc||s.set||'')}</small></span><button type="button" class="chk ${s.done?'on':''}" data-a="wdone" data-id="${esc(s.id)}" aria-label="Completata">✓</button></div>`).join('') : `<p class="note" style="margin:0">${shotScenes.length ? 'Le scene girate oggi non sono nel piano scene.' : 'Nessuna scena girata.'}</p>`}</section>
       <section class="wstep"><h3>Note di giornata</h3>${dwrap(`<textarea data-df="notes" data-day="${esc(d.id)}" rows="3" placeholder="Ritardi, problemi, cambi di piano, raccordi da ricordare">${esc(d.notes)}</textarea>`)}</section>
       <label class="tog" style="border:0"><div><b>Allega il backup del progetto</b><span>Un file .json da conservare: contiene anche foto e note vocali.</span></div><button type="button" class="sw ${st.backup?'on':''}" data-a="wbk" aria-pressed="${st.backup}"></button></label>
@@ -1125,6 +1132,17 @@ function closeDay() {
   draw();
 }
 
+function newCardDlg() {
+  const s = P().slate, nextCard = s.card ? incClip(s.card) : 'A001';
+  openDlg(`<div class="dh"><h2>Nuova card</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <p class="note" style="margin:-4px 0 12px">Quando cambi card, scrivi il nome della nuova card e la prima clip che la camera registrerà. Molte camere (Sony comprese) continuano la numerazione: controlla sul display.</p>
+    <div class="grid2"><label class="fld"><span>Card</span><input name="card" value="${esc(nextCard)}" autocapitalize="characters"></label>
+      <label class="fld"><span>Prima clip sulla card</span><input name="clip" value="${esc(s.clip)}" placeholder="C0001" autocapitalize="characters"></label></div>
+    <div class="dact"><button type="button" class="btn" data-a="close">Annulla</button><button type="button" class="btn pri" data-a="ok">Usa questa card</button></div>`,
+  e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'close') closeDlg();
+    if (a === 'ok') { const fd = new FormData(dform); s.card = String(fd.get('card')||'').trim(); s.clip = String(fd.get('clip')||'').trim(); save(); closeDlg(); vCiak(); toast(`Card ${s.card}${s.clip ? ' · prossima clip ' + s.clip : ''}`); } });
+}
 /* ---------- trash ---------- */
 function trashTake(p, t, reason) {
   const i = p.takes.indexOf(t); if (i < 0) return;
@@ -1162,6 +1180,9 @@ document.addEventListener('click', async e => {
     case 'edit': editTake(b.dataset.id); break;
     case 'fav': { const t = p.takes.find(x => x.id === b.dataset.id); if (!t) break; t.fav = !t.fav; if (t.fav && !t.rating) t.rating = 'ok'; save(); buzz(15); render(); toast(t.fav ? `★ Scelta regia: Sc.${t.scene}/${t.shot}/T${t.take}` : 'Scelta regia rimossa'); break; }
     case 'setup': editSetup(); break;
+    case 'cl+': if (s.clip) { s.clip = incClip(s.clip); save(); vCiak(); } else toast('Scrivi prima il nome della clip'); break;
+    case 'cl-': if (s.clip) { s.clip = String(s.clip).replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, Number(m)-1)).padStart(m.length, '0')); save(); vCiak(); } break;
+    case 'newcard': newCardDlg(); break;
     case 'mrec': memoToggle(b, m => { if (m) { s.audio = [...(s.audio||[]), m]; save(); toast('Nota vocale allegata al prossimo ciak'); } vCiak(); }); break;
     case 'mplay': memoPlay(b, b.dataset.mid); break;
     case 'mdel': idb.del(b.dataset.mid).catch(()=>{}); s.audio = (s.audio||[]).filter(x => x.id !== b.dataset.mid); save(); vCiak(); break;
