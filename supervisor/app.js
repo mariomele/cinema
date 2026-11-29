@@ -126,6 +126,7 @@ function renderTop() {
 function render() {
   renderTop();
   ['ciak','scene','report','progetto'].forEach(t => $('#v-'+t).hidden = S.tab !== t);
+  document.body.classList.toggle('ciakmode', S.tab === 'ciak');
   ({ciak:vCiak, scene:vScene, report:vReport, progetto:vProgetto})[S.tab]();
 }
 $('#daySel').addEventListener('change', e => { P().dayId = e.target.value; save(); render(); });
@@ -138,7 +139,10 @@ function runClock() { clearInterval(tick); tick = setInterval(() => { const c = 
 function nextLabel() { const s = P().slate; return `Sc. ${s.scene} · Inq. ${s.shot} · Take ${s.take}`; }
 
 function vCiak() {
-  const p = P(), s = p.slate, live = !!s.recStart;
+  const p = P(), s = p.slate, live = !!s.recStart, d = D();
+  const last = p.takes.filter(t => t.dayId === d.id).sort(byTime).pop();
+  const nextT = (parseInt(s.take) || 0) + 1;
+  document.body.classList.toggle('rolling', live);
   const el = $('#v-ciak');
   el.innerHTML = `
   <section class="slate ${live?'rolling':''}" id="slate">
@@ -159,19 +163,24 @@ function vCiak() {
     </div>
     <div class="setrow"><button type="button" class="setupbtn" data-a="setup"><span>Setup</span><b id="setupLbl">${esc(setupLine(Object.assign({}, s, {lens:''})) || 'Tipo, movimento, diaframma, ISO, audio')}</b></button>
       <button type="button" class="dslbtn" data-a="dslate" aria-label="Ciak digitale a schermo intero"><svg viewBox="0 0 24 24"><path d="M3 9h18v11H3z"/><path d="M3 9 4.5 4l16 2.5L21 9"/></svg>Ciak digitale</button></div>
-    <div class="recrow"><div class="clock ${live?'live':''}" id="clock">${fmtClock(clockMs())}</div>
-      <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button></div>
     <div class="tagrow">${TAGS.map(t => `<button type="button" class="chip ${s.tags.includes(t)?'on':''}" data-a="stag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     ${dwrap(`<textarea class="snotes" id="sNotes" rows="2" placeholder="Note: recitazione, tecnica, raccordo…">${esc(s.notes)}</textarea>`, 'onslate')}
     <div class="slmemo">${memoUI(s.audio)}</div>
-    <div class="rate3">
-      <button type="button" class="rbtn ok" data-a="save" data-r="ok">BUONA<small>salva e avanza</small></button>
-      <button type="button" class="rbtn hold" data-a="save" data-r="hold">RISERVA<small>salva e avanza</small></button>
-      <button type="button" class="rbtn ng" data-a="save" data-r="ng">SCARTO<small>salva e avanza</small></button>
-    </div>
     <div class="nextrow"><span id="nextLbl">In lavagna: ${esc(nextLabel())}</span><button type="button" class="ghost" data-a="newshot">Nuova inquadratura</button></div>
   </section>
-  <section class="sec" id="listSec"></section>`;
+  <section class="sec" id="listSec"></section>
+  <div class="dock ${live?'live':''}" role="region" aria-label="Comandi ciak">
+    <div class="drow">
+      <div class="dclock"><span class="rec" aria-hidden="true"></span><b id="clock">${fmtClock(clockMs())}</b><small>${live?'IN REGISTRAZIONE':'Sc. '+esc(s.scene)+' · '+esc(s.shot)+' · T'+esc(s.take)}</small></div>
+      ${last ? `<button type="button" class="dlast r-${last.rating||'none'}" data-a="edit" data-id="${esc(last.id)}"><small>Ultimo</small><b>${esc(last.scene)}/${esc(last.shot)}/T${esc(last.take)}</b></button>` : ''}
+      <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button>
+    </div>
+    <div class="rate3">
+      <button type="button" class="rbtn ok" data-a="save" data-r="ok">BUONA<small>salva T${esc(s.take)}</small></button>
+      <button type="button" class="rbtn hold" data-a="save" data-r="hold">RISERVA<small>salva T${esc(s.take)}</small></button>
+      <button type="button" class="rbtn ng" data-a="save" data-r="ng">SCARTO<small>salva T${esc(s.take)}</small></button>
+    </div>
+  </div>`;
   renderList();
   if (live) runClock(); else clearInterval(tick);
 }
@@ -210,7 +219,9 @@ function takeRow(t) {
   </article>`;
 }
 
-function syncSlateInputs() { const l = $('#nextLbl'); if (l) l.textContent = 'In lavagna: ' + nextLabel(); }
+function syncSlateInputs() { const s = P().slate, l = $('#nextLbl'); if (l) l.textContent = 'In lavagna: ' + nextLabel();
+  const sm = document.querySelector('.dclock small'); if (sm && !s.recStart) sm.textContent = `Sc. ${s.scene} · ${s.shot} · T${s.take}`;
+  document.querySelectorAll('.rbtn small').forEach(x => x.textContent = 'salva T' + s.take); }
 document.addEventListener('input', e => {
   const t = e.target, s = P().slate;
   const map = {sScene:'scene', sShot:'shot', sTake:'take', sCam:'cam', sCard:'card', sClip:'clip', sLens:'lens', sNotes:'notes'};
@@ -248,23 +259,25 @@ async function editTake(id) {
   const sel = (k, l, arr) => `<label class="fld"><span>${l}</span><select name="${k}"><option value="">—</option>${[...new Set([...(w[k]&&!arr.includes(w[k])?[w[k]]:[]), ...arr])].map(x=>`<option ${x===w[k]?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
   const draw = async () => {
     openDlg(`
-      <div class="dh"><h2>Sc. ${esc(w.scene)} · ${esc(w.shot)} · T${esc(w.take)}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
-      <button type="button" class="favbig ${w.fav?'on':''}" data-a="fv">★ Scelta della regia</button>
-      <div class="rseg">${Object.keys(R).map(k=>`<button type="button" class="${k} ${w.rating===k?'on':''}" data-a="r" data-r="${k}">${R[k].l}</button>`).join('')}</div>
-      <div class="grid3" style="margin-top:12px">${f('scene','Scena')}${f('shot','Inquadratura')}${f('take','Take','inputmode="numeric"')}</div>
-      <div class="grid3" style="margin-top:10px">${f('cam','Camera')}${f('card','Card / Roll')}${f('clip','Clip')}</div>
-      <div class="grid3" style="margin-top:10px">${f('tc','Timecode','placeholder="01:02:03:04" inputmode="numeric"')}${f('dur','Durata','placeholder="0:45" inputmode="numeric"')}${f('lens','Obiettivo')}</div>
-      <div class="grid2" style="margin-top:10px">${sel('size','Inquadratura (tipo)',SIZES)}${sel('move','Movimento',MOVES)}</div>
-      <div class="grid3" style="margin-top:10px">${f('stop','Diaframma (T/f)','inputmode="decimal"')}${f('iso','ISO / EI','inputmode="numeric"')}${f('shutter','Otturatore')}</div>
-      <div class="grid3" style="margin-top:10px">${f('wb','WB (K)','inputmode="numeric"')}${f('fps','FPS','inputmode="decimal"')}${f('sound','Audio (file/roll)')}</div>
-      <div class="grid2" style="margin-top:10px">${f('time','Ora','type="time"')}<label class="fld"><span>Giornata</span><select name="dayId">${p.days.map(d=>`<option value="${esc(d.id)}" ${d.id===w.dayId?'selected':''}>G${esc(d.n)} · ${esc(fmtDate(d.date))}</option>`).join('')}</select></label></div>
-      <p class="fld" style="margin:14px 0 6px"><span>Tag</span></p>
-      <div class="dtags">${TAGS.map(x=>`<button type="button" class="chip ${w.tags.includes(x)?'on':''}" data-a="tg" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-      <label class="fld" style="margin-top:12px"><span>Note</span>${dwrap(`<textarea name="notes">${esc(w.notes)}</textarea>`)}</label>
-      <p class="fld" style="margin:14px 0 6px"><span>Note vocali</span></p>${memoUI(w.audio)}
-      <p class="fld" style="margin:14px 0 6px"><span>Foto di continuity</span></p>
+      <div class="dhead"><div class="dh"><h2>Sc. ${esc(w.scene)} · ${esc(w.shot)} · T${esc(w.take)}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <div class="rseg4">${Object.keys(R).map(k=>`<button type="button" class="${k} ${w.rating===k?'on':''}" data-a="r" data-r="${k}">${R[k].l}</button>`).join('')}<button type="button" class="fv ${w.fav?'on':''}" data-a="fv" aria-pressed="${w.fav}" aria-label="Scelta della regia">★</button></div></div>
+      <label class="fld" style="margin-top:4px"><span>Note</span>${dwrap(`<textarea name="notes" placeholder="Cosa è successo in questo take">${esc(w.notes)}</textarea>`)}</label>
+      <div class="dtags" style="margin-top:10px">${TAGS.map(x=>`<button type="button" class="chip ${w.tags.includes(x)?'on':''}" data-a="tg" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <p class="fld" style="margin:16px 0 6px"><span>Foto di continuity</span></p>
       <div class="photos" id="phs">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt="" data-a="view" data-pid="${esc(pid)}"><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
         <label class="addph"><b>+</b>Scatta<input type="file" accept="image/*" capture="environment" hidden id="phIn"></label><label class="addph"><b>▦</b>Album<input type="file" accept="image/*" multiple hidden id="phAl"></label></div>
+      <p class="fld" style="margin:16px 0 6px"><span>Note vocali</span></p>${memoUI(w.audio)}
+      <details class="more"><summary>Ciak, camera e timecode<small>${esc([w.cam&&'Cam '+w.cam, w.clip||w.card, w.tc, fmtDur(w.dur), w.lens].filter(Boolean).join(' · '))}</small></summary>
+        <div class="grid3">${f('scene','Scena')}${f('shot','Inquadratura')}${f('take','Take','inputmode="numeric"')}</div>
+        <div class="grid3" style="margin-top:10px">${f('cam','Camera')}${f('card','Card / Roll')}${f('clip','Clip')}</div>
+        <div class="grid3" style="margin-top:10px">${f('tc','Timecode','placeholder="01:02:03:04" inputmode="numeric"')}${f('dur','Durata','placeholder="0:45" inputmode="numeric"')}${f('lens','Obiettivo')}</div>
+        <div class="grid2" style="margin-top:10px">${f('time','Ora','type="time"')}<label class="fld"><span>Giornata</span><select name="dayId">${p.days.map(d=>`<option value="${esc(d.id)}" ${d.id===w.dayId?'selected':''}>G${esc(d.n)} · ${esc(fmtDate(d.date))}</option>`).join('')}</select></label></div>
+      </details>
+      <details class="more"><summary>Setup e dati tecnici<small>${esc(setupLine(Object.assign({}, w, {lens:''})) || 'tipo, movimento, diaframma, ISO, audio')}</small></summary>
+        <div class="grid2">${sel('size','Inquadratura (tipo)',SIZES)}${sel('move','Movimento',MOVES)}</div>
+        <div class="grid3" style="margin-top:10px">${f('stop','Diaframma (T/f)','inputmode="decimal"')}${f('iso','ISO / EI','inputmode="numeric"')}${f('shutter','Otturatore')}</div>
+        <div class="grid3" style="margin-top:10px">${f('wb','WB (K)','inputmode="numeric"')}${f('fps','FPS','inputmode="decimal"')}${f('sound','Audio (file/roll)')}</div>
+      </details>
       <div class="dact"><button type="button" class="btn danger" data-a="del">Elimina</button><button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
     for (const el of dform.querySelectorAll('.ph')) { const src = await idb.get(el.dataset.pid).catch(()=>null); if (src) el.querySelector('img').src = src; }
     $('#phIn').onchange = $('#phAl').onchange = async e => { const n = await addFiles(e.target.files, pid => w.photos.push(pid), collect); if (n) draw(); };
@@ -273,8 +286,8 @@ async function editTake(id) {
   const onClick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') closeDlg();
-    if (a === 'r') { collect(); w.rating = w.rating === b.dataset.r ? null : b.dataset.r; dform.querySelectorAll('.rseg button').forEach(x => x.classList.toggle('on', x.dataset.r === w.rating)); }
-    if (a === 'fv') { w.fav = !w.fav; b.classList.toggle('on', w.fav); }
+    if (a === 'r') { collect(); w.rating = w.rating === b.dataset.r ? null : b.dataset.r; dform.querySelectorAll('.rseg4 [data-r]').forEach(x => x.classList.toggle('on', x.dataset.r === w.rating)); }
+    if (a === 'fv') { w.fav = !w.fav; b.classList.toggle('on', w.fav); b.setAttribute('aria-pressed', w.fav); if (w.fav && !w.rating) { w.rating = 'ok'; dform.querySelectorAll('.rseg4 [data-r]').forEach(x => x.classList.toggle('on', x.dataset.r === 'ok')); } }
     if (a === 'view') { collect(); viewPhoto(b.dataset.pid, {scene:w.scene, pending: () => w.photos.map(id => ({id, scene:String(w.scene), label:`Sc. ${w.scene} / ${w.shot} / T${w.take}`})), add: pid => { collect(); w.photos.push(pid); draw(); }}); }
     if (a === 'mrec') { collect(); memoToggle(b, m => { if (m) { w.audio.push(m); } draw(); }); }
     if (a === 'mplay') memoPlay(b, b.dataset.mid);
@@ -915,6 +928,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.cl
 
 /* ---------- boot ---------- */
 load();
+{ const p = P(), td = p.days.find(d => d.date === localDate()); if (td && td.id !== p.dayId) { p.dayId = td.id; save(); setTimeout(() => toast(`Oggi: Giornata ${td.n}`), 600); } }
 render();
 if (S.wake) setWake(true);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});

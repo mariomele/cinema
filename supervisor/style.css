@@ -315,3 +315,58 @@ dialog.vw[open]{display:flex;flex-direction:column}
 .ghost video,.ghost img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .ghost img{pointer-events:none}
 .ghost img.edges{filter:grayscale(1) contrast(4) invert(1);mix-blend-mode:screen}
+
+/* v4: thumb dock, calmer editor, wide layout */
+body.ciakmode{padding-bottom:calc(78px + 150px + env(safe-area-inset-bottom))}
+body.ciakmode #toast{bottom:calc(88px + 150px + env(safe-area-inset-bottom))}
+.dock{position:fixed;left:0;right:0;bottom:calc(65px + env(safe-area-inset-bottom));z-index:19;background:#16181a;color:#f3f1ec;border-top:1px solid #2e3236;
+  padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));box-shadow:0 -12px 30px -18px rgba(0,0,0,.6)}
+.dock>*{max-width:760px;margin-inline:auto}
+.dock.live{border-top:2px solid #e23b3b}
+.drow{display:flex;align-items:center;gap:10px}
+.dclock{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;min-width:0}
+.dclock b{font:600 34px/1 var(--cond);font-variant-numeric:tabular-nums}
+.dclock small{grid-column:1/-1;font-size:12px;font-weight:700;color:#a3a8ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dclock .rec{width:10px;height:10px;border-radius:50%;background:#3a3e44}
+.dock.live .dclock .rec{background:#e23b3b;animation:blink 1s steps(2) infinite}
+.dock.live .dclock b,.dock.live .dclock small{color:#ff6b6b}
+@keyframes blink{50%{opacity:.2}}
+.dlast{flex:none;display:flex;flex-direction:column;align-items:flex-start;padding:5px 10px;border-radius:10px;background:#24272b;border-left:4px solid #3a3e44;color:#f3f1ec;min-height:44px;justify-content:center}
+.dlast small{font-size:11px;color:#a3a8ae;font-weight:700}.dlast b{font:700 17px/1 var(--cond)}
+.dlast.r-ok{border-left-color:#3ecf8e}.dlast.r-hold{border-left-color:#f2b632}.dlast.r-ng{border-left-color:#ff5d5d}
+.dock .recbtn{min-height:48px}
+.dock .rate3{padding:10px 0 0}
+.dock .rbtn{min-height:58px}
+.dock .rbtn small{font-size:12px;opacity:.7}
+body.rolling .mark{box-shadow:0 0 0 2px #e23b3b}
+@media (max-width:360px){.dlast{display:none}}
+@media (prefers-reduced-motion:reduce){.dock.live .dclock .rec{animation:none}}
+
+/* dialogs: sticky head & actions */
+#dlgForm{padding-top:0;padding-bottom:0}
+.dhead{position:sticky;top:0;z-index:2;background:var(--s1);padding:14px 0 10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.dhead .dh{margin-bottom:10px}
+#dlgForm>.dh{position:sticky;top:0;z-index:2;background:var(--s1);padding:14px 0 10px;margin:0 0 8px}
+.dact{position:sticky;bottom:0;z-index:2;background:var(--s1);padding:12px 0 calc(14px + env(safe-area-inset-bottom));margin-top:18px;border-top:1px solid var(--line)}
+.rseg4{display:grid;grid-template-columns:1fr 1fr 1fr 52px;gap:6px}
+.rseg4 button{min-height:50px;border-radius:12px;border:1px solid var(--line);font:700 18px/1 var(--cond);background:var(--bg)}
+.rseg4 button.on.ok{background:var(--ok);border-color:var(--ok);color:#0d0e0f}
+.rseg4 button.on.hold{background:var(--hold);border-color:var(--hold);color:#0d0e0f}
+.rseg4 button.on.ng{background:var(--ng);border-color:var(--ng);color:#0d0e0f}
+.rseg4 .fv{font-size:22px;color:var(--mute)}.rseg4 .fv.on{background:#f2b632;border-color:#f2b632;color:#0d0e0f}
+details.more{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:0 12px}
+details.more summary{list-style:none;cursor:pointer;padding:12px 0;font-weight:700;display:flex;flex-direction:column;gap:2px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"Mostra";position:absolute;right:28px;font-size:13px;color:var(--mute);font-weight:600}
+details.more[open] summary::after{content:"Nascondi"}
+details.more summary small{font-weight:500;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:70px}
+details.more[open]{padding-bottom:12px}
+details.more summary{position:relative}
+
+/* wide screens: slate + list side by side */
+@media (min-width:980px){
+  main{max-width:1240px}
+  #v-ciak:not([hidden]){display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:24px;align-items:start}
+  #v-ciak .slate{position:sticky;top:78px}
+  #v-ciak #listSec{margin-top:14px}
+}
