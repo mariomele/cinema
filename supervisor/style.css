@@ -400,3 +400,20 @@ body.homemode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .hold.go i{width:100%;transition:width 1.5s linear}
 .hold span{position:relative}
 .hold.go span{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+
+/* v7: clip match + close day */
+.mlist{display:flex;flex-direction:column;max-height:46vh;overflow:auto;border-top:1px solid var(--line)}
+.mrow{display:grid;grid-template-columns:28px 1fr 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}
+.mrow input{width:22px;height:22px;accent-color:var(--ok)}
+.mrow small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.mf{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;overflow-wrap:anywhere}
+.btn[disabled]{opacity:.45}
+.wstep{border-top:1px solid var(--line);padding:12px 0}
+.wstep h3{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ck{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:13px;font-weight:800;font-family:var(--sans)}
+.ck.ok{background:var(--ok);color:#0d0e0f}.ck.todo{background:var(--hold);color:#0d0e0f}
+.wrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.wrow small{color:var(--mute);font-weight:500}
+.wrow>span:first-child{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rpick.h{flex-direction:row;padding:0}
+.closed{display:inline-block;background:var(--okb);color:var(--ok);font-weight:800;font-size:12px;padding:2px 8px;border-radius:999px}

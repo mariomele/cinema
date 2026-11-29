@@ -99,7 +99,7 @@ function toast(msg, action, fn) {
 }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const dlg = $('#dlg'), dform = $('#dlgForm');
-function openDlg(html, onClick) { dform.innerHTML = html; dform.onclick = onClick || null; if (!dlg.open) dlg.showModal(); }
+function openDlg(html, onClick) { dform.innerHTML = html; dform.onclick = onClick || null; dform.onchange = null; if (!dlg.open) dlg.showModal(); }
 function closeDlg() { dlg.close(); dform.onclick = null; }
 dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
 function ask(msg, ok = 'Conferma', danger = true) {
@@ -268,7 +268,7 @@ function saveTake(rating) {
   const dup = p.takes.some(t => t.dayId === d.id && String(t.scene) === String(s.scene) && String(t.shot) === String(s.shot) && String(t.take) === take);
   const t = {id:uid(), dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take, cam:s.cam, card:s.card, clip:s.clip||'', tc: s.tcStart || (p.tcAuto ? tcNow(s.fps||p.fps) : ''), lens:s.lens,
     size:s.size, move:s.move, fps:s.fps||p.fps, iso:s.iso, stop:s.stop, shutter:s.shutter, wb:s.wb, filter:s.filter, sound:s.sound,
-    dur: dur ? Math.round(dur*10)/10 : null, rating, fav:false, tags:[...s.tags], notes:s.notes.trim(), photos:[], audio:[...(s.audio||[])], time:hhmm(start), created:Date.now()};
+    startAt: s.recStart || Date.now(), dur: dur ? Math.round(dur*10)/10 : null, rating, fav:false, tags:[...s.tags], notes:s.notes.trim(), photos:[], audio:[...(s.audio||[])], time:hhmm(start), created:Date.now()};
   p.takes.push(t);
   if (!d.first) d.first = t.time;
   const prevClip = s.clip; s.take = (parseInt(take) || 0) + 1; s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.notes = ''; s.tags = []; s.audio = []; if (s.clip) s.clip = incClip(s.clip);
@@ -465,7 +465,7 @@ function vReport() {
   const selKeys = [...sel.keys()].sort(natCmp);
   const w = k => c.all ? (c[k]/c.all*100).toFixed(1) : 0;
   $('#v-report').innerHTML = `
-    <div class="sec"><div class="lhead"><h2>Giornata ${esc(d.n)}</h2><span class="n">${esc(fmtDate(d.date))}</span></div>
+    <div class="sec"><div class="lhead"><h2>Giornata ${esc(d.n)}</h2><span class="n">${d.closed?'<span class="closed">Chiusa</span> ':''}${esc(fmtDate(d.date))}</span></div>
     <div class="stats">
       <div class="stat"><b>${c.all}</b><span>Ciak</span></div><div class="stat ok"><b>${c.ok}</b><span>Buone</span></div>
       <div class="stat hold"><b>${c.hold}</b><span>Riserve</span></div><div class="stat ng"><b>${c.ng}</b><span>Scarti</span></div>
@@ -482,7 +482,8 @@ function vReport() {
       <div class="sel">${selKeys.length ? selKeys.map(k => `<div class="selr"><span class="k">${esc(k)}</span><span class="v">${sel.get(k).sort((a,b)=>Number(a.take)-Number(b.take)).map(t=>`<span class="pill ${t.rating==='hold'?'hold':''}">${t.fav?'★ ':''}T${esc(t.take)}${t.cam?' '+esc(t.cam):''}</span>`).join('')}</span></div>`).join('') : '<p class="note">Le buone (verde) e le riserve (ambra) compaiono qui, divise per scena e inquadratura. La stella indica la scelta della regia.</p>'}</div>
     </div>
     <div class="card"><label class="fld"><span>Note di giornata (ritardi, problemi, cambi di piano, raccordi da ricordare)</span>${dwrap(`<textarea data-df="notes" data-day="${esc(d.id)}" rows="5">${esc(d.notes)}</textarea>`)}</label></div>
-    <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-a="pdfday">PDF della giornata</button><button type="button" class="btn" data-a="xlsx">Excel</button></div>
+    <button type="button" class="btn pri big" data-a="closeday" style="margin-top:14px">${d.closed ? 'Giornata chiusa · rivedi e invia di nuovo' : 'Chiudi la giornata'}</button>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn" data-a="clipmatch" style="flex:1">Abbina clip</button><button type="button" class="btn" data-a="pdfday" style="flex:1">PDF</button><button type="button" class="btn" data-a="xlsx" style="flex:1">Excel</button></div>
     </div>`;
 }
 
@@ -584,7 +585,7 @@ function vProgetto() {
       <div class="grid2">${pf('title','Titolo',1)}${pf('client','Cliente')}${pf('production','Produzione')}${pf('director','Regia')}${pf('dop','Direttore della fotografia')}${pf('supervisor','Segretaria di edizione')}${pf('format','Camera / formato')}${pf('fps','FPS')}</div>
     </div>
     <div class="card"><div class="lhead"><h3>Giornate</h3><button type="button" class="btn sm" data-a="addday">+ Giornata</button></div>
-      <div class="plist">${p.days.map(x => `<div class="pi"><div class="t"><b>Giornata ${esc(x.n)} · ${esc(fmtDate(x.date))}${x.date===localDate()?' · oggi':''}</b><span>${esc(x.location||'Location da inserire')} · ${p.takes.filter(t=>t.dayId===x.id).length} ciak</span></div>
+      <div class="plist">${p.days.map(x => `<div class="pi"><div class="t"><b>Giornata ${esc(x.n)} · ${esc(fmtDate(x.date))}${x.date===localDate()?' · oggi':''}${x.closed?' · chiusa':''}</b><span>${esc(x.location||'Location da inserire')} · ${p.takes.filter(t=>t.dayId===x.id).length} ciak</span></div>
         ${x.id===d.id?'<span class="note" style="margin:0">In uso</span>':`<button type="button" class="btn sm" data-a="pickday" data-id="${esc(x.id)}">Usa</button>`}
         ${p.days.length>1?`<button type="button" class="btn sm danger" data-a="delday" data-id="${esc(x.id)}" aria-label="Elimina giornata">✕</button>`:''}</div>`).join('')}</div>
       <p class="note">Date e orari di ogni giornata si modificano nel Report.</p>
@@ -596,6 +597,7 @@ function vProgetto() {
         <button type="button" class="btn" data-a="xlsx">Excel<small>ciak, buone, scene, giornate</small></button>
         <button type="button" class="btn" data-a="resolve">DaVinci Resolve<small>CSV metadati, per nome clip</small></button>
       </div>
+      <button type="button" class="btn" data-a="clipmatch" style="width:100%;margin-top:8px">Abbina clip dalla card (giornata ${esc(d.n)})</button>
       <button type="button" class="btn" data-a="backup" style="width:100%;margin-top:8px">Backup del progetto (.json con foto e audio)</button>
     </div>
     <div class="card"><h3 style="margin-bottom:6px">Sul set</h3>
@@ -627,8 +629,8 @@ async function deliver(blob, name) {
 }
 const imgSize = src => new Promise(res => { const i = new Image(); i.onload = () => res([i.naturalWidth, i.naturalHeight]); i.onerror = () => res([4,3]); i.src = src; });
 
-async function exportPDF(all) {
-  toast('Preparo il PDF…');
+async function exportPDF(all, asBlob = false) {
+  if (!asBlob) toast('Preparo il PDF…');
   try { await loadScript('vendor/jspdf.umd.min.js'); await loadScript('vendor/jspdf.plugin.autotable.min.js'); } catch (e) { toast('Libreria PDF non disponibile'); return; }
   const {jsPDF} = window.jspdf, p = P();
   const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'}), W = 297, M = 12;
@@ -704,12 +706,13 @@ async function exportPDF(all) {
       }
     }
   }
-  if (firstPage) { toast('Nessun ciak da esportare'); return; }
+  if (firstPage) { toast('Nessun ciak da esportare'); return null; }
   const dayScenes = new Set(p.takes.filter(t => days.some(d => d.id === t.dayId)).map(t => String(t.scene)));
   await pdfContinuity(doc, p, [...p.scenes].sort((a,b)=>natCmp(a.num,b.num)).filter(s => all || dayScenes.has(String(s.num))), W, M);
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Note di edizione · generato il ${new Date().toLocaleString('it-IT')}`, M, 203); doc.text(`${i} / ${n}`, W-M, 203, {align:'right'}); }
   const name = `${safeName(p.title)}_edizione_${all ? 'completo' : 'G'+D().n+'_'+D().date}.pdf`;
+  if (asBlob) return {blob: doc.output('blob'), name};
   deliver(doc.output('blob'), name);
 }
 
@@ -734,13 +737,15 @@ async function exportXLSX() {
   deliver(new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `${safeName(p.title)}_edizione.xlsx`);
 }
 
-async function backup() {
+async function backup(asBlob = false) {
   const p = P(), photos = {};
   const toURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); });
   for (const pid of [...p.takes.flatMap(t => t.photos||[]), ...(p.trash||[]).flatMap(t => t.photos||[]), ...p.scenes.flatMap(s => s.photos||[])]) { const v = await idb.get(pid).catch(()=>null); if (v) photos[pid] = v; }
   for (const m of [...p.takes.flatMap(t => t.audio||[]), ...(p.trash||[]).flatMap(t => t.audio||[]), ...p.scenes.flatMap(s => s.audio||[]), ...(p.slate.audio||[])]) { const v = await idb.get(m.id).catch(()=>null); if (v) photos[m.id] = typeof v === 'string' ? v : await toURL(v); }
   const blob = new Blob([JSON.stringify({app:'ciak', v:1, exported:new Date().toISOString(), project:p, photos})], {type:'application/json'});
-  deliver(blob, `${safeName(p.title)}_backup_${localDate()}.json`);
+  const name = `${safeName(p.title)}_backup_${localDate()}.json`;
+  if (asBlob) return {blob, name};
+  deliver(blob, name);
 }
 async function importBackup(e) {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -973,6 +978,153 @@ async function ghostCam(ref, ctx) {
   catch (e) { toast('Consenti l’uso della fotocamera'); vw.close(); }
 }
 
+/* ---------- clip matching from card ---------- */
+const VIDEO_RE = /\.(mp4|mov|mxf|mts|m2ts|avi|braw|r3d|crm|mkv|insv|lrv)$/i;
+const takeEnd = t => t.startAt ? t.startAt + (Number(t.dur)||0)*1000 : t.created;
+const takeStart = t => t.startAt || (t.created - (Number(t.dur)||0)*1000);
+function parseTCms(tc, fps = 25) { const m = String(tc||'').trim().match(/^(\d{1,2}):(\d{2}):(\d{2})[:;.](\d{1,3})$/) || String(tc||'').trim().match(/^(\d{1,2}):(\d{2}):(\d{2})$/); if (!m) return null; return ((+m[1])*3600 + (+m[2])*60 + (+m[3]))*1000 + (m[4] ? Math.round((+m[4])/(Number(fps)||25)*1000) : 0); }
+function videoDur(file) { return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(file); let done = false; const fin = d => { if (done) return; done = true; URL.revokeObjectURL(u); res(isFinite(d) && d > 0 ? d : null); };
+  v.preload = 'metadata'; v.onloadedmetadata = () => fin(v.duration); v.onerror = () => fin(null); setTimeout(() => fin(null), 4000); v.src = u; }); }
+async function readCardFiles(files, status) {
+  files = [...files]; const xml = new Map(), vids = files.filter(f => VIDEO_RE.test(f.name));
+  for (const f of files.filter(f => /M01\.XML$/i.test(f.name))) {
+    try { const t = await f.text(), cd = t.match(/CreationDate\s+value="([^"]+)"/i), du = t.match(/<Duration\s+value="(\d+)"/i), fr = t.match(/captureFps="([\d.]+)/i);
+      if (cd) xml.set(f.name.replace(/M01\.XML$/i, '').toUpperCase(), {start: Date.parse(cd[1]), dur: du ? (+du[1]) / (fr ? parseFloat(fr[1]) : 25) : null}); } catch (e) {}
+  }
+  const out = []; let i = 0;
+  for (const f of vids) {
+    i++; if (status) status(`Leggo ${i} di ${vids.length}: ${f.name}`);
+    const base = f.name.replace(/\.[^.]+$/, ''), x = xml.get(base.toUpperCase());
+    if (x && x.start) { out.push({name: base, file: f.name, start: x.start, end: x.dur ? x.start + x.dur*1000 : null, src: 'xml'}); continue; }
+    const dur = /\.(mp4|mov|m4v)$/i.test(f.name) ? await videoDur(f) : null;
+    out.push({name: base, file: f.name, end: f.lastModified, start: dur ? f.lastModified - dur*1000 : null, src: 'date'});
+  }
+  return out;
+}
+function parseCSVText(txt) {
+  const rows = []; let row = [], cell = '', q = false, sep = (txt.split('\n')[0].match(/;/g)||[]).length > (txt.split('\n')[0].match(/,/g)||[]).length ? ';' : ',';
+  for (let i = 0; i < txt.length; i++) { const c = txt[i];
+    if (q) { if (c === '"' && txt[i+1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(cell); cell = ''; } else if (c === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = ''; } else cell += c; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function readCardCSV(txt, dayDate, fps) {
+  const rows = parseCSVText(txt.replace(/^﻿/, '')); if (rows.length < 2) return [];
+  const H = rows[0].map(h => h.trim().toLowerCase()), col = (...ns) => H.findIndex(h => ns.some(n => h === n || h.includes(n)));
+  const cName = col('file name','clip name','filename','name','nome'), cTC = col('start tc','start timecode','timecode in','tc in','start'), cDur = col('duration','durata'), cDate = col('date created','creation date','date modified','data');
+  if (cName < 0) return [];
+  const [y,m,d] = (dayDate || localDate()).split('-').map(Number), midnight = new Date(y, m-1, d).getTime();
+  return rows.slice(1).map(r => { const name = String(r[cName]||'').trim().replace(/\.[^.]+$/, ''); if (!name) return null;
+    let start = null, end = null, dur = null;
+    if (cDur >= 0) { const v = String(r[cDur]||'').trim(); dur = v.includes(':') ? (parseTCms(v, fps) ?? null) / 1000 : parseFloat(v) || null; }
+    if (cTC >= 0) { const ms = parseTCms(r[cTC], fps); if (ms != null) start = midnight + ms; }
+    if (start == null && cDate >= 0) { const t = Date.parse(String(r[cDate]).replace(' ', 'T')); if (!isNaN(t)) start = t; }
+    if (start != null && dur) end = start + dur*1000;
+    return start == null ? null : {name, file: name, start, end, src: 'csv'}; }).filter(Boolean);
+}
+function matchClips(files, takes, tol = 45000) {
+  const diff = (f, t) => f.end != null ? f.end - takeEnd(t) : f.start - takeStart(t);
+  const cands = []; files.forEach(f => takes.forEach(t => cands.push(diff(f, t))));
+  let best = 0, bestN = -1;
+  for (const o of [0, ...cands]) { let n = 0; for (const f of files) if (takes.some(t => Math.abs(diff(f, t) - o) < tol)) n++; if (n > bestN || (n === bestN && Math.abs(o) < Math.abs(best))) { best = o; bestN = n; } }
+  const pairs = []; files.forEach(f => takes.forEach(t => { const e = Math.abs(diff(f, t) - best); if (e < tol) pairs.push({f, t, e}); }));
+  pairs.sort((a, b) => a.e - b.e); const uf = new Set(), ut = new Set(), res = [];
+  for (const x of pairs) if (!uf.has(x.f) && !ut.has(x.t)) { uf.add(x.f); ut.add(x.t); res.push(x); }
+  return {offset: best, pairs: res.sort((a, b) => takeStart(a.t) - takeStart(b.t)), freeFiles: files.filter(f => !uf.has(f)), freeTakes: takes.filter(t => !ut.has(t))};
+}
+function fmtOffset(ms) { const s = Math.round(Math.abs(ms)/1000); if (s < 5) return 'allineato al telefono'; const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return `${ms > 0 ? 'avanti' : 'indietro'} di ${h ? h+'h ' : ''}${m ? m+'m ' : ''}${x}s rispetto al telefono`; }
+function clipMatchDlg(onDone) {
+  const p = P(), d = D(), dayTakes = p.takes.filter(t => t.dayId === d.id);
+  const cams = [...new Set(dayTakes.map(t => t.cam || ''))].filter(Boolean);
+  const st = {cam: cams.length > 1 ? cams[0] : '', card: '', files: null, result: null, checked: new Set(), msg: ''};
+  const back = () => { if (onDone) onDone(); };
+  const draw = () => {
+    const takes = dayTakes.filter(t => !st.cam || (t.cam||'') === st.cam), r = st.result;
+    openDlg(`<div class="dh"><h2>Abbina clip · G${esc(d.n)}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <p class="note" style="margin:-4px 0 12px">Carica i file della card: l'app confronta l'orario di ogni clip con quello dei ciak e propone i nomi. Con le Sony legge anche i file XML della card, che hanno l'ora esatta. Funziona meglio dal computer, con la card o la cartella copiata.</p>
+      <div class="grid2">${cams.length > 1 ? `<label class="fld"><span>Camera di questa card</span><select name="cam">${cams.map(c => `<option ${c===st.cam?'selected':''}>${esc(c)}</option>`).join('')}<option value="" ${!st.cam?'selected':''}>Tutte</option></select></label>` : ''}
+        <label class="fld"><span>Nome card (facoltativo)</span><input name="card" value="${esc(st.card)}" placeholder="A002"></label></div>
+      <div class="exp" style="margin-top:10px">
+        <label class="btn">Cartella della card<small>dal computer</small><input type="file" webkitdirectory multiple hidden id="cmDir"></label>
+        <label class="btn">File video<small>selezione multipla</small><input type="file" multiple accept="video/*,.mxf,.mts,.braw,.r3d,.crm,.xml,.XML" hidden id="cmFiles"></label>
+        <label class="btn">CSV da Resolve<small>File Name + Start TC</small><input type="file" accept=".csv,text/csv" hidden id="cmCsv"></label>
+      </div>
+      <p class="note" id="cmMsg">${esc(st.msg || `${takes.length} ciak da abbinare${st.cam ? ' per la camera ' + st.cam : ''}.`)}</p>
+      ${r ? `<div class="card" style="margin-top:8px"><b>${r.pairs.length} abbinamenti</b><p class="note" style="margin:2px 0 8px">Orologio camera ${esc(fmtOffset(r.offset))}${r.freeFiles.length ? ` · ${r.freeFiles.length} clip senza ciak` : ''}${r.freeTakes.length ? ` · ${r.freeTakes.length} ciak senza clip` : ''}</p>
+        <div class="mlist">${r.pairs.map((x, i) => `<label class="mrow"><input type="checkbox" data-i="${i}" ${st.checked.has(i)?'checked':''}><span class="mt">Sc.${esc(x.t.scene)}/${esc(x.t.shot)}/T${esc(x.t.take)}<small>${esc(x.t.time||'')}${x.t.cam?' · Cam '+esc(x.t.cam):''}</small></span><span class="mf">${esc(x.f.name)}<small>${x.t.clip && x.t.clip !== x.f.name ? 'era ' + esc(x.t.clip) + ' · ' : ''}differenza ${Math.round(x.e/1000)}s</small></span></label>`).join('')}</div></div>` : ''}
+      <div class="dact"><button type="button" class="btn" data-a="close">${onDone ? 'Indietro' : 'Annulla'}</button><button type="button" class="btn pri" data-a="apply" ${r && r.pairs.length ? '' : 'disabled'}>Applica ${r ? st.checked.size : ''}</button></div>`,
+    e => { const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'close') { closeDlg(); back(); }
+      if (b.dataset.a === 'apply' && st.result) {
+        let n = 0; st.result.pairs.forEach((x, i) => { if (!st.checked.has(i)) return; x.t.clip = x.f.name; if (st.card) x.t.card = st.card; n++; });
+        save(); closeDlg(); render(); toast(`${n} clip abbinate`); back(); }
+    });
+    dform.onchange = async e => {
+      const t = e.target;
+      if (t.name === 'cam') { st.cam = t.value; st.result = null; st.checked.clear(); draw(); return; }
+      if (t.name === 'card') { st.card = t.value.trim(); return; }
+      if (t.dataset.i != null) { const i = +t.dataset.i; t.checked ? st.checked.add(i) : st.checked.delete(i); dform.querySelector('[data-a=apply]').textContent = `Applica ${st.checked.size}`; return; }
+      if (t.id === 'cmDir' || t.id === 'cmFiles' || t.id === 'cmCsv') {
+        st.card = String(new FormData(dform).get('card')||'').trim();
+        const msg = x => { const m = $('#cmMsg'); if (m) m.textContent = x; };
+        let files = [];
+        if (t.id === 'cmCsv') { const f = t.files[0]; if (f) files = readCardCSV(await f.text(), d.date, p.fps); }
+        else files = await readCardFiles(t.files, msg);
+        if (!files.length) { st.msg = t.id === 'cmCsv' ? 'Nel CSV non trovo colonne “File Name” e “Start TC” o una data.' : 'Nessun file video trovato.'; st.result = null; draw(); return; }
+        const takesNow = dayTakes.filter(x => !st.cam || (x.cam||'') === st.cam);
+        st.result = matchClips(files, takesNow); st.checked = new Set(st.result.pairs.map((_, i) => i));
+        st.msg = `${files.length} clip lette.`; draw();
+      }
+    };
+  };
+  draw();
+}
+
+/* ---------- close the day ---------- */
+async function deliverMany(items) {
+  const files = items.map(x => new File([x.blob], x.name, {type: x.blob.type}));
+  if (isTouch && navigator.canShare && navigator.canShare({files})) { try { await navigator.share({files, title: items[0].name}); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+  for (const x of items) { await deliver(x.blob, x.name); await new Promise(r => setTimeout(r, 400)); }
+  return true;
+}
+function closeDay() {
+  const p = P(), d = D();
+  const st = {backup: true};
+  const draw = () => {
+    const ts = p.takes.filter(t => t.dayId === d.id).sort(byTime), unr = ts.filter(t => !t.rating), noclip = ts.filter(t => !t.clip);
+    const shotScenes = [...new Set(ts.map(t => String(t.scene)))].sort(natCmp), planned = shotScenes.map(n => p.scenes.find(s => String(s.num) === n)).filter(Boolean);
+    const ok = v => `<i class="ck ${v ? 'ok' : 'todo'}">${v ? '✓' : '!'}</i>`;
+    const tf = (k, l) => `<div class="tfld"><label class="fld"><span>${l}</span><input type="time" data-df="${k}" data-day="${esc(d.id)}" value="${esc(d[k])}"></label><button type="button" class="now" data-a="wnow" data-k="${k}">Ora</button></div>`;
+    openDlg(`<div class="dh"><h2>Chiudi giornata ${esc(d.n)}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <p class="note" style="margin:-4px 0 12px">${esc(fmtDate(d.date))} · ${ts.length} ciak · ${fmtLong(sumDur(ts))} girati${d.closed ? ' · già chiusa alle ' + new Date(d.closed).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}) : ''}</p>
+      <section class="wstep"><h3>${ok(d.call && d.first && d.wrap)} Orari</h3><div class="times">${tf('call','Convocazione')}${tf('first','Primo ciak')}${tf('wrap','Fine riprese')}</div></section>
+      <section class="wstep"><h3>${ok(!unr.length)} Valutazioni</h3>${unr.length ? `<p class="note" style="margin:0 0 6px">${unr.length} ciak senza valutazione:</p>${unr.map(t => `<div class="wrow"><span>Sc.${esc(t.scene)}/${esc(t.shot)}/T${esc(t.take)} <small>${esc(t.time||'')}</small></span><span class="rpick h">${Object.keys(R).map(k => `<button type="button" class="${k}" data-a="wrate" data-id="${esc(t.id)}" data-r="${k}">${R[k].s}</button>`).join('')}</span></div>`).join('')}` : '<p class="note" style="margin:0">Tutti i ciak sono valutati.</p>'}</section>
+      <section class="wstep"><h3>${ok(!noclip.length)} Nomi clip</h3><p class="note" style="margin:0 0 8px">${noclip.length ? `${noclip.length} ciak senza nome clip: servono per l'export verso Resolve.` : 'Tutti i ciak hanno il nome clip.'}</p>${noclip.length ? '<button type="button" class="btn sm" data-a="wclips">Abbina clip dalla card</button>' : ''}</section>
+      <section class="wstep"><h3>${ok(!planned.some(s => !s.done))} Scene di oggi</h3>${planned.length ? planned.map(s => `<div class="wrow"><span>Scena ${esc(s.num)} <small>${esc(s.desc||s.set||'')}</small></span><button type="button" class="chk ${s.done?'on':''}" data-a="wdone" data-id="${esc(s.id)}" aria-label="Completata">✓</button></div>`).join('') : `<p class="note" style="margin:0">${shotScenes.length ? 'Le scene girate oggi non sono nel piano scene.' : 'Nessuna scena girata.'}</p>`}</section>
+      <section class="wstep"><h3>Note di giornata</h3>${dwrap(`<textarea data-df="notes" data-day="${esc(d.id)}" rows="3" placeholder="Ritardi, problemi, cambi di piano, raccordi da ricordare">${esc(d.notes)}</textarea>`)}</section>
+      <label class="tog" style="border:0"><div><b>Allega il backup del progetto</b><span>Un file .json da conservare: contiene anche foto e note vocali.</span></div><button type="button" class="sw ${st.backup?'on':''}" data-a="wbk" aria-pressed="${st.backup}"></button></label>
+      <div class="dact"><button type="button" class="btn" data-a="close">Più tardi</button><button type="button" class="btn pri" data-a="wgo">Crea PDF e condividi</button></div>`,
+    async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+      if (a === 'close') closeDlg();
+      if (a === 'wnow') { d[b.dataset.k] = hhmm(); save(); draw(); }
+      if (a === 'wrate') { const t = p.takes.find(x => x.id === b.dataset.id); if (t) { t.rating = b.dataset.r; save(); buzz(15); draw(); } }
+      if (a === 'wdone') { const s = p.scenes.find(x => x.id === b.dataset.id); if (s) { s.done = !s.done; save(); draw(); } }
+      if (a === 'wbk') { st.backup = !st.backup; b.classList.toggle('on', st.backup); }
+      if (a === 'wclips') { closeDlg(); clipMatchDlg(() => closeDay()); }
+      if (a === 'wgo') {
+        b.disabled = true; b.textContent = 'Preparo…';
+        const items = [], pdf = await exportPDF(false, true); if (pdf) items.push(pdf);
+        if (st.backup) { const bk = await backup(true); if (bk) items.push(bk); }
+        if (!items.length) { b.disabled = false; b.textContent = 'Crea PDF e condividi'; return; }
+        closeDlg(); const sent = await deliverMany(items);
+        if (sent !== false) { d.closed = Date.now(); if (!d.wrap) d.wrap = hhmm(); save(); render(); toast(`Giornata ${d.n} chiusa`); }
+      }
+    });
+  };
+  draw();
+}
+
 /* ---------- trash ---------- */
 function trashTake(p, t, reason) {
   const i = p.takes.indexOf(t); if (i < 0) return;
@@ -1035,6 +1187,8 @@ document.addEventListener('click', async e => {
       const now = Date.now(); p.takes.filter(t => t.dayId === d.id).forEach(t => p.trash.push({...t, deletedAt:now, reason:`Giornata ${d.n} eliminata`}));
       p.takes = p.takes.filter(t => t.dayId !== d.id); p.days = p.days.filter(x => x !== d); if (p.dayId === d.id) p.dayId = p.days[0].id; save(); render(); toast('Giornata eliminata'); break; }
     case 'restore': restoreTake(p, b.dataset.id); break;
+    case 'closeday': closeDay(); break;
+    case 'clipmatch': clipMatchDlg(); break;
     case 'purge': { const t = p.trash.find(x => x.id === b.dataset.id); if (!t) break;
       if (!(await holdConfirm({title:`Cancellare per sempre Sc.${t.scene}/${t.shot}/T${t.take}?`, msg:'Il ciak, le sue foto e le note vocali spariscono definitivamente. Non si può annullare.', label:'Tieni premuto per cancellare per sempre'}))) break;
       [...(t.photos||[]), ...(t.audio||[]).map(m => m.id)].forEach(k => idb.del(k).catch(()=>{})); p.trash = p.trash.filter(x => x !== t); save(); render(); toast('Cancellato definitivamente'); break; }
