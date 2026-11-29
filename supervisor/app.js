@@ -37,7 +37,7 @@ function newDay(n, date) { return {id:uid(), n, date:date||localDate(), location
 function newProject(o = {}) {
   const days = (o.dates || [localDate()]).map((d,i) => Object.assign(newDay(i+1, d), {location:o.location||''}));
   return {id:uid(), title:o.title||'Nuovo progetto', client:o.client||'', director:o.director||'', dop:'', supervisor:'', production:o.production||'', fps:'25', format:'', notes:'',
-    days, dayId:days[0].id, scenes:[], takes:[],
+    days, dayId:days[0].id, scenes:[], takes:[], trash:[],
     slate:{scene:'1', shot:'A', take:1, cam:'A', card:'A001', clip:'', lens:'', recStart:null, lastDur:0, tcStart:'', notes:'', tags:[], size:'', move:'', fps:'', iso:'', stop:'', shutter:'', wb:'', filter:'', sound:''}, tcAuto:true, created:Date.now()};
 }
 let S;
@@ -52,6 +52,7 @@ function load() {
 }
 function migrate(p) {
   if (p.tcAuto === undefined) p.tcAuto = true;
+  p.trash = p.trash || [];
   p.slate = Object.assign({audio:[], clip:'', tcStart:'', notes:'', tags:[], size:'', move:'', fps:'', iso:'', stop:'', shutter:'', wb:'', filter:'', sound:''}, p.slate);
   (p.scenes||[]).forEach(s => { s.cont = Object.assign({cast:'', costumi:'', trucco:'', oggetti:'', scenografia:'', note:''}, s.cont); s.photos = s.photos || []; s.audio = s.audio || []; if (s.est === undefined) s.est = null; });
   (p.takes||[]).forEach(t => { t.fav = !!t.fav; t.photos = t.photos || []; t.tags = t.tags || []; t.audio = t.audio || []; });
@@ -105,7 +106,29 @@ function ask(msg, ok = 'Conferma', danger = true) {
   return new Promise(res => {
     openDlg(`<p style="font-size:17px;margin:4px 0 16px">${esc(msg)}</p><div class="dact"><button type="button" class="btn" data-a="no">Annulla</button><button type="button" class="btn ${danger?'danger':'pri'}" data-a="yes">${esc(ok)}</button></div>`,
       e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; closeDlg(); res(a === 'yes'); });
-    dlg.addEventListener('close', () => res(false), {once:true});
+    const onC = () => { if (!dlg.open) { dlg.removeEventListener('close', onC); res(false); } }; dlg.addEventListener('close', onC);
+  });
+}
+function holdConfirm({title, msg, label = 'Tieni premuto per eliminare', reason = false}) {
+  return new Promise(res => {
+    let done = false, timer = null;
+    const onClose = () => { if (!dlg.open) finish(false); };
+    const finish = v => { if (done) return; done = true; clearTimeout(timer); dlg.removeEventListener('close', onClose); closeDlg(); res(v); };
+    openDlg(`<div class="dh"><h2>${esc(title)}</h2><button type="button" class="x" data-a="no" aria-label="Annulla">✕</button></div>
+      <p style="margin:0 0 14px;font-size:16px">${esc(msg)}</p>
+      ${reason ? `<label class="fld" style="margin-bottom:14px"><span>Motivo (facoltativo)</span><input name="reason" placeholder="Es. registrato per errore, doppione"></label>` : ''}
+      <button type="button" class="hold" id="holdBtn"><i></i><span>${esc(label)}</span></button>
+      <p class="note" id="holdHint" style="text-align:center">Tieni premuto finché la barra non si riempie.</p>
+      <div class="dact"><button type="button" class="btn" data-a="no" style="flex:1">Annulla</button></div>`,
+      e => { if (e.target.closest('[data-a="no"]')) finish(false); });
+    dlg.addEventListener('close', onClose);
+    const hb = $('#holdBtn'), start = e => { e.preventDefault(); hb.classList.add('go'); buzz(10);
+      timer = setTimeout(() => { buzz([30,40,60]); const r = reason ? String(new FormData(dform).get('reason')||'').trim() : ''; finish({ok:true, reason:r}); }, 1500); };
+    const stop = () => { if (done) return; clearTimeout(timer); if (hb.classList.contains('go')) { hb.classList.remove('go'); $('#holdHint').textContent = 'Non hai tenuto premuto abbastanza: riprova.'; } };
+    hb.addEventListener('pointerdown', start); ['pointerup','pointerleave','pointercancel'].forEach(ev => hb.addEventListener(ev, stop));
+    hb.addEventListener('contextmenu', e => e.preventDefault());
+    hb.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e); });
+    hb.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') stop(); });
   });
 }
 const nextShot = v => { v = String(v||'').trim(); const m = v.match(/^(.*?)([A-Za-z])$/); if (m) { const c = m[2]; if (c === 'Z' || c === 'z') return m[1] + (c === 'Z' ? 'AA' : 'aa'); return m[1] + String.fromCharCode(c.charCodeAt(0)+1); } const n = v.match(/^(.*?)(\d+)$/); return n ? n[1] + (Number(n[2])+1) : v + 'A'; };
@@ -283,7 +306,7 @@ async function editTake(id) {
         <div class="grid3" style="margin-top:10px">${f('stop','Diaframma (T/f)','inputmode="decimal"')}${f('iso','ISO / EI','inputmode="numeric"')}${f('shutter','Otturatore')}</div>
         <div class="grid3" style="margin-top:10px">${f('wb','WB (K)','inputmode="numeric"')}${f('fps','FPS','inputmode="decimal"')}${f('sound','Audio (file/roll)')}</div>
       </details>
-      <div class="dact"><button type="button" class="btn danger" data-a="del">Elimina</button><button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
+      <div class="dact"><button type="button" class="linkdel" data-a="del">Elimina ciak…</button><button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
     for (const el of dform.querySelectorAll('.ph')) { const src = await idb.get(el.dataset.pid).catch(()=>null); if (src) el.querySelector('img').src = src; }
     $('#phIn').onchange = $('#phAl').onchange = async e => { const n = await addFiles(e.target.files, pid => w.photos.push(pid), collect); if (n) draw(); };
   };
@@ -301,8 +324,10 @@ async function editTake(id) {
     if (a === 'phdel') { collect(); w.photos = w.photos.filter(x => x !== b.dataset.pid); draw(); }
     if (a === 'ok') { collect(); const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))]; gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()}); save(); closeDlg(); render(); toast('Ciak aggiornato'); }
     if (a === 'del') {
-      closeDlg(); const i = p.takes.indexOf(t); p.takes.splice(i, 1); save(); render();
-      toast(`Eliminato Sc.${t.scene}/${t.shot}/T${t.take}`, 'Annulla', () => { p.takes.splice(i, 0, t); save(); render(); });
+      closeDlg();
+      const r = await holdConfirm({title:`Eliminare Sc.${t.scene} / ${t.shot} / T${t.take}?`, msg:'Il ciak non viene cancellato: va nel Cestino (scheda Progetto), da dove puoi ripristinarlo.', reason:true});
+      if (!r) { editTake(id); return; }
+      trashTake(p, t, r.reason);
     }
   };
   draw();
@@ -366,11 +391,11 @@ function editScene(id) {
     <p class="fld" style="margin:14px 0 6px"><span>Foto di raccordo della scena</span></p>
     <div class="photos">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt="" data-a="view" data-pid="${esc(pid)}"><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
       <label class="addph"><b>+</b>Scatta<input type="file" accept="image/*" capture="environment" hidden id="sphIn"></label><label class="addph"><b>▦</b>Album<input type="file" accept="image/*" multiple hidden id="sphAl"></label></div>
-    <div class="dact">${isNew?'<span></span>':'<button type="button" class="btn danger" data-a="del">Elimina</button>'}<button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
+    <div class="dact">${isNew?'<span></span>':'<button type="button" class="linkdel" data-a="del">Elimina scena…</button>'}<button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
     for (const el of dform.querySelectorAll('.ph')) { const src = await idb.get(el.dataset.pid).catch(()=>null); if (src) el.querySelector('img').src = src; }
     $('#sphIn').onchange = $('#sphAl').onchange = async e => { const n = await addFiles(e.target.files, pid => w.photos.push(pid), collect); if (n) draw(); };
   };
-  const onClick = e => {
+  const onClick = async e => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'close') closeDlg();
     const b = e.target.closest('[data-a]');
@@ -382,7 +407,9 @@ function editScene(id) {
     if (a === 'ok') { collect(); if (!w.num) { toast('Inserisci il numero di scena'); return; }
       [...s.photos.filter(x => !w.photos.includes(x)), ...(s.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))].forEach(x => idb.del(x).catch(()=>{}));
       Object.assign(s, w); if (isNew) p.scenes.push(s); save(); closeDlg(); render(); }
-    if (a === 'del') { const i = p.scenes.indexOf(s); p.scenes.splice(i, 1); save(); closeDlg(); render(); toast('Scena eliminata', 'Annulla', () => { p.scenes.splice(i, 0, s); save(); render(); }); }
+    if (a === 'del') { closeDlg();
+      if (!(await holdConfirm({title:`Eliminare la scena ${s.num}?`, msg:'Si cancella la scena dal piano con la sua scheda di raccordo. I ciak girati restano.'}))) { editScene(id); return; }
+      const i = p.scenes.indexOf(s); p.scenes.splice(i, 1); save(); render(); toast('Scena eliminata', 'Annulla', () => { p.scenes.splice(i, 0, s); save(); render(); }); }
   };
   draw();
 }
@@ -574,7 +601,14 @@ function vProgetto() {
     <div class="card"><h3 style="margin-bottom:6px">Sul set</h3>
       <div class="tog"><div><b>Timecode automatico</b><span>Al Motore registra l’ora del telefono come TC (HH:MM:SS:FF). Spegnilo se il TC delle camere non è in time-of-day.</span></div><button type="button" class="sw ${p.tcAuto?'on':''}" data-a="tcauto" aria-pressed="${!!p.tcAuto}" aria-label="Timecode automatico"></button></div>
     </div>
-    <div class="card"><button type="button" class="btn danger" data-a="delproj" data-id="${esc(p.id)}" style="width:100%">Elimina questo progetto</button></div>
+    <div class="card"><div class="lhead"><h3>Cestino</h3><span class="n">${p.trash.length} ${p.trash.length===1?'ciak':'ciak'}</span></div>
+      ${p.trash.length ? `<div class="plist">${[...p.trash].sort((x,y)=>y.deletedAt-x.deletedAt).map(t => `<div class="pi"><div class="t"><b>Sc. ${esc(t.scene)} / ${esc(t.shot)} / T${esc(t.take)}${t.rating?' · '+R[t.rating].l:''}</b>
+        <span>${esc([dayOf(p,t.dayId)?'G'+dayOf(p,t.dayId).n:'', 'eliminato ' + new Date(t.deletedAt).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}), t.reason].filter(Boolean).join(' · '))}</span></div>
+        <button type="button" class="btn sm" data-a="restore" data-id="${esc(t.id)}">Ripristina</button>
+        <button type="button" class="btn sm danger" data-a="purge" data-id="${esc(t.id)}" aria-label="Cancella per sempre">✕</button></div>`).join('')}</div>`
+      : '<p class="note" style="margin:0">Vuoto. I ciak eliminati finiscono qui e si possono ripristinare.</p>'}
+    </div>
+    <div class="card"><button type="button" class="linkdel" data-a="delproj" data-id="${esc(p.id)}" style="width:100%;justify-content:center">Elimina questo progetto…</button></div>
     </div>`;
 }
 
@@ -703,8 +737,8 @@ async function exportXLSX() {
 async function backup() {
   const p = P(), photos = {};
   const toURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(b); });
-  for (const pid of [...p.takes.flatMap(t => t.photos||[]), ...p.scenes.flatMap(s => s.photos||[])]) { const v = await idb.get(pid).catch(()=>null); if (v) photos[pid] = v; }
-  for (const m of [...p.takes.flatMap(t => t.audio||[]), ...p.scenes.flatMap(s => s.audio||[]), ...(p.slate.audio||[])]) { const v = await idb.get(m.id).catch(()=>null); if (v) photos[m.id] = typeof v === 'string' ? v : await toURL(v); }
+  for (const pid of [...p.takes.flatMap(t => t.photos||[]), ...(p.trash||[]).flatMap(t => t.photos||[]), ...p.scenes.flatMap(s => s.photos||[])]) { const v = await idb.get(pid).catch(()=>null); if (v) photos[pid] = v; }
+  for (const m of [...p.takes.flatMap(t => t.audio||[]), ...(p.trash||[]).flatMap(t => t.audio||[]), ...p.scenes.flatMap(s => s.audio||[]), ...(p.slate.audio||[])]) { const v = await idb.get(m.id).catch(()=>null); if (v) photos[m.id] = typeof v === 'string' ? v : await toURL(v); }
   const blob = new Blob([JSON.stringify({app:'ciak', v:1, exported:new Date().toISOString(), project:p, photos})], {type:'application/json'});
   deliver(blob, `${safeName(p.title)}_backup_${localDate()}.json`);
 }
@@ -939,6 +973,18 @@ async function ghostCam(ref, ctx) {
   catch (e) { toast('Consenti l’uso della fotocamera'); vw.close(); }
 }
 
+/* ---------- trash ---------- */
+function trashTake(p, t, reason) {
+  const i = p.takes.indexOf(t); if (i < 0) return;
+  p.takes.splice(i, 1); p.trash.push({...t, deletedAt:Date.now(), reason:reason||''}); save(); render();
+  toast(`Sc.${t.scene}/${t.shot}/T${t.take} nel Cestino`, 'Annulla', () => restoreTake(p, t.id));
+}
+function restoreTake(p, id) {
+  const i = p.trash.findIndex(x => x.id === id); if (i < 0) return;
+  const t = p.trash.splice(i, 1)[0]; delete t.deletedAt; delete t.reason;
+  if (!p.days.some(d => d.id === t.dayId)) t.dayId = D().id;
+  p.takes.push(t); save(); render(); toast(`Ripristinato Sc.${t.scene}/${t.shot}/T${t.take}`);
+}
 /* ---------- global actions ---------- */
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
@@ -985,12 +1031,17 @@ document.addEventListener('click', async e => {
       const nd = newDay(Math.max(...p.days.map(x=>Number(x.n)||0)) + 1, dt); nd.location = last?.location || ''; p.days.push(nd); p.dayId = nd.id; save(); render(); toast(`Giornata ${nd.n} aggiunta`); break; }
     case 'pickday': p.dayId = b.dataset.id; save(); render(); break;
     case 'delday': { const d = p.days.find(x => x.id === b.dataset.id); const n = p.takes.filter(t => t.dayId === d.id).length;
-      if (!(await ask(`Eliminare la giornata ${d.n}${n?` e i suoi ${n} ciak`:''}?`, 'Elimina'))) break;
-      p.takes = p.takes.filter(t => t.dayId !== d.id); p.days = p.days.filter(x => x !== d); if (p.dayId === d.id) p.dayId = p.days[0].id; save(); render(); break; }
+      if (!(await holdConfirm({title:`Eliminare la giornata ${d.n}?`, msg: n ? `I suoi ${n} ciak vanno nel Cestino e potrai ripristinarli in un'altra giornata.` : 'La giornata non ha ciak.'}))) break;
+      const now = Date.now(); p.takes.filter(t => t.dayId === d.id).forEach(t => p.trash.push({...t, deletedAt:now, reason:`Giornata ${d.n} eliminata`}));
+      p.takes = p.takes.filter(t => t.dayId !== d.id); p.days = p.days.filter(x => x !== d); if (p.dayId === d.id) p.dayId = p.days[0].id; save(); render(); toast('Giornata eliminata'); break; }
+    case 'restore': restoreTake(p, b.dataset.id); break;
+    case 'purge': { const t = p.trash.find(x => x.id === b.dataset.id); if (!t) break;
+      if (!(await holdConfirm({title:`Cancellare per sempre Sc.${t.scene}/${t.shot}/T${t.take}?`, msg:'Il ciak, le sue foto e le note vocali spariscono definitivamente. Non si può annullare.', label:'Tieni premuto per cancellare per sempre'}))) break;
+      [...(t.photos||[]), ...(t.audio||[]).map(m => m.id)].forEach(k => idb.del(k).catch(()=>{})); p.trash = p.trash.filter(x => x !== t); save(); render(); toast('Cancellato definitivamente'); break; }
     case 'newproj': newProjectDlg(); break;
     case 'openproj': openProject(b.dataset.id); break;
     case 'home': goHome(); break;
-    case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await ask(`Eliminare “${x.title}” con ${x.takes.length} ciak? Fai prima un backup se ti serve.`, 'Elimina'))) break;
+    case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await holdConfirm({title:`Eliminare “${x.title}”?`, msg:`Si cancellano definitivamente ${x.takes.length} ciak, scene, foto e note vocali. Questa operazione non si può annullare: fai prima un backup dalla scheda Progetto.`, label:'Tieni premuto per eliminare il progetto'}))) break;
       [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));
       S.projects = S.projects.filter(y => y !== x); if (S.cur === x.id) S.cur = null; save(); toast('Progetto eliminato'); if (S.view === 'project' && !S.cur) goHome(); else render(); break; }
     case 'theme': S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; render(); break;

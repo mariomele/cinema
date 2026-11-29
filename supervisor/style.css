@@ -392,3 +392,11 @@ body.homemode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .pmain b{font:700 21px/1.1 var(--cond)}
 .pmain span{font-size:13px;color:var(--mute)}
 .pdel{width:52px;color:var(--mute);font-size:16px;border-left:1px solid var(--line)}
+
+/* v6: safe delete */
+.linkdel{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:var(--ng);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.hold{position:relative;overflow:hidden;width:100%;min-height:60px;border-radius:14px;background:var(--ngb);border:2px solid var(--ng);color:var(--ng);font-weight:800;font-size:16px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hold i{position:absolute;inset:0;width:0;background:var(--ng);transition:none}
+.hold.go i{width:100%;transition:width 1.5s linear}
+.hold span{position:relative}
+.hold.go span{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55)}
