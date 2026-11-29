@@ -43,11 +43,11 @@ function newProject(o = {}) {
 let S;
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-  if (!S || !Array.isArray(S.projects) || !S.projects.length) {
+  if (!S || !Array.isArray(S.projects)) {
     const p = newProject({title:'La Fiammante · Spot TV', client:'Storytelling Meridiano', director:'Mario Mele', production:'NOOR srls', location:'San Mauro Cilento', dates:['2026-11-30','2026-12-01']});
     S = {v:1, theme:'auto', cur:p.id, projects:[p], tab:'ciak', filter:'all', q:''};
   }
-  if (!S.projects.some(p => p.id === S.cur)) S.cur = S.projects[0].id;
+  if (!S.projects.some(p => p.id === S.cur)) S.cur = S.projects[0]?.id || null;
   S.projects.forEach(migrate);
 }
 function migrate(p) {
@@ -61,7 +61,7 @@ function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 function save() { clearTimeout(saveT); saveT = setTimeout(persist, 120); }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(saveT); persist(); } });
 addEventListener('pagehide', persist);
-const P = () => S.projects.find(p => p.id === S.cur) || S.projects[0];
+const P = () => S.projects.find(p => p.id === S.cur) || null;
 const D = () => { const p = P(); return p.days.find(d => d.id === p.dayId) || p.days[0]; };
 const dayOf = (p, id) => p.days.find(d => d.id === id);
 
@@ -119,13 +119,18 @@ const rateCounts = ts => ({all:ts.length, ok:ts.filter(t=>t.rating==='ok').lengt
 function renderTop() {
   const p = P(), d = D();
   $('#pTitle').textContent = p.title;
-  $('#pSub').textContent = [p.client, d.location].filter(Boolean).join(' · ') || 'Tocca per i dati del progetto';
+  $('#pSub').textContent = [p.client, `G${d.n} · ${fmtDate(d.date)}`, d.location].filter(Boolean).join(' · ');
   $('#daySel').innerHTML = p.days.map(x => `<option value="${esc(x.id)}" ${x.id===d.id?'selected':''}>G${esc(x.n)} · ${esc(fmtDate(x.date))}</option>`).join('');
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
 }
 function render() {
+  const home = S.view !== 'project' || !S.projects.some(x => x.id === S.cur);
+  if (home) S.view = 'home';
+  document.body.classList.toggle('homemode', home);
+  ['home','ciak','scene','report','progetto'].forEach(t => $('#v-'+t).hidden = home ? t !== 'home' : S.tab !== t);
+  if (home) { document.body.classList.remove('ciakmode','rolling'); clearInterval(tick);
+    $('#pTitle').textContent = 'Script Supervisor'; $('#pSub').textContent = `${S.projects.length} ${S.projects.length===1?'progetto':'progetti'} · note di edizione`; vHome(); return; }
   renderTop();
-  ['ciak','scene','report','progetto'].forEach(t => $('#v-'+t).hidden = S.tab !== t);
   document.body.classList.toggle('ciakmode', S.tab === 'ciak');
   ({ciak:vCiak, scene:vScene, report:vReport, progetto:vProgetto})[S.tab]();
 }
@@ -223,7 +228,7 @@ function syncSlateInputs() { const s = P().slate, l = $('#nextLbl'); if (l) l.te
   const sm = document.querySelector('.dclock small'); if (sm && !s.recStart) sm.textContent = `Sc. ${s.scene} · ${s.shot} · T${s.take}`;
   document.querySelectorAll('.rbtn small').forEach(x => x.textContent = 'salva T' + s.take); }
 document.addEventListener('input', e => {
-  const t = e.target, s = P().slate;
+  const p0 = P(); if (!p0) return; const t = e.target, s = p0.slate;
   const map = {sScene:'scene', sShot:'shot', sTake:'take', sCam:'cam', sCard:'card', sClip:'clip', sLens:'lens', sNotes:'notes'};
   if (map[t.id]) { s[map[t.id]] = map[t.id] === 'take' ? (parseInt(t.value) || t.value) : t.value; save(); syncSlateInputs(); return; }
   if (t.id === 'q') { S.q = t.value; save(); const pos = t.selectionStart; renderList(); const n = $('#q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} return; }
@@ -454,57 +459,123 @@ function vReport() {
     </div>`;
 }
 
-/* ---------- PROGETTO / ESPORTA view ---------- */
+/* ---------- HOME (projects) + PROGETTO view ---------- */
 let installEvt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.tab === 'progetto') vProgetto(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.view === 'home') vHome(); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function dayRange(p) { const ds = p.days.map(d => d.date).filter(Boolean).sort(); if (!ds.length) return ''; return ds.length === 1 || ds[0] === ds[ds.length-1] ? fmtDate(ds[0]) : `${fmtDate(ds[0])} – ${fmtDate(ds[ds.length-1])}`; }
+function dayHint(p) {
+  const t = localDate(), sorted = [...p.days].sort((a,b) => natCmp(a.date, b.date));
+  const today = sorted.find(d => d.date === t); if (today) return `Oggi · Giornata ${today.n}`;
+  const next = sorted.find(d => d.date > t); if (next) return `Prossima: Giornata ${next.n} · ${fmtDate(next.date)}`;
+  return sorted.length ? `Ultima: Giornata ${sorted[sorted.length-1].n} · ${fmtDate(sorted[sorted.length-1].date)}` : '';
+}
+function projStats(p) { const c = rateCounts(p.takes), sd = p.scenes.filter(s => s.done).length;
+  return [`${c.all} ciak`, c.ok && `${c.ok} buone`, `${p.days.length} ${p.days.length === 1 ? 'giornata' : 'giornate'}`, p.scenes.length && `${sd}/${p.scenes.length} scene`].filter(Boolean).join(' · '); }
+function vHome() {
+  const list = [...S.projects].sort((a,b) => (b.opened||b.created||0) - (a.opened||a.created||0));
+  const [first, ...rest] = list;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('#v-home').innerHTML = `
+    <div class="sec">
+      <h1 class="hh">Progetti</h1>
+      ${first ? `<article class="resume">
+        <div class="clap" aria-hidden="true"></div>
+        <div class="rbody"><span class="rk2">${esc(dayHint(first) || 'Ultimo progetto')}</span>
+          <h2>${esc(first.title)}</h2>
+          <p>${esc([first.client, first.days[0]?.location, dayRange(first)].filter(Boolean).join(' · '))}</p>
+          <p class="rs">${esc(projStats(first))}</p>
+          <button type="button" class="btn pri big" data-a="openproj" data-id="${esc(first.id)}">${first.takes.length ? 'Riprendi' : 'Apri'}</button></div>
+      </article>` : `<div class="empty"><b>Nessun progetto</b>Crea il primo progetto: titolo, cliente e giornate di ripresa. Poi apri e lavori lì dentro.</div>`}
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-a="newproj" style="flex:1">+ Nuovo progetto</button>
+        <label class="btn" style="flex:1">Importa progetto<input type="file" accept="application/json,.json" hidden id="impIn"></label></div>
+      ${rest.length ? `<h3 style="margin:24px 0 8px">Altri progetti</h3>
+      <div class="plist2">${rest.map(x => `<div class="pcard">
+        <button type="button" class="pmain" data-a="openproj" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span>${esc([x.client, dayRange(x)].filter(Boolean).join(' · '))}</span><span>${esc(projStats(x))}</span></button>
+        <button type="button" class="pdel" data-a="delproj" data-id="${esc(x.id)}" aria-label="Elimina ${esc(x.title)}">✕</button></div>`).join('')}</div>` : ''}
+      <div class="card" style="margin-top:28px"><h3 style="margin-bottom:6px">Impostazioni dell’app</h3>
+        <div class="tog"><div><b>Schermo sempre acceso</b><span>Il telefono non si spegne mentre l’app è aperta.</span></div><button type="button" class="sw ${S.wake?'on':''}" data-a="wake" aria-pressed="${!!S.wake}" aria-label="Schermo sempre acceso"></button></div>
+        <p class="fld" style="margin:12px 0 6px"><span>Aspetto</span></p>
+        <div class="seg">${[['auto','Automatico'],['light','Chiaro (sole)'],['dark','Scuro (notte)']].map(([k,l])=>`<button type="button" class="${(S.theme||'auto')===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
+        <p class="fld" style="margin:14px 0 6px"><span>App sul telefono</span></p>
+        ${standalone() ? '<p class="note" style="margin:0">Stai usando l’app installata. Funziona anche senza rete.</p>'
+          : installEvt ? '<button type="button" class="btn pri" data-a="install" style="width:100%">Installa Script Supervisor</button>'
+          : `<p class="note" style="margin:0">${ios ? 'Su iPhone: in Safari tocca Condividi e poi “Aggiungi alla schermata Home”.' : 'Dal menu del browser scegli “Installa app” o “Aggiungi a schermata Home”.'}</p>`}
+        <p class="note">I dati restano su questo dispositivo anche chiudendo l’app. A fine giornata fai un backup dalla scheda Progetto.</p>
+      </div>
+    </div>`;
+  $('#impIn').onchange = importBackup;
+}
+function openProject(id, push = true) {
+  const p = S.projects.find(x => x.id === id); if (!p) return;
+  S.cur = id; S.view = 'project'; S.tab = 'ciak'; p.opened = Date.now();
+  const td = p.days.find(d => d.date === localDate()); if (td) p.dayId = td.id;
+  save(); if (push) try { history.pushState({v:'project'}, ''); } catch (e) {}
+  render(); scrollTo({top:0});
+}
+function goHome(fromPop = false) {
+  if (S.view === 'home') return;
+  S.view = 'home'; save(); render(); scrollTo({top:0});
+  if (!fromPop) try { if (history.state?.v === 'project') history.back(); } catch (e) {}
+}
+addEventListener('popstate', () => { if (S.view === 'project' && !dlg.open && !vw.open) goHome(true); });
+function newProjectDlg() {
+  const ref = [...S.projects].sort((a,b) => (b.opened||0) - (a.opened||0))[0] || {};
+  openDlg(`<div class="dh"><h2>Nuovo progetto</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <div class="grid2">
+      <label class="fld full"><span>Titolo</span><input name="title" placeholder="Es. Spot La Fiammante" required></label>
+      <label class="fld"><span>Cliente</span><input name="client"></label>
+      <label class="fld"><span>Produzione</span><input name="production" value="${esc(ref.production||'')}"></label>
+      <label class="fld"><span>Regia</span><input name="director" value="${esc(ref.director||'')}"></label>
+      <label class="fld"><span>Segretaria di edizione</span><input name="supervisor" value="${esc(ref.supervisor||'')}"></label>
+      <label class="fld full"><span>Location</span><input name="location"></label>
+      <label class="fld"><span>Prima giornata</span><input type="date" name="start" value="${esc(localDate())}"></label>
+      <label class="fld"><span>Giornate di ripresa</span><input name="n" type="number" min="1" max="60" value="1" inputmode="numeric"></label>
+    </div>
+    <p class="note">Le giornate sono consecutive: puoi cambiare date e aggiungerne altre dopo, nella scheda Progetto.</p>
+    <div class="dact"><button type="button" class="btn" data-a="close">Annulla</button><button type="button" class="btn pri" data-a="ok">Crea e apri</button></div>`,
+  e => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'close') closeDlg();
+    if (a === 'ok') {
+      const fd = new FormData(dform), g = k => String(fd.get(k)||'').trim();
+      if (!g('title')) { toast('Dai un titolo al progetto'); dform.title.focus(); return; }
+      const n = Math.min(60, Math.max(1, parseInt(g('n')) || 1)), [y,m,d] = (g('start') || localDate()).split('-').map(Number);
+      const dates = Array.from({length:n}, (_, i) => localDate(new Date(y, m-1, d+i)));
+      const np = newProject({title:g('title'), client:g('client'), production:g('production'), director:g('director'), location:g('location'), dates});
+      np.supervisor = g('supervisor'); if (ref.dop) np.dop = '';
+      S.projects.push(np); closeDlg(); openProject(np.id); toast('Progetto creato');
+    }
+  });
+}
 function vProgetto() {
   const p = P(), d = D();
   const pf = (k, l, full) => `<label class="fld ${full?'full':''}"><span>${l}</span><input data-pf="${k}" value="${esc(p[k])}"></label>`;
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   $('#v-progetto').innerHTML = `
-    <div class="sec"><div class="lhead"><h2>Esporta</h2><span class="n">${p.takes.length} ciak in ${p.days.length} giornate</span></div>
-    <div class="exp">
-      <button type="button" class="btn pri" data-a="pdfday">PDF giornata<small>G${esc(d.n)} · ${esc(fmtDate(d.date))}</small></button>
-      <button type="button" class="btn" data-a="pdfall">PDF completo<small>tutte le giornate + foto</small></button>
-      <button type="button" class="btn" data-a="xlsx">Excel<small>ciak, buone, scene, giornate</small></button>
-      <button type="button" class="btn" data-a="resolve">DaVinci Resolve<small>CSV metadati, per nome clip</small></button>
-      <button type="button" class="btn" data-a="backup">Backup<small>file .json con le foto</small></button>
-    </div>
-    <label class="btn" style="width:100%;margin-top:8px">Importa backup<input type="file" accept="application/json,.json" hidden id="impIn"></label>
-    </div>
-
+    <div class="sec"><div class="lhead"><h2>Progetto</h2><span class="n">${esc(projStats(p))}</span></div>
     <div class="card"><h3 style="margin-bottom:10px">Dati del progetto</h3>
       <div class="grid2">${pf('title','Titolo',1)}${pf('client','Cliente')}${pf('production','Produzione')}${pf('director','Regia')}${pf('dop','Direttore della fotografia')}${pf('supervisor','Segretaria di edizione')}${pf('format','Camera / formato')}${pf('fps','FPS')}</div>
     </div>
-
     <div class="card"><div class="lhead"><h3>Giornate</h3><button type="button" class="btn sm" data-a="addday">+ Giornata</button></div>
-      <div class="plist">${p.days.map(x => `<div class="pi"><div class="t"><b>Giornata ${esc(x.n)} · ${esc(fmtDate(x.date))}</b><span>${esc(x.location||'Location da inserire')} · ${p.takes.filter(t=>t.dayId===x.id).length} ciak</span></div>
-        <button type="button" class="btn sm" data-a="pickday" data-id="${esc(x.id)}">${x.id===d.id?'Attiva':'Apri'}</button>
+      <div class="plist">${p.days.map(x => `<div class="pi"><div class="t"><b>Giornata ${esc(x.n)} · ${esc(fmtDate(x.date))}${x.date===localDate()?' · oggi':''}</b><span>${esc(x.location||'Location da inserire')} · ${p.takes.filter(t=>t.dayId===x.id).length} ciak</span></div>
+        ${x.id===d.id?'<span class="note" style="margin:0">In uso</span>':`<button type="button" class="btn sm" data-a="pickday" data-id="${esc(x.id)}">Usa</button>`}
         ${p.days.length>1?`<button type="button" class="btn sm danger" data-a="delday" data-id="${esc(x.id)}" aria-label="Elimina giornata">✕</button>`:''}</div>`).join('')}</div>
+      <p class="note">Date e orari di ogni giornata si modificano nel Report.</p>
     </div>
-
-    <div class="card"><div class="lhead"><h3>Progetti</h3><button type="button" class="btn sm" data-a="newproj">+ Nuovo</button></div>
-      <div class="plist">${S.projects.map(x => `<div class="pi"><div class="t"><b>${esc(x.title)}</b><span>${esc(x.client||'—')} · ${x.takes.length} ciak</span></div>
-        ${x.id===p.id?'<span class="note" style="margin:0">In uso</span>':`<button type="button" class="btn sm" data-a="openproj" data-id="${esc(x.id)}">Apri</button>`}
-        ${S.projects.length>1?`<button type="button" class="btn sm danger" data-a="delproj" data-id="${esc(x.id)}" aria-label="Elimina progetto">✕</button>`:''}</div>`).join('')}</div>
+    <div class="card"><h3>Esporta</h3>
+      <div class="exp">
+        <button type="button" class="btn pri" data-a="pdfday">PDF giornata<small>G${esc(d.n)} · ${esc(fmtDate(d.date))}</small></button>
+        <button type="button" class="btn" data-a="pdfall">PDF completo<small>tutte le giornate + foto</small></button>
+        <button type="button" class="btn" data-a="xlsx">Excel<small>ciak, buone, scene, giornate</small></button>
+        <button type="button" class="btn" data-a="resolve">DaVinci Resolve<small>CSV metadati, per nome clip</small></button>
+      </div>
+      <button type="button" class="btn" data-a="backup" style="width:100%;margin-top:8px">Backup del progetto (.json con foto e audio)</button>
     </div>
-
-    <div class="card"><h3 style="margin-bottom:10px">Sul set</h3>
-      <div class="tog"><div><b>Timecode automatico</b><span>Al Motore registra l’ora del telefono come TC (HH:MM:SS:FF). Utile con camere in time-of-day; spegnilo se il TC delle camere è diverso.</span></div><button type="button" class="sw ${p.tcAuto?'on':''}" data-a="tcauto" aria-pressed="${!!p.tcAuto}" aria-label="Timecode automatico"></button></div>
-      <div class="tog"><div><b>Schermo sempre acceso</b><span>Il telefono non si spegne mentre l’app è aperta.</span></div><button type="button" class="sw ${S.wake?'on':''}" data-a="wake" aria-pressed="${!!S.wake}" aria-label="Schermo sempre acceso"></button></div>
+    <div class="card"><h3 style="margin-bottom:6px">Sul set</h3>
+      <div class="tog"><div><b>Timecode automatico</b><span>Al Motore registra l’ora del telefono come TC (HH:MM:SS:FF). Spegnilo se il TC delle camere non è in time-of-day.</span></div><button type="button" class="sw ${p.tcAuto?'on':''}" data-a="tcauto" aria-pressed="${!!p.tcAuto}" aria-label="Timecode automatico"></button></div>
     </div>
-    <div class="card"><h3 style="margin-bottom:10px">Aspetto</h3>
-      <div class="seg">${[['auto','Automatico'],['light','Chiaro (sole)'],['dark','Scuro (notte)']].map(([k,l])=>`<button type="button" class="${(S.theme||'auto')===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
-    </div>
-
-    <div class="card"><h3 style="margin-bottom:6px">App sul telefono</h3>
-      ${standalone() ? '<p class="note">Stai usando l’app installata. Funziona anche senza rete.</p>'
-        : installEvt ? '<button type="button" class="btn pri" data-a="install" style="width:100%">Installa Script Supervisor</button>'
-        : `<p class="note">${ios ? 'Su iPhone: apri in Safari, tocca Condividi e poi “Aggiungi alla schermata Home”.' : 'Dal menu del browser scegli “Installa app” o “Aggiungi a schermata Home”.'} Dopo il primo avvio funziona anche offline.</p>`}
-      <p class="note">I dati restano salvati su questo dispositivo, anche chiudendo l’app. Fai un backup a fine giornata.</p>
+    <div class="card"><button type="button" class="btn danger" data-a="delproj" data-id="${esc(p.id)}" style="width:100%">Elimina questo progetto</button></div>
     </div>`;
-  $('#impIn').onchange = importBackup;
 }
 
 /* ---------- export ---------- */
@@ -646,7 +717,7 @@ async function importBackup(e) {
     if (i >= 0 && !(await ask(`“${pr.title}” esiste già su questo telefono. Sostituirlo con il backup?`, 'Sostituisci'))) return;
     for (const [k, v] of Object.entries(data.photos || {})) { if (typeof v !== 'string') continue; if (v.startsWith('data:image/')) await idb.set(k, v); else if (v.startsWith('data:audio/')) await idb.set(k, await (await fetch(v)).blob()); }
     if (i >= 0) S.projects[i] = pr; else S.projects.push(pr);
-    S.cur = pr.id; save(); render(); toast('Backup importato');
+    toast('Progetto importato'); openProject(pr.id);
   } catch (x) { toast('File di backup non valido'); }
 }
 
@@ -873,7 +944,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   if (b.dataset.a === 'dict') { dictate(b); return; }
   if (dform.contains(b)) return;
-  const a = b.dataset.a, p = P(), s = p.slate;
+  const a = b.dataset.a, p = P(), s = p?.slate;
   switch (a) {
     case 'sc+': case 'sc-': s.scene = stepNum(s.scene, a === 'sc+' ? 1 : -1); s.shot = 'A'; s.take = 1; save(); vCiak(); break;
     case 'sh+': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); break;
@@ -900,7 +971,7 @@ document.addEventListener('click', async e => {
     case 'importscript': importScript(); break;
     case 'resolve': exportResolve(); break;
     case 'tcauto': p.tcAuto = !p.tcAuto; save(); vProgetto(); break;
-    case 'wake': S.wake = !S.wake; save(); setWake(S.wake); vProgetto(); break;
+    case 'wake': S.wake = !S.wake; save(); setWake(S.wake); render(); break;
     case 'addscene': editScene(null); break;
     case 'editscene': editScene(b.dataset.id); break;
     case 'done': { const sc = p.scenes.find(x => x.id === b.dataset.id); if (sc) { sc.done = !sc.done; save(); vScene(); } break; }
@@ -916,19 +987,21 @@ document.addEventListener('click', async e => {
     case 'delday': { const d = p.days.find(x => x.id === b.dataset.id); const n = p.takes.filter(t => t.dayId === d.id).length;
       if (!(await ask(`Eliminare la giornata ${d.n}${n?` e i suoi ${n} ciak`:''}?`, 'Elimina'))) break;
       p.takes = p.takes.filter(t => t.dayId !== d.id); p.days = p.days.filter(x => x !== d); if (p.dayId === d.id) p.dayId = p.days[0].id; save(); render(); break; }
-    case 'newproj': { const np = newProject({title:'Nuovo progetto', director:p.director, production:p.production}); np.supervisor = p.supervisor; S.projects.push(np); S.cur = np.id; save(); render(); scrollTo({top:0}); toast('Progetto creato: compila i dati'); break; }
-    case 'openproj': S.cur = b.dataset.id; save(); render(); toast('Progetto aperto'); break;
+    case 'newproj': newProjectDlg(); break;
+    case 'openproj': openProject(b.dataset.id); break;
+    case 'home': goHome(); break;
     case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await ask(`Eliminare “${x.title}” con ${x.takes.length} ciak? Fai prima un backup se ti serve.`, 'Elimina'))) break;
-      x.takes.forEach(t => (t.photos||[]).forEach(pid => idb.del(pid).catch(()=>{}))); S.projects = S.projects.filter(y => y !== x); save(); render(); break; }
-    case 'theme': S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; vProgetto(); break;
-    case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt = null; vProgetto(); } break;
+      [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));
+      S.projects = S.projects.filter(y => y !== x); if (S.cur === x.id) S.cur = null; save(); toast('Progetto eliminato'); if (S.view === 'project' && !S.cur) goHome(); else render(); break; }
+    case 'theme': S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; render(); break;
+    case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt = null; render(); } break;
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-a="editscene"]')) e.target.click(); });
 
 /* ---------- boot ---------- */
 load();
-{ const p = P(), td = p.days.find(d => d.date === localDate()); if (td && td.id !== p.dayId) { p.dayId = td.id; save(); setTimeout(() => toast(`Oggi: Giornata ${td.n}`), 600); } }
+S.view = 'home';
 render();
 if (S.wake) setWake(true);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});

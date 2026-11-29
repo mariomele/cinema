@@ -370,3 +370,25 @@ details.more summary{position:relative}
   #v-ciak .slate{position:sticky;top:78px}
   #v-ciak #listSec{margin-top:14px}
 }
+
+/* v5: projects home */
+.back{width:44px;height:44px;border-radius:12px;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;margin-right:-2px}
+.back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+body.homemode .back,body.homemode .daysel,body.homemode .tabs{display:none}
+body.homemode .proj{pointer-events:none}
+body.homemode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.hh{font:700 clamp(40px,11vw,56px)/1 var(--cond);margin:8px 0 14px}
+.resume{background:var(--board);color:var(--chalk);border-radius:var(--rad);overflow:hidden;border:1px solid #2b2e33;box-shadow:0 14px 30px -20px rgba(0,0,0,.6)}
+.rbody{padding:16px 16px 18px}
+.rk2{display:inline-block;font-size:13px;font-weight:700;color:#3ecf8e;margin-bottom:4px}
+.resume h2{font-size:clamp(30px,8vw,40px);margin:0 0 6px;color:#f3f1ec}
+.resume p{margin:0;color:#b9bdc2;font-size:15px}
+.resume .rs{margin-top:4px;color:#8e949a;font-size:14px}
+.btn.big{width:100%;min-height:56px;font-size:17px;margin-top:16px}
+.resume .btn.pri{background:#f3f1ec;color:#121315;border-color:#f3f1ec}
+.plist2{display:flex;flex-direction:column;gap:8px}
+.pcard{display:flex;align-items:stretch;background:var(--s1);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pmain{flex:1;text-align:left;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.pmain b{font:700 21px/1.1 var(--cond)}
+.pmain span{font-size:13px;color:var(--mute)}
+.pdel{width:52px;color:var(--mute);font-size:16px;border-left:1px solid var(--line)}
