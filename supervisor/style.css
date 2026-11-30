@@ -491,3 +491,22 @@ details.brand[open]{padding-bottom:12px}
 .lens.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 @media (max-width:520px){.ctabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ctabs button{min-height:44px}.ctabs small{display:block}}
+
+/* v13: wheel pickers */
+.wrow{display:flex;gap:8px}
+.wcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.wcol.wide{flex:1 1 100%}
+.wlab{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;min-height:30px}
+.wlab span{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wpen{flex:none;width:30px;height:30px;border-radius:8px;background:var(--s2);color:var(--mute);font-size:14px}
+.wheel{position:relative;height:200px;overflow-y:auto;scroll-snap-type:y mandatory;padding:80px 0;border-radius:14px;background:var(--bg);border:1px solid var(--line);scrollbar-width:none;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel:focus-visible{outline:2px solid var(--ink)}
+.witem{height:40px;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;padding:0 8px;font-size:16px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:color .12s,font-size .12s}
+.witem.sel{color:var(--ink);font-size:19px;font-weight:800}
+.wcol{position:relative}
+.wcol::after{content:"";position:absolute;left:4px;right:4px;top:calc(34px + 80px);height:40px;border-radius:10px;background:color-mix(in srgb,var(--ink) 8%,transparent);border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);pointer-events:none}
+.wcol.editing::after,.wcol.editing .wheel{display:none}
+.wedit{width:100%;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:12px;font-size:18px;font-weight:700;min-height:52px;text-align:center}
+.wcol.wide .witem{justify-content:flex-start;padding-left:16px}

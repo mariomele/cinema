@@ -811,16 +811,37 @@ async function importBackup(e) {
 }
 
 /* ---------- setup dialog ---------- */
+/* ---------- wheel picker ---------- */
+const WH = 40;
+function wheelHTML(k, label, list, value, opts = {}) {
+  const vals = ['', ...list.filter(Boolean)]; if (value && !vals.includes(value)) vals.splice(1, 0, value);
+  const fmt = opts.fmt || (v => v);
+  return `<div class="wcol ${opts.wide ? 'wide' : ''}" data-wk="${esc(k)}">
+    <div class="wlab"><span>${esc(label)}</span><button type="button" class="wpen" data-a="wedit" data-k="${esc(k)}" aria-label="Scrivi ${esc(label)} a mano">✎</button></div>
+    <div class="wheel" tabindex="0" role="listbox" aria-label="${esc(label)}" data-k="${esc(k)}">${vals.map((v, i) => `<div class="witem ${v===(value||'')?'sel':''}" role="option" aria-selected="${v===(value||'')}" data-i="${i}" data-v="${esc(v)}">${v ? esc(fmt(v)) : '—'}</div>`).join('')}</div>
+    <input class="wedit" data-sk="${esc(k)}" value="${esc(value||'')}" placeholder="${esc(label)}" hidden>
+  </div>`;
+}
+function initWheels(root, onPick) {
+  root.querySelectorAll('.wheel').forEach(w => {
+    const items = [...w.querySelectorAll('.witem')], k = w.dataset.k;
+    let idx = Math.max(0, items.findIndex(x => x.classList.contains('sel'))), quiet = true, t = null;
+    w.scrollTop = idx * WH; requestAnimationFrame(() => { w.scrollTop = idx * WH; setTimeout(() => quiet = false, 80); });
+    const mark = i => items.forEach((x, j) => { x.classList.toggle('sel', j === i); x.setAttribute('aria-selected', j === i); });
+    const settle = () => { if (quiet) return; const i = Math.min(items.length - 1, Math.max(0, Math.round(w.scrollTop / WH)));
+      mark(i); if (i !== idx) { idx = i; buzz(6); onPick(k, items[i].dataset.v); } };
+    w.addEventListener('scroll', () => { const i = Math.round(w.scrollTop / WH); if (!quiet) mark(Math.min(items.length - 1, Math.max(0, i))); clearTimeout(t); t = setTimeout(settle, 110); }, {passive:true});
+    w.addEventListener('click', e => { const it = e.target.closest('.witem'); if (!it) return; w.scrollTo({top: (+it.dataset.i) * WH, behavior: 'smooth'}); });
+    w.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const i = Math.min(items.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1))); w.scrollTo({top: i * WH, behavior: 'smooth'}); } });
+  });
+}
+
 function camSheet(tab) {
   const p = P(), s = p.slate;
   tab = tab || S.camTab || 'camera';
-  const multi = k => k === 'filter', sel = k => multi(k) ? String(s[k]||'').split(' + ').filter(Boolean) : [s[k]];
+  const fsel = () => String(s.filter||'').split(' + ').filter(Boolean);
   const cardSugg = () => { const c = String(s.cam||'A').trim().toUpperCase() || 'A', cur = String(s.card||'').trim();
-    return [...new Set([cur, cur && incClip(cur), cur && incClip(incClip(cur)), c + '001', c + '002'].filter(Boolean))]; };
-  const chipsOf = (k, list, pre = '') => list.map(v => `<button type="button" class="chip ${sel(k).includes(v)?'on':''}" data-a="sv" data-k="${k}" data-v="${esc(v)}">${pre}${esc(v)}</button>`).join('');
-  const pf = (k, l, ph, im = 'text', list = PRESETS[k], pre = '') => `<div class="pfld"><div class="pfh"><span>${l}</span><input data-sk="${k}" value="${esc(s[k]||'')}" placeholder="${esc(ph)}" inputmode="${im}" autocapitalize="characters" aria-label="${esc(l)}"></div>
-    <div class="pchips wrap" data-for="${k}">${chipsOf(k, list, pre)}</div></div>`;
-  const grid = (k, list) => `<div class="pchips wrap">${chipsOf(k, list)}</div>`;
+    return [...new Set([cur, cur && incClip(cur), cur && incClip(incClip(cur)), c + '001', c + '002', c + '003'].filter(Boolean))]; };
   const tabs = [
     ['camera', 'Camera', [s.cam && 'Cam ' + s.cam, s.card].filter(Boolean).join(' · ')],
     ['ottica', 'Ottica', s.lens ? s.lens.replace(/\s*T[\d.]+.*$/, '') : ''],
@@ -828,47 +849,42 @@ function camSheet(tab) {
     ['inq', 'Inquadratura', [s.size, s.move].filter(Boolean).join(' · ')]
   ];
   const body = {
-    camera: `${pf('cam','Camera (lettera)','A')}
-      ${pf('card','Card','A001','text',cardSugg())}
-      <button type="button" class="btn sm" data-a="nc" style="margin-top:10px">Nuova card e prima clip…</button>
-      <div class="lhead" style="margin:18px 0 6px"><span class="lbl">Modello</span><button type="button" class="btn sm" data-a="gear" data-t="bodies">Le tue camere</button></div>
-      ${(S.bodies||[]).length ? `<div class="pchips wrap">${S.bodies.map(x => `<button type="button" class="chip ${s.body===x?'on':''}" data-a="bpick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '<p class="note" style="margin:0">Aggiungi le camere che usi: ARRI, RED, Sony, Canon, Blackmagic e altre.</p>'}
-      <label class="fld" style="margin-top:18px"><span>Audio (file / roll)</span><input data-sk="sound" value="${esc(s.sound||'')}" placeholder="SR01 · T12"></label>`,
-    ottica: `<label class="fld"><span>Obiettivo in uso</span><input id="sLens" value="${esc(s.lens)}" placeholder="Scegli qui sotto o scrivi"></label>
-      <div class="lhead" style="margin:16px 0 6px"><span class="lbl">Le tue ottiche</span><button type="button" class="btn sm" data-a="gear" data-t="lenses">Gestisci ottiche</button></div>
-      ${(S.lenses||[]).length ? `<div class="lensgrid">${S.lenses.map(x => `<button type="button" class="lens ${s.lens===x?'on':''}" data-a="lpick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '<p class="note" style="margin:0">Nessuna ottica salvata: aggiungi il tuo corredo da “Gestisci ottiche” (DZOFilm, Sony, ARRI, Laowa o personalizzate).</p>'}`,
-    espo: `${pf('stop','Diaframma','2.8','decimal',PRESETS.stop,'T')}${pf('iso','ISO / EI','800','numeric')}${pf('shutter','Otturatore','180°')}
-      ${pf('wb','Bilanciamento del bianco (K)','5600','numeric')}${pf('fps','FPS', p.fps || '25','decimal')}${pf('filter','Filtri · anche più di uno','ND 0.6')}`,
-    inq: `<p class="lbl" style="margin:0 0 8px">Tipo di inquadratura</p>${grid('size', SIZES)}
-      <p class="lbl" style="margin:18px 0 8px">Movimento di macchina</p>${grid('move', MOVES)}`
+    camera: `<div class="wrow">${wheelHTML('cam','Camera',PRESETS.cam,s.cam)}${wheelHTML('card','Card',cardSugg(),s.card)}</div>
+      <button type="button" class="btn sm" data-a="nc" style="margin-top:12px">Nuova card e prima clip…</button>
+      <div class="lhead" style="margin:16px 0 6px"><span class="lbl">Modello camera</span><button type="button" class="btn sm" data-a="gear" data-t="bodies">Le tue camere</button></div>
+      ${(S.bodies||[]).length ? `<div class="wrow">${wheelHTML('body','Modello',S.bodies,s.body,{wide:true})}</div>` : '<p class="note" style="margin:0">Aggiungi le camere che usi: ARRI, RED, Sony, Canon, Blackmagic e altre.</p>'}
+      <label class="fld" style="margin-top:16px"><span>Audio (file / roll)</span><input data-sk="sound" value="${esc(s.sound||'')}" placeholder="SR01 · T12"></label>`,
+    ottica: `<div class="lhead" style="margin:0 0 6px"><span class="lbl">Obiettivo in uso</span><button type="button" class="btn sm" data-a="gear" data-t="lenses">Gestisci ottiche</button></div>
+      ${(S.lenses||[]).length ? `<div class="wrow">${wheelHTML('lens','Ottica',S.lenses,s.lens,{wide:true})}</div>` : `<p class="note" style="margin:0 0 10px">Nessuna ottica salvata: aggiungi il tuo corredo da “Gestisci ottiche”.</p><label class="fld"><span>Obiettivo</span><input data-sk="lens" value="${esc(s.lens||'')}" placeholder="Es. 35mm"></label>`}`,
+    espo: `<div class="wrow">${wheelHTML('stop','Diaframma',PRESETS.stop,s.stop,{fmt:v=>'T'+v})}${wheelHTML('iso','ISO',PRESETS.iso,s.iso)}${wheelHTML('shutter','Otturatore',PRESETS.shutter,s.shutter)}</div>
+      <div class="wrow" style="margin-top:12px">${wheelHTML('wb','WB',PRESETS.wb,s.wb,{fmt:v=>v+'K'})}${wheelHTML('fps','FPS',PRESETS.fps,s.fps || '')}</div>
+      <p class="lbl" style="margin:14px 0 6px">Filtri · tocca per aggiungere o togliere</p>
+      <div class="pchips">${PRESETS.filter.map(v => `<button type="button" class="chip ${fsel().includes(v)?'on':''}" data-a="flt" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`,
+    inq: `<div class="wrow">${wheelHTML('size','Tipo di inquadratura',SIZES,s.size)}${wheelHTML('move','Movimento',MOVES,s.move)}</div>`
   };
-  const summary = () => esc([s.cam && 'Cam ' + s.cam, s.body, s.card, s.lens, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso, s.shutter, s.wb && s.wb + 'K', s.filter, s.size, s.move].filter(Boolean).join(' · ') || 'Nessun dato: imposta camera, ottica ed esposizione');
+  const summary = () => esc([s.cam && 'Cam ' + s.cam, s.body, s.card, s.lens, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso, s.shutter, s.wb && s.wb + 'K', s.fps && s.fps + 'fps', s.filter, s.size, s.move].filter(Boolean).join(' · ') || 'Nessun dato: imposta camera, ottica ed esposizione');
+  const subs = () => [[s.cam && 'Cam ' + s.cam, s.card].filter(Boolean).join(' · '), s.lens ? s.lens.replace(/\s*T[\d.]+.*$/, '') : '', [s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso].filter(Boolean).join(' '), [s.size, s.move].filter(Boolean).join(' · ')];
+  const refresh = () => { const c = $('#csum'); if (c) c.innerHTML = summary(); const v = subs(); dform.querySelectorAll('.ctabs small').forEach((x, i) => x.textContent = v[i] || '—'); };
   openDlg(`<div class="dhead"><div class="dh"><h2>Camera e setup</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
       <p class="csum" id="csum">${summary()}</p>
       <div class="ctabs" role="tablist">${tabs.map(([k,l,v]) => `<button type="button" role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-a="ctab" data-t="${k}"><b>${l}</b><small>${esc(v || '—')}</small></button>`).join('')}</div></div>
     <div class="cbody">${body[tab]}</div>
     <div class="dact"><button type="button" class="btn" data-a="clr">${tab==='camera'?'Azzera audio':tab==='ottica'?'Nessuna ottica':'Azzera'}</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
   e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-    const refresh = () => { const c = $('#csum'); if (c) c.innerHTML = summary(); };
     if (a === 'close') { closeDlg(); vCiak(); return; }
     if (a === 'ctab') { S.camTab = b.dataset.t; save(); camSheet(b.dataset.t); return; }
     if (a === 'nc') { closeDlg(); newCardDlg(); return; }
     if (a === 'gear') { closeDlg(); gearMgr(b.dataset.t); return; }
-    if (a === 'sv') { const k = b.dataset.k, v = b.dataset.v;
-      if (multi(k)) { const cur = sel(k); s[k] = (cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]).join(' + '); }
-      else s[k] = (s[k] === v && k !== 'cam' && k !== 'card') ? '' : v;
-      save(); buzz(8); const inp = dform.querySelector(`[data-sk="${k}"]`); if (inp) inp.value = s[k];
-      dform.querySelectorAll(`[data-a=sv][data-k="${k}"]`).forEach(x => x.classList.toggle('on', sel(k).includes(x.dataset.v)));
-      if (k === 'cam') { const box = dform.querySelector('.pchips[data-for=card]'); if (box) box.innerHTML = chipsOf('card', cardSugg()); } }
-    if (a === 'bpick') { s.body = s.body === b.dataset.v ? '' : b.dataset.v; save(); dform.querySelectorAll('[data-a=bpick]').forEach(x => x.classList.toggle('on', x.dataset.v === s.body)); buzz(10); }
-    if (a === 'lpick') { s.lens = s.lens === b.dataset.v ? '' : b.dataset.v; save(); const li = $('#sLens'); if (li) li.value = s.lens; dform.querySelectorAll('[data-a=lpick]').forEach(x => x.classList.toggle('on', x.dataset.v === s.lens)); buzz(10); }
+    if (a === 'wedit') { const col = b.closest('.wcol'), inp = col.querySelector('.wedit'); inp.hidden = !inp.hidden; col.classList.toggle('editing', !inp.hidden); if (!inp.hidden) { inp.focus(); inp.select(); } else camSheet(tab); return; }
+    if (a === 'flt') { const v = b.dataset.v, cur = fsel(); s.filter = (cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]).join(' + '); save(); buzz(8); b.classList.toggle('on', s.filter.split(' + ').includes(v)); }
     if (a === 'clr') {
       const keys = tab === 'camera' ? ['sound'] : tab === 'ottica' ? ['lens'] : tab === 'espo' ? ['stop','iso','shutter','wb','fps','filter'] : ['size','move'];
       keys.forEach(k => s[k] = ''); save(); camSheet(tab); return; }
     refresh();
-    const tb = dform.querySelectorAll('.ctabs small'); if (tb.length) { const v = [[s.cam && 'Cam ' + s.cam, s.card].filter(Boolean).join(' · '), s.lens ? s.lens.replace(/\s*T[\d.]+.*$/, '') : '', [s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso].filter(Boolean).join(' '), [s.size, s.move].filter(Boolean).join(' · ')]; tb.forEach((x, i) => x.textContent = v[i] || '—'); }
   });
-  dform.oninput = () => { const c = $('#csum'); if (c) c.innerHTML = summary(); };
+  initWheels(dform, (k, v) => { s[k] = v; save(); refresh(); if (k === 'cam') { const y = dform.scrollTop; camSheet(tab); dform.scrollTop = y; } });
+  dform.oninput = () => refresh();
+  dform.onchange = e => { if (e.target.classList.contains('wedit')) { const y = dform.scrollTop; camSheet(tab); dform.scrollTop = y; } };
   const onC = () => { if (!dlg.open) { dlg.removeEventListener('close', onC); if (S.tab === 'ciak' && S.view === 'project') vCiak(); } }; dlg.addEventListener('close', onC);
 }
 function gearMgr(tab = 'lenses') {
