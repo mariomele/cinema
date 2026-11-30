@@ -184,23 +184,22 @@ function vCiak() {
       <div class="cell"><label for="sTake">Take</label><input class="big" id="sTake" value="${esc(s.take)}" inputmode="numeric" autocomplete="off">
         <div class="stp"><button type="button" data-a="tk-" aria-label="Take precedente">−</button><button type="button" data-a="tk+" aria-label="Take successivo">+</button></div></div>
     </div>
-    <div class="camrow">
-      <div class="mini"><label for="sCam">Camera</label><input id="sCam" value="${esc(s.cam)}" autocapitalize="characters"></div>
-      <div class="mini"><label for="sCard">Card</label><input id="sCard" value="${esc(s.card)}" autocapitalize="characters"></div>
-      <div class="mini clipm"><label for="sClip">Prossima clip in camera</label><div class="clipin"><button type="button" data-a="cl-" aria-label="Clip precedente">−</button><input id="sClip" value="${esc(s.clip)}" placeholder="C0001" autocapitalize="characters" autocomplete="off"><button type="button" data-a="cl+" aria-label="Clip successiva">+</button></div></div>
+    <div class="cambar">
+      <button type="button" class="camsum" data-a="setup"><span>Camera e setup ›</span><b>${esc([s.cam && 'Cam ' + s.cam, s.card, s.lens, s.size, s.move, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso].filter(Boolean).join(' · ') || 'Camera, card, obiettivo, setup')}</b></button>
+      <div class="clipbox ${s.clip ? '' : 'need'}"><label for="sClip">Clip in camera</label><div class="clipin"><button type="button" data-a="cl-" aria-label="Clip precedente">−</button><input id="sClip" value="${esc(s.clip)}" placeholder="C0001" autocapitalize="characters" autocomplete="off"><button type="button" data-a="cl+" aria-label="Clip successiva">+</button></div></div>
     </div>
-    ${s.clip ? '' : '<p class="cliphint">Leggi sulla camera il nome della prossima clip (es. C0012) e scrivilo qui: a ogni take avanza da solo.</p>'}
-    <div class="srow2">
-      <div class="mini"><label for="sLens">Obiettivo</label><input id="sLens" value="${esc(s.lens)}" placeholder="35mm"></div>
-      <button type="button" class="ghost" data-a="newcard">Nuova card…</button>
+    ${s.clip ? '' : '<p class="cliphint">Scrivi il nome della prossima clip che vedi sulla camera (es. C0012): avanzerà da sola a ogni take.</p>'}
+    <div class="qact">
+      <button type="button" data-a="newshot"><svg viewBox="0 0 24 24"><path d="M4 7h11v10H4z"/><path d="m15 10 5-3v10l-5-3"/></svg>Nuova inq.</button>
+      <button type="button" data-a="void"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>Clip a vuoto</button>
+      <button type="button" data-a="dslate"><svg viewBox="0 0 24 24"><path d="M3 9h18v11H3z"/><path d="M3 9 4.5 4l16 2.5L21 9"/></svg>Ciak digitale</button>
     </div>
-    <div class="voidrow"><button type="button" class="ghost voidbtn" data-a="void"><b>Clip a vuoto</b><span>${s.clip ? `la camera ha creato ${esc(s.clip)} · il take resta T${esc(s.take)}` : 'rec partito per sbaglio: conta il file senza contare un take'}</span></button></div>
-    <div class="setrow"><button type="button" class="setupbtn" data-a="setup"><span>Setup</span><b id="setupLbl">${esc(setupLine(Object.assign({}, s, {lens:''})) || 'Tipo, movimento, diaframma, ISO, audio')}</b></button>
-      <button type="button" class="dslbtn" data-a="dslate" aria-label="Ciak digitale a schermo intero"><svg viewBox="0 0 24 24"><path d="M3 9h18v11H3z"/><path d="M3 9 4.5 4l16 2.5L21 9"/></svg>Ciak digitale</button></div>
-    <div class="tagrow">${TAGS.map(t => `<button type="button" class="chip ${s.tags.includes(t)?'on':''}" data-a="stag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-    ${dwrap(`<textarea class="snotes" id="sNotes" rows="2" placeholder="Note: recitazione, tecnica, raccordo…">${esc(s.notes)}</textarea>`, 'onslate')}
-    <div class="slmemo">${memoUI(s.audio)}</div>
-    <div class="nextrow"><span id="nextLbl">In lavagna: ${esc(nextLabel())}</span><button type="button" class="ghost" data-a="newshot">Nuova inquadratura</button></div>
+    <div class="notebox">
+      <div class="nbh">Nota per il take ${esc(s.take)}</div>
+      ${dwrap(`<textarea class="snotes" id="sNotes" rows="1" placeholder="Recitazione, tecnica, raccordo…">${esc(s.notes)}</textarea>`, 'onslate')}
+      <div class="tagrow">${TAGS.map(t => `<button type="button" class="chip ${s.tags.includes(t)?'on':''}" data-a="stag" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="slmemo">${memoUI(s.audio)}</div>
+    </div>
   </section>
   <section class="sec" id="listSec"></section>
   <div class="dock ${live?'live':''}" role="region" aria-label="Comandi ciak">
@@ -264,6 +263,7 @@ document.addEventListener('input', e => {
   const map = {sScene:'scene', sShot:'shot', sTake:'take', sCam:'cam', sCard:'card', sClip:'clip', sLens:'lens', sNotes:'notes'};
   if (map[t.id]) { s[map[t.id]] = map[t.id] === 'take' ? (parseInt(t.value) || t.value) : t.value; save(); syncSlateInputs(); return; }
   if (t.id === 'q') { S.q = t.value; save(); const pos = t.selectionStart; renderList(); const n = $('#q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} return; }
+  if (t.dataset.sk) { s[t.dataset.sk] = t.value.trim(); save(); return; }
   if (t.dataset.pf) { P()[t.dataset.pf] = t.value; save(); if (t.dataset.pf === 'title' || t.dataset.pf === 'client') renderTop(); return; }
   if (t.dataset.df) { const d = dayOf(P(), t.dataset.day); if (d) { d[t.dataset.df] = t.value; save(); if (t.dataset.df === 'date' || t.dataset.df === 'location') renderTop(); } }
 });
@@ -482,6 +482,8 @@ function vReport() {
       <div class="stat" style="grid-column:span 2"><b>${fmtLong(sumDur(ts))}</b><span>Tempo girato</span></div>
     </div>
     ${c.all?`<div class="bar" aria-hidden="true"><i style="width:${w('ok')}%;background:var(--ok)"></i><i style="width:${w('hold')}%;background:var(--hold)"></i><i style="width:${w('ng')}%;background:var(--ng)"></i></div>`:''}
+    <button type="button" class="btn pri big" data-a="closeday" style="margin-top:14px">${d.closed ? 'Giornata chiusa · rivedi e invia di nuovo' : 'Chiudi la giornata'}</button>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn" data-a="clipmatch" style="flex:1">Abbina clip</button><button type="button" class="btn" data-a="pdfday" style="flex:1">PDF</button><button type="button" class="btn" data-a="xlsx" style="flex:1">Excel</button></div>
     <div class="card"><h3 style="margin-bottom:10px">Orari e luogo</h3>
       <div class="grid2" style="margin-bottom:10px"><label class="fld"><span>Data</span><input type="date" data-df="date" data-day="${esc(d.id)}" value="${esc(d.date)}"></label>
       <label class="fld"><span>Location</span><input data-df="location" data-day="${esc(d.id)}" value="${esc(d.location)}"></label></div>
@@ -491,8 +493,6 @@ function vReport() {
       <div class="sel">${selKeys.length ? selKeys.map(k => `<div class="selr"><span class="k">${esc(k)}</span><span class="v">${sel.get(k).sort((a,b)=>Number(a.take)-Number(b.take)).map(t=>`<span class="pill ${t.rating==='hold'?'hold':''}">${t.fav?'★ ':''}T${esc(t.take)}${t.cam?' '+esc(t.cam):''}</span>`).join('')}</span></div>`).join('') : '<p class="note">Le buone (verde) e le riserve (ambra) compaiono qui, divise per scena e inquadratura. La stella indica la scelta della regia.</p>'}</div>
     </div>
     <div class="card"><label class="fld"><span>Note di giornata (ritardi, problemi, cambi di piano, raccordi da ricordare)</span>${dwrap(`<textarea data-df="notes" data-day="${esc(d.id)}" rows="5">${esc(d.notes)}</textarea>`)}</label></div>
-    <button type="button" class="btn pri big" data-a="closeday" style="margin-top:14px">${d.closed ? 'Giornata chiusa · rivedi e invia di nuovo' : 'Chiudi la giornata'}</button>
-    <div class="row" style="margin-top:8px"><button type="button" class="btn" data-a="clipmatch" style="flex:1">Abbina clip</button><button type="button" class="btn" data-a="pdfday" style="flex:1">PDF</button><button type="button" class="btn" data-a="xlsx" style="flex:1">Excel</button></div>
     </div>`;
 }
 
@@ -770,6 +770,30 @@ async function importBackup(e) {
 }
 
 /* ---------- setup dialog ---------- */
+function camSheet() {
+  const p = P(), s = p.slate;
+  const chips = (k, arr) => `<div class="dtags">${arr.map(x => `<button type="button" class="chip ${s[k]===x?'on':''}" data-a="pick" data-k="${k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  const f = (k, l, ph, im = 'text') => `<label class="fld"><span>${l}</span><input data-sk="${k}" value="${esc(s[k]||'')}" placeholder="${esc(ph)}" inputmode="${im}"></label>`;
+  openDlg(`<div class="dh"><h2>Camera e setup</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <p class="note" style="margin:-6px 0 12px">Valgono per i prossimi take finché non li cambi.</p>
+    <div class="grid3"><label class="fld"><span>Camera</span><input id="sCam" value="${esc(s.cam)}" autocapitalize="characters"></label>
+      <label class="fld"><span>Card</span><input id="sCard" value="${esc(s.card)}" autocapitalize="characters"></label>
+      <label class="fld"><span>Obiettivo</span><input id="sLens" value="${esc(s.lens)}" placeholder="35mm"></label></div>
+    <button type="button" class="btn sm" data-a="nc" style="margin-top:8px">Nuova card…</button>
+    <p class="fld" style="margin:16px 0 6px"><span>Tipo di inquadratura</span></p>${chips('size', SIZES)}
+    <p class="fld" style="margin:14px 0 6px"><span>Movimento di macchina</span></p>${chips('move', MOVES)}
+    <div class="grid3" style="margin-top:14px">${f('stop','Diaframma (T/f)','2.8','decimal')}${f('iso','ISO / EI','800','numeric')}${f('shutter','Otturatore','1/50 · 180°')}</div>
+    <div class="grid3" style="margin-top:10px">${f('wb','WB (K)','5600','numeric')}${f('fps','FPS', p.fps || '25','decimal')}${f('filter','Filtri','ND 0.6')}</div>
+    <div class="grid2" style="margin-top:10px">${f('sound','Audio (file / roll)','SR01 · T12')}</div>
+    <div class="dact"><button type="button" class="btn" data-a="clr">Azzera setup</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
+  e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'close') { closeDlg(); vCiak(); }
+    if (a === 'nc') { closeDlg(); newCardDlg(); }
+    if (a === 'pick') { const k = b.dataset.k; s[k] = s[k] === b.dataset.v ? '' : b.dataset.v; save(); dform.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.classList.toggle('on', x.dataset.v === s[k])); }
+    if (a === 'clr') { SETUP_KEYS.forEach(k => s[k] = ''); save(); dform.querySelectorAll('[data-a=pick]').forEach(x => x.classList.remove('on')); dform.querySelectorAll('[data-sk]').forEach(x => x.value = ''); }
+  });
+  const onC = () => { if (!dlg.open) { dlg.removeEventListener('close', onC); if (S.tab === 'ciak' && S.view === 'project') vCiak(); } }; dlg.addEventListener('close', onC);
+}
 function editSetup() {
   const p = P(), s = p.slate, w = {}; SETUP_KEYS.forEach(k => w[k] = s[k] || '');
   const chips = (k, arr) => `<div class="dtags">${arr.map(x => `<button type="button" class="chip ${w[k]===x?'on':''}" data-a="pick" data-k="${k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
@@ -1184,7 +1208,7 @@ document.addEventListener('click', async e => {
       toast(`Sc.${t.scene}/${t.shot}/T${t.take} → ${t.rating ? R[t.rating].l : 'senza valutazione'}`, 'Annulla', () => { t.rating = old; save(); render(); }); break; }
     case 'edit': editTake(b.dataset.id); break;
     case 'fav': { const t = p.takes.find(x => x.id === b.dataset.id); if (!t) break; t.fav = !t.fav; if (t.fav && !t.rating) t.rating = 'ok'; save(); buzz(15); render(); toast(t.fav ? `★ Scelta regia: Sc.${t.scene}/${t.shot}/T${t.take}` : 'Scelta regia rimossa'); break; }
-    case 'setup': editSetup(); break;
+    case 'setup': camSheet(); break;
     case 'cl+': if (s.clip) { s.clip = incClip(s.clip); save(); vCiak(); } else toast('Scrivi prima il nome della clip'); break;
     case 'cl-': if (s.clip) { s.clip = String(s.clip).replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, Number(m)-1)).padStart(m.length, '0')); save(); vCiak(); } break;
     case 'newcard': newCardDlg(); break;
