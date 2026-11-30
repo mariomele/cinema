@@ -820,33 +820,31 @@ async function importBackup(e) {
 }
 
 /* ---------- setup dialog ---------- */
-/* ---------- wheel picker (compact) ---------- */
+/* ---------- native picker fields (iOS wheel / Android list) ---------- */
 const WH = 46;
 const shortBody = v => String(v).replace(/^(ARRI|RED|Sony|Canon|Blackmagic|Panasonic LUMIX|Panasonic|Nikon|Fujifilm|DJI)\s+/, '');
 function wheelHTML(k, label, list, value, opts = {}) {
-  const vals = ['', ...list.filter(Boolean)]; if (value && !vals.includes(value)) vals.splice(1, 0, value);
+  const vals = list.filter(Boolean); if (value && !vals.includes(value)) vals.unshift(value);
   const fmt = opts.fmt || (v => v);
-  return `<div class="wcol" style="flex:${opts.flex || 1}" data-wk="${esc(k)}">
-    <div class="wlab">${esc(label)}</div>
-    <div class="wheel" tabindex="0" role="listbox" aria-label="${esc(label)}" data-k="${esc(k)}">${vals.map((v, i) => `<div class="witem ${v===(value||'')?'sel':''}" role="option" aria-selected="${v===(value||'')}" data-i="${i}" data-v="${esc(v)}">${v ? esc(fmt(v)) : '—'}</div>`).join('')}</div>
-    <input class="wedit" data-sk="${esc(k)}" value="${esc(value||'')}" placeholder="Scrivi ${esc(label.toLowerCase())}" aria-label="${esc(label)}" hidden>
-  </div>`;
+  return `<label class="wcol" style="flex:${opts.flex || 1}" data-wk="${esc(k)}">
+    <span class="wlab">${esc(label)}</span>
+    <span class="wbox"><select class="wsel" data-k="${esc(k)}" aria-label="${esc(label)}">
+      <option value="" ${!value?'selected':''}>—</option>
+      ${vals.map(v => `<option value="${esc(v)}" ${v===value?'selected':''}>${esc(fmt(v))}</option>`).join('')}
+      <option value="__custom">Scrivi…</option>
+    </select><b class="wval">${value ? esc(fmt(value)) : '—'}</b></span>
+    <input class="wedit" data-sk="${esc(k)}" value="${esc(value||'')}" placeholder="Scrivi ${esc(label.toLowerCase())}" aria-label="${esc(label)} a mano" hidden>
+  </label>`;
 }
 function initWheels(root, onPick) {
-  root.querySelectorAll('.wheel').forEach(w => {
-    const items = [...w.querySelectorAll('.witem')], k = w.dataset.k;
-    let idx = Math.max(0, items.findIndex(x => x.classList.contains('sel'))), quiet = true, t = null;
-    const put = () => { w.scrollTop = idx * WH; };
-    put(); requestAnimationFrame(() => { put(); setTimeout(() => quiet = false, 80); });
-    const mark = i => items.forEach((x, j) => { x.classList.toggle('sel', j === i); x.setAttribute('aria-selected', j === i); });
-    const settle = () => { if (quiet) return; const i = Math.min(items.length - 1, Math.max(0, Math.round(w.scrollTop / WH)));
-      mark(i); if (i !== idx) { idx = i; buzz(6); onPick(k, items[i].dataset.v); } };
-    w.addEventListener('scroll', () => { if (!quiet) mark(Math.min(items.length - 1, Math.max(0, Math.round(w.scrollTop / WH)))); clearTimeout(t); t = setTimeout(settle, 110); }, {passive:true});
-    w.addEventListener('click', e => { const it = e.target.closest('.witem'); if (!it) return; const i = +it.dataset.i;
-      if (i === idx) { const col = w.closest('.wcol'), inp = col.querySelector('.wedit'); col.classList.add('editing'); inp.hidden = false; inp.focus(); inp.select(); return; }
-      w.scrollTo({top: i * WH, behavior: 'smooth'}); });
-    w.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const i = Math.min(items.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1))); w.scrollTo({top: i * WH, behavior: 'smooth'}); }
-      if (e.key === 'Enter') items[idx].click(); });
+  root.querySelectorAll('.wsel').forEach(sel => {
+    const col = sel.closest('.wcol'), k = sel.dataset.k, out = col.querySelector('.wval'), inp = col.querySelector('.wedit');
+    let prev = sel.value;
+    sel.addEventListener('change', e => {
+      e.stopPropagation();
+      if (sel.value === '__custom') { sel.value = prev; col.classList.add('editing'); inp.hidden = false; inp.focus(); inp.select(); return; }
+      prev = sel.value; out.textContent = sel.selectedOptions[0]?.textContent || '—'; buzz(8); onPick(k, sel.value);
+    });
   });
 }
 function camSheet(tab) {
@@ -873,7 +871,7 @@ function camSheet(tab) {
   openDlg(`<div class="dhead slim"><div class="dh"><h2>Camera e setup</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
       <div class="ctabs1" role="tablist">${tabs.map(([k,l]) => `<button type="button" role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-a="ctab" data-t="${k}">${l}</button>`).join('')}</div>
       <p class="csum" id="csum">${summary()}</p></div>
-    <div class="cbody">${body[tab]}<p class="whint">Scorri ogni valore in su o in giù · toccalo per scriverlo a mano</p></div>
+    <div class="cbody">${body[tab]}<p class="whint">Tocca un valore per sceglierlo dalla rotella · “Scrivi…” in fondo alla lista per un valore libero</p></div>
     <div class="dact"><button type="button" class="btn" data-a="clr">Azzera scheda</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
   e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') { closeDlg(); vCiak(); return; }
