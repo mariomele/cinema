@@ -91,10 +91,9 @@ function newProject(o = {}) {
 let S;
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-  if (!S || !Array.isArray(S.projects)) {
-    const p = newProject({title:'La Fiammante · Spot TV', client:'Storytelling Meridiano', director:'Mario Mele', production:'NOOR srls', location:'San Mauro Cilento', dates:['2026-11-30','2026-12-01']});
-    S = {v:1, theme:'auto', cur:p.id, projects:[p], tab:'ciak', filter:'all', q:''};
-  }
+  if (!S || !Array.isArray(S.projects)) S = {v:1, theme:'auto', cur:null, projects:[], tab:'ciak', filter:'all', q:''};
+  // old builds seeded a demo project: drop it only if it was never used
+  S.projects = S.projects.filter(p => !(p.title === 'La Fiammante · Spot TV' && !p.takes?.length && !p.scenes?.length && !p.trash?.length));
   if (!S.projects.some(p => p.id === S.cur)) S.cur = S.projects[0]?.id || null;
   S.projects.forEach(migrate);
 }
@@ -181,6 +180,9 @@ function holdConfirm({title, msg, label = 'Tieni premuto per eliminare', reason 
 }
 const nextShot = v => { v = String(v||'').trim(); const m = v.match(/^(.*?)([A-Za-z])$/); if (m) { const c = m[2]; if (c === 'Z' || c === 'z') return m[1] + (c === 'Z' ? 'AA' : 'aa'); return m[1] + String.fromCharCode(c.charCodeAt(0)+1); } const n = v.match(/^(.*?)(\d+)$/); return n ? n[1] + (Number(n[2])+1) : v + 'A'; };
 const prevShot = v => { v = String(v||'').trim(); const m = v.match(/^(.*?)([B-Zb-z])$/); if (m) return m[1] + String.fromCharCode(m[2].charCodeAt(0)-1); const n = v.match(/^(.*?)(\d+)$/); return n && Number(n[2]) > 1 ? n[1] + (Number(n[2])-1) : v; };
+const firstShot = p => p.shotNum ? '1' : 'A';
+// A↔1, B↔2 … when the project switches slate style
+const convShot = (v, num) => { v = String(v||'').trim(); if (num && /^[A-Za-z]$/.test(v)) return String(v.toUpperCase().charCodeAt(0) - 64); if (!num && /^\d+$/.test(v) && +v >= 1 && +v <= 26) return String.fromCharCode(64 + +v); return v; };
 const stepNum = (v, d) => { const n = String(v).match(/^(.*?)(\d+)$/); if (!n) return v; return n[1] + Math.max(1, Number(n[2]) + d); };
 const natCmp = (a, b) => String(a).localeCompare(String(b), 'it', {numeric:true, sensitivity:'base'});
 const byTime = (a, b) => a.created - b.created;
@@ -340,8 +342,9 @@ function saveTake(rating) {
 async function editTake(id) {
   const p = P(), t = p.takes.find(x => x.id === id); if (!t) return;
   const w = JSON.parse(JSON.stringify(t));
+  let applyAll = false;
+  const siblings = () => p.takes.filter(x => x !== t && !isVoid(x) && x.dayId === w.dayId && String(x.scene) === String(w.scene) && String(x.shot) === String(w.shot));
   const f = (k, l, attrs = '') => `<label class="fld"><span>${l}</span><input name="${k}" value="${esc(k==='dur'?fmtDur(w.dur):(w[k]??''))}" ${attrs}></label>`;
-  const sel = (k, l, arr) => `<label class="fld"><span>${l}</span><select name="${k}"><option value="">—</option>${[...new Set([...(w[k]&&!arr.includes(w[k])?[w[k]]:[]), ...arr])].map(x=>`<option ${x===w[k]?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
   const draw = async () => {
     openDlg(`
       <div class="dhead"><div class="dh"><h2>${isVoid(w) ? 'Clip a vuoto · ' + esc(w.clip||'') : `Sc. ${esc(w.scene)} · ${esc(w.shot)} · T${esc(w.take)}`}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
@@ -352,18 +355,11 @@ async function editTake(id) {
       <div class="photos" id="phs">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt="" data-a="view" data-pid="${esc(pid)}"><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
         <label class="addph"><b>+</b>Scatta<input type="file" accept="image/*" capture="environment" hidden id="phIn"></label><label class="addph"><b>▦</b>Album<input type="file" accept="image/*" multiple hidden id="phAl"></label></div>
       <p class="fld" style="margin:16px 0 6px"><span>Note vocali</span></p>${memoUI(w.audio)}
-      <details class="more"><summary>Ciak, camera e timecode<small>${esc([w.cam&&'Cam '+w.cam, w.clip||w.card, w.tc, fmtDur(w.dur), w.lens].filter(Boolean).join(' · '))}</small></summary>
+      ${isVoid(w) ? '' : `<button type="button" class="camsum2" data-a="cam"><span>Camera e setup ›</span><b>${esc(camSummary(w) || 'Tocca per inserire camera, ottica, esposizione')}</b></button>`}
+      <details class="more"><summary>Ciak, clip e timecode<small>${esc([w.clip||w.card, w.tc, fmtDur(w.dur), w.time].filter(Boolean).join(' · '))}</small></summary>
         <div class="grid3">${f('scene','Scena')}${f('shot','Inquadratura')}${f('take','Take','inputmode="numeric"')}</div>
-        <div class="grid3" style="margin-top:10px">${f('cam','Camera')}${f('card','Card / Roll')}${f('clip','Clip')}</div>
-        <div class="grid3" style="margin-top:10px">${f('tc','Timecode','placeholder="01:02:03:04" inputmode="numeric"')}${f('dur','Durata','placeholder="0:45" inputmode="numeric"')}${f('lens','Obiettivo','list="lensList"')}</div><datalist id="lensList">${(S.lenses||[]).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+        <div class="grid3" style="margin-top:10px">${f('clip','Clip')}${f('tc','Timecode','placeholder="01:02:03:04" inputmode="numeric"')}${f('dur','Durata','placeholder="0:45" inputmode="numeric"')}</div>
         <div class="grid2" style="margin-top:10px">${f('time','Ora','type="time"')}<label class="fld"><span>Giornata</span><select name="dayId">${p.days.map(d=>`<option value="${esc(d.id)}" ${d.id===w.dayId?'selected':''}>G${esc(d.n)} · ${esc(fmtDate(d.date))}</option>`).join('')}</select></label></div>
-      </details>
-      <details class="more"><summary>Setup e dati tecnici<small>${esc(setupLine(Object.assign({}, w, {lens:''})) || 'tipo, movimento, diaframma, ISO, audio')}</small></summary>
-        <div class="grid2">${sel('size','Inquadratura (tipo)',SIZES)}${sel('move','Movimento',MOVES)}</div>
-        <div class="grid3" style="margin-top:10px">${f('stop','Diaframma (T/f)','inputmode="decimal"')}${f('iso','ISO / EI','inputmode="numeric"')}${f('shutter','Otturatore')}</div>
-        <div class="grid3" style="margin-top:10px">${f('wb','WB (K)','inputmode="numeric"')}${f('fps','FPS','inputmode="decimal"')}${f('nd','ND interno')}</div>
-        <div class="grid3" style="margin-top:10px">${f('filter','Filtri')}${f('look','Profilo')}${f('aspect','Formato')}</div>
-        <div class="grid3" style="margin-top:10px">${sel('rig','Supporto',RIGS)}${sel('angle','Angolazione',ANGLES)}${f('sound','Audio (file/roll)')}</div>
       </details>
       <div class="dact"><button type="button" class="linkdel" data-a="del">Elimina ciak…</button><button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
     for (const el of dform.querySelectorAll('.ph')) { const src = await idb.get(el.dataset.pid).catch(()=>null); if (src) el.querySelector('img').src = src; }
@@ -373,6 +369,8 @@ async function editTake(id) {
   const onClick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') closeDlg();
+    if (a === 'cam') { collect(); const sib = siblings();
+      camSheet(w, {back: draw, title: `Camera · Sc.${w.scene}/${w.shot}/T${w.take}`, shotCount: sib.length, all: () => applyAll, setAll: v => applyAll = v}); }
     if (a === 'r') { collect(); w.rating = w.rating === b.dataset.r ? null : b.dataset.r; dform.querySelectorAll('.rseg4 [data-r]').forEach(x => x.classList.toggle('on', x.dataset.r === w.rating)); }
     if (a === 'fv') { w.fav = !w.fav; b.classList.toggle('on', w.fav); b.setAttribute('aria-pressed', w.fav); if (w.fav && !w.rating) { w.rating = 'ok'; dform.querySelectorAll('.rseg4 [data-r]').forEach(x => x.classList.toggle('on', x.dataset.r === 'ok')); } }
     if (a === 'view') { collect(); viewPhoto(b.dataset.pid, {scene:w.scene, pending: () => w.photos.map(id => ({id, scene:String(w.scene), label:`Sc. ${w.scene} / ${w.shot} / T${w.take}`})), add: pid => { collect(); w.photos.push(pid); draw(); }}); }
@@ -381,7 +379,9 @@ async function editTake(id) {
     if (a === 'mdel') { collect(); w.audio = w.audio.filter(x => x.id !== b.dataset.mid); draw(); }
     if (a === 'tg') { const x = b.dataset.t; w.tags = w.tags.includes(x) ? w.tags.filter(y=>y!==x) : [...w.tags, x]; b.classList.toggle('on'); }
     if (a === 'phdel') { collect(); w.photos = w.photos.filter(x => x !== b.dataset.pid); draw(); }
-    if (a === 'ok') { collect(); if (w.clip !== t.clip) w.clipOk = false; const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))]; gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()}); save(); closeDlg(); render(); toast('Ciak aggiornato'); }
+    if (a === 'ok') { collect(); if (w.clip !== t.clip) w.clipOk = false; const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))]; gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()});
+      const sib = applyAll ? siblings() : []; sib.forEach(x => { SHOT_KEYS.forEach(k => x[k] = w[k]); x.updated = Date.now(); });
+      save(); closeDlg(); render(); toast(sib.length ? `Ciak aggiornato + ${sib.length} take della stessa inquadratura` : 'Ciak aggiornato'); }
     if (a === 'del') {
       closeDlg();
       const r = await holdConfirm({title:`Eliminare Sc.${t.scene} / ${t.shot} / T${t.take}?`, msg:'Il ciak non viene cancellato: va nel Cestino (scheda Progetto), da dove puoi ripristinarlo.', reason:true});
@@ -610,7 +610,7 @@ function newProjectDlg() {
   const ref = [...S.projects].sort((a,b) => (b.opened||0) - (a.opened||0))[0] || {};
   openDlg(`<div class="dh"><h2>Nuovo progetto</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <div class="grid2">
-      <label class="fld full"><span>Titolo</span><input name="title" placeholder="Es. Spot La Fiammante" required></label>
+      <label class="fld full"><span>Titolo</span><input name="title" placeholder="Es. Spot TV, cortometraggio…" required></label>
       <label class="fld"><span>Cliente</span><input name="client"></label>
       <label class="fld"><span>Produzione</span><input name="production" value="${esc(ref.production||'')}"></label>
       <label class="fld"><span>Regia</span><input name="director" value="${esc(ref.director||'')}"></label>
@@ -618,6 +618,7 @@ function newProjectDlg() {
       <label class="fld full"><span>Location</span><input name="location"></label>
       <label class="fld"><span>Prima giornata</span><input type="date" name="start" value="${esc(localDate())}"></label>
       <label class="fld"><span>Giornate di ripresa</span><input name="n" type="number" min="1" max="60" value="1" inputmode="numeric"></label>
+      <label class="fld full"><span>Formato ciak · inquadrature</span><select name="shotNum"><option value="">Lettere · A, B, C</option><option value="1" ${ref.shotNum?'selected':''}>Numeri · 1, 2, 3</option></select></label>
     </div>
     <p class="note">Le giornate sono consecutive: puoi cambiare date e aggiungerne altre dopo, nella scheda Progetto.</p>
     <div class="dact"><button type="button" class="btn" data-a="close">Annulla</button><button type="button" class="btn pri" data-a="ok">Crea e apri</button></div>`,
@@ -630,7 +631,7 @@ function newProjectDlg() {
       const n = Math.min(60, Math.max(1, parseInt(g('n')) || 1)), [y,m,d] = (g('start') || localDate()).split('-').map(Number);
       const dates = Array.from({length:n}, (_, i) => localDate(new Date(y, m-1, d+i)));
       const np = newProject({title:g('title'), client:g('client'), production:g('production'), director:g('director'), location:g('location'), dates});
-      np.supervisor = g('supervisor'); if (ref.dop) np.dop = '';
+      np.supervisor = g('supervisor'); np.shotNum = !!g('shotNum'); np.slate.shot = firstShot(np); if (ref.dop) np.dop = '';
       S.projects.push(np); closeDlg(); openProject(np.id); toast('Progetto creato');
     }
   });
@@ -660,6 +661,8 @@ function vProgetto() {
       <button type="button" class="btn" data-a="backup" style="width:100%;margin-top:8px">Backup del progetto (.json con foto e audio)</button>
     </div>
     <div class="card"><h3 style="margin-bottom:6px">Sul set</h3>
+      <div class="tog"><div><b>Formato ciak</b><span>Come numerare le inquadrature: Sc. 12 · Inq. A oppure Sc. 12 · Inq. 1.</span></div></div>
+      <div class="seg" style="margin-bottom:8px"><button type="button" class="${p.shotNum?'':'on'}" data-a="shotstyle" data-v="let">Lettere · A, B, C</button><button type="button" class="${p.shotNum?'on':''}" data-a="shotstyle" data-v="num">Numeri · 1, 2, 3</button></div>
       <div class="tog"><div><b>Timecode automatico</b><span>Al Motore registra l’ora del telefono come TC (HH:MM:SS:FF). Spegnilo se il TC delle camere non è in time-of-day.</span></div><button type="button" class="sw ${p.tcAuto?'on':''}" data-a="tcauto" aria-pressed="${!!p.tcAuto}" aria-label="Timecode automatico"></button></div>
     </div>
     <div class="card"><div class="lhead"><h3>Cestino</h3><span class="n">${p.trash.length} ${p.trash.length===1?'ciak':'ciak'}</span></div>
@@ -819,80 +822,76 @@ async function importBackup(e) {
   } catch (x) { toast('File di backup non valido'); }
 }
 
-/* ---------- setup dialog ---------- */
-/* ---------- native picker fields (iOS wheel / Android list) ---------- */
-const WH = 46;
+/* ---------- camera & setup sheet: tap a tile, pick or type a value ---------- */
 const shortBody = v => String(v).replace(/^(ARRI|RED|Sony|Canon|Blackmagic|Panasonic LUMIX|Panasonic|Nikon|Fujifilm|DJI)\s+/, '');
-function wheelHTML(k, label, list, value, opts = {}) {
-  const vals = list.filter(Boolean); if (value && !vals.includes(value)) vals.unshift(value);
-  const fmt = opts.fmt || (v => v);
-  return `<label class="wcol" style="flex:${opts.flex || 1}" data-wk="${esc(k)}">
-    <span class="wlab">${esc(label)}</span>
-    <span class="wbox"><select class="wsel" data-k="${esc(k)}" aria-label="${esc(label)}">
-      <option value="" ${!value?'selected':''}>—</option>
-      ${vals.map(v => `<option value="${esc(v)}" ${v===value?'selected':''}>${esc(fmt(v))}</option>`).join('')}
-      <option value="__custom">Scrivi…</option>
-    </select><b class="wval">${value ? esc(fmt(value)) : '—'}</b></span>
-    <input class="wedit" data-sk="${esc(k)}" value="${esc(value||'')}" placeholder="Scrivi ${esc(label.toLowerCase())}" aria-label="${esc(label)} a mano" hidden>
-  </label>`;
+const CAM_GROUPS = [
+  ['Camera', [['cam','Camera'],['card','Card'],['body','Modello'],['lens','Ottica']]],
+  ['Esposizione', [['stop','Diaframma'],['iso','ISO'],['shutter','Otturatore'],['wb','WB'],['fps','FPS'],['nd','ND interno'],['filter','Filtri']]],
+  ['Inquadratura', [['size','Tipo'],['move','Movimento'],['rig','Supporto'],['angle','Angolazione']]],
+  ['Formato e audio', [['look','Profilo'],['codec','Codec'],['res','Risoluzione'],['aspect','Formato'],['sound','Audio (file / roll)']]]
+];
+const CAM_LABEL = Object.fromEntries(CAM_GROUPS.flatMap(g => g[1]));
+const CAM_FMT = {stop:v => 'T' + v, wb:v => v + 'K', body:shortBody};
+const camFmt = (k, v) => v ? (CAM_FMT[k] || String)(v) : '';
+// keys copied to sibling takes with "apply to the whole shot" (card and audio change take by take)
+const SHOT_KEYS = ['cam','body','lens', ...SETUP_KEYS.filter(k => k !== 'sound')];
+function camOptions(k, o) {
+  if (k === 'card') { const c = String(o.cam||'A').trim().toUpperCase() || 'A', cur = String(o.card||'').trim();
+    return [...new Set([cur, cur && incClip(cur), c + '001', c + '002', c + '003'].filter(Boolean))]; }
+  return {body:S.bodies, lens:S.lenses, size:SIZES, move:MOVES, rig:RIGS, angle:ANGLES, sound:[]}[k] || PRESETS[k] || [];
 }
-function initWheels(root, onPick) {
-  root.querySelectorAll('.wsel').forEach(sel => {
-    const col = sel.closest('.wcol'), k = sel.dataset.k, out = col.querySelector('.wval'), inp = col.querySelector('.wedit');
-    let prev = sel.value;
-    sel.addEventListener('change', e => {
-      e.stopPropagation();
-      if (sel.value === '__custom') { sel.value = prev; col.classList.add('editing'); inp.hidden = false; inp.focus(); inp.select(); return; }
-      prev = sel.value; out.textContent = sel.selectedOptions[0]?.textContent || '—'; buzz(8); onPick(k, sel.value);
-    });
-  });
-}
-function camSheet(tab) {
-  const p = P(), s = p.slate;
-  tab = tab || S.camTab || 'camera';
-  const fsel = () => String(s.filter||'').split(' + ').filter(Boolean);
-  const cardSugg = () => { const c = String(s.cam||'A').trim().toUpperCase() || 'A', cur = String(s.card||'').trim();
-    return [...new Set([cur, cur && incClip(cur), cur && incClip(incClip(cur)), c + '001', c + '002', c + '003'].filter(Boolean))]; };
-  const W = wheelHTML, row = (...c) => `<div class="wrow">${c.join('')}</div>`;
-  const tabs = [['camera','Camera'],['ottica','Ottica'],['espo','Esposiz.'],['inq','Inquadr.']];
-  const body = {
-    camera: row(W('cam','Camera',PRESETS.cam,s.cam), W('card','Card',cardSugg(),s.card), W('body','Modello',S.bodies||[],s.body,{flex:2,fmt:shortBody}))
-      + row(W('look','Profilo',PRESETS.look,s.look), W('codec','Codec',PRESETS.codec,s.codec), W('res','Risoluzione',PRESETS.res,s.res))
-      + row(W('aspect','Formato',PRESETS.aspect,s.aspect), `<label class="wcol fld" style="flex:2"><span class="wlab">Audio (file / roll)</span><input data-sk="sound" value="${esc(s.sound||'')}" placeholder="SR01 · T12"></label>`)
-      + `<div class="row tight"><button type="button" class="btn sm" data-a="nc">Nuova card e prima clip…</button><button type="button" class="btn sm" data-a="gear" data-t="bodies">Le tue camere</button></div>`,
-    ottica: (S.lenses||[]).length ? row(W('lens','Obiettivo in uso',S.lenses,s.lens,{flex:1})) + `<div class="row tight"><button type="button" class="btn sm" data-a="gear" data-t="lenses">Gestisci ottiche</button></div>`
-      : `<p class="note" style="margin:0 0 10px">Nessuna ottica salvata: aggiungi il tuo corredo (DZOFilm, Sony, ARRI, Laowa o personalizzate).</p><div class="row tight"><button type="button" class="btn sm pri" data-a="gear" data-t="lenses">Gestisci ottiche</button></div><label class="fld" style="margin-top:10px"><span>Obiettivo</span><input data-sk="lens" value="${esc(s.lens||'')}" placeholder="Es. 35mm"></label>`,
-    espo: row(W('stop','Diaframma',PRESETS.stop,s.stop,{fmt:v=>'T'+v}), W('iso','ISO',PRESETS.iso,s.iso), W('shutter','Otturatore',PRESETS.shutter,s.shutter))
-      + row(W('wb','WB',PRESETS.wb,s.wb,{fmt:v=>v+'K'}), W('fps','FPS',PRESETS.fps,s.fps||''), W('nd','ND interno',PRESETS.nd,s.nd))
-      + `<div class="wlab" style="margin-top:10px">Filtri davanti all’ottica · anche più di uno</div><div class="pchips">${PRESETS.filter.map(v => `<button type="button" class="chip ${fsel().includes(v)?'on':''}" data-a="flt" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`,
-    inq: row(W('size','Tipo',SIZES,s.size), W('move','Movimento',MOVES,s.move)) + row(W('rig','Supporto',RIGS,s.rig), W('angle','Angolazione',ANGLES,s.angle))
-  };
-  const summary = () => esc([s.cam && 'Cam ' + s.cam, s.body && shortBody(s.body), s.card, s.lens, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso, s.shutter, s.wb && s.wb + 'K', s.fps && s.fps + 'fps', s.nd && s.nd !== 'Clear' && 'ND ' + s.nd, s.filter, s.look, s.size, s.move].filter(Boolean).join(' · ') || 'Scorri le rotelle per impostare camera, ottica ed esposizione');
-  openDlg(`<div class="dhead slim"><div class="dh"><h2>Camera e setup</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
-      <div class="ctabs1" role="tablist">${tabs.map(([k,l]) => `<button type="button" role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-a="ctab" data-t="${k}">${l}</button>`).join('')}</div>
-      <p class="csum" id="csum">${summary()}</p></div>
-    <div class="cbody">${body[tab]}<p class="whint">Tocca un valore per sceglierlo dalla rotella · “Scrivi…” in fondo alla lista per un valore libero</p></div>
-    <div class="dact"><button type="button" class="btn" data-a="clr">Azzera scheda</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
-  e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-    if (a === 'close') { closeDlg(); vCiak(); return; }
-    if (a === 'ctab') { S.camTab = b.dataset.t; save(); camSheet(b.dataset.t); return; }
+const camSummary = o => [o.cam && 'Cam ' + o.cam, o.body && shortBody(o.body), o.card, o.lens, o.stop && 'T' + o.stop, o.iso && 'ISO ' + o.iso, o.shutter, o.wb && o.wb + 'K', o.fps && o.fps + 'fps', o.nd && o.nd !== 'Clear' && 'ND ' + o.nd, o.filter, o.look, o.size, o.move].filter(Boolean).join(' · ');
+
+/* o = object being edited (live slate, or a take copy); opt.back = return to the caller (take editor) instead of the Ciak view */
+function camSheet(o = P().slate, opt = {}) {
+  const live = !opt.back, again = () => camSheet(o, opt);
+  const tile = ([k, l]) => `<button type="button" class="ctile ${o[k] ? '' : 'empty'} ${k === 'lens' || k === 'body' || k === 'filter' ? 'wide' : ''}" data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '+ Aggiungi')}</b></button>`;
+  openDlg(`<div class="dhead slim"><div class="dh"><h2>${esc(opt.title || 'Camera e setup')}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <p class="csum">${esc(camSummary(o) || 'Tocca un riquadro per impostare il valore')}</p></div>
+    ${CAM_GROUPS.map(([g, fs]) => `<h3 class="cgh">${esc(g)}</h3><div class="ctiles">${fs.map(tile).join('')}</div>`).join('')}
+    ${live ? `<div class="row tight"><button type="button" class="btn sm" data-a="nc">Nuova card…</button><button type="button" class="btn sm" data-a="gear" data-t="bodies">Le tue camere</button><button type="button" class="btn sm" data-a="gear" data-t="lenses">Le tue ottiche</button></div>` : ''}
+    ${opt.shotCount ? `<label class="applyall"><input type="checkbox" data-a="all" ${opt.all() ? 'checked' : ''}><span>Applica camera, ottica e setup anche ${opt.shotCount === 1 ? 'all’altro take' : `agli altri <b>${opt.shotCount}</b> take`} di questa inquadratura</span></label>` : ''}
+    <p class="whint">${live ? 'I valori restano per i prossimi ciak finché non li cambi.' : 'Le modifiche valgono quando premi Salva nel ciak.'}</p>
+    <div class="dact"><button type="button" class="btn" data-a="clr">Svuota</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
+  async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'close') { if (opt.back) opt.back(); else { closeDlg(); vCiak(); } return; }
+    if (a === 'pick') { pickField(o, b.dataset.k, again, live); return; }
+    if (a === 'all') { opt.setAll(b.checked); return; }
     if (a === 'nc') { closeDlg(); newCardDlg(); return; }
-    if (a === 'gear') { closeDlg(); gearMgr(b.dataset.t); return; }
-    if (a === 'flt') { const v = b.dataset.v, cur = fsel(); s.filter = (cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]).join(' + '); save(); buzz(8); b.classList.toggle('on', s.filter.split(' + ').includes(v)); }
-    if (a === 'clr') {
-      const keys = {camera:['body','look','codec','res','aspect','sound'], ottica:['lens'], espo:['stop','iso','shutter','wb','fps','nd','filter'], inq:['size','move','rig','angle']}[tab];
-      keys.forEach(k => s[k] = ''); save(); camSheet(tab); return; }
-    const c = $('#csum'); if (c) c.innerHTML = summary();
+    if (a === 'gear') { gearMgr(b.dataset.t, again); return; }
+    if (a === 'clr') { if (!(await ask('Svuotare modello, ottica, esposizione, inquadratura e formato? Camera e card restano.', 'Svuota'))) { again(); return; }
+      CAM_GROUPS.flatMap(g => g[1]).forEach(([k]) => { if (k !== 'cam' && k !== 'card') o[k] = ''; }); if (live) save(); again(); }
   });
-  const rerender = () => { const y = dform.scrollTop; camSheet(tab); dform.scrollTop = y; };
-  initWheels(dform, (k, v) => { s[k] = v; save(); const c = $('#csum'); if (c) c.innerHTML = summary(); if (k === 'cam') rerender(); });
-  dform.oninput = () => { const c = $('#csum'); if (c) c.innerHTML = summary(); };
-  dform.onchange = e => { if (e.target.classList.contains('wedit')) rerender(); };
-  dform.querySelectorAll('.wedit').forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); inp.blur(); } }));
   dform.onsubmit = e => e.preventDefault();
-  const onC = () => { if (!dlg.open) { dlg.removeEventListener('close', onC); if (S.tab === 'ciak' && S.view === 'project') vCiak(); } }; dlg.addEventListener('close', onC);
+  if (live) dlg.addEventListener('close', () => { if (S.view === 'project' && S.tab === 'ciak') vCiak(); }, {once:true});
 }
-function gearMgr(tab = 'lenses') {
+function pickField(o, k, back, live) {
+  const label = CAM_LABEL[k], multi = k === 'filter', list = (camOptions(k, o) || []).filter(Boolean);
+  const cur = () => multi ? String(o.filter||'').split(' + ').filter(Boolean) : [o[k]].filter(Boolean);
+  const set = v => { o[k] = v; if (live) save(); buzz(8); };
+  const gear = k === 'lens' ? 'lenses' : k === 'body' ? 'bodies' : '';
+  const vals = [...new Set([...cur(), ...list])];
+  openDlg(`<div class="dh"><button type="button" class="x" data-a="back" aria-label="Indietro">‹</button><h2 style="flex:1">${esc(label)}</h2></div>
+    <div class="pickin"><input name="v" value="${multi ? '' : esc(o[k]||'')}" placeholder="${multi ? 'Aggiungi un filtro' : 'Scrivi ' + esc(label.toLowerCase())}" autocomplete="off" enterkeyhint="done"><button type="button" class="btn pri" data-a="use">${multi ? 'Aggiungi' : 'Usa'}</button></div>
+    ${vals.length ? `<div class="dtags pgrid ${gear ? 'long' : ''}">${vals.map(v => `<button type="button" class="chip ${cur().includes(v) ? 'on' : ''}" data-a="v" data-v="${esc(v)}">${esc(camFmt(k, v))}</button>`).join('')}</div>` : ''}
+    ${gear ? `<p class="note">${list.length ? '' : `Nessun${k === 'lens' ? 'a ottica salvata' : 'a camera salvata'}: scrivila sopra o aggiungi il tuo corredo. `}<button type="button" class="linkbtn" data-a="gear">${k === 'lens' ? 'Le tue ottiche' : 'Le tue camere'} ›</button></p>` : ''}
+    <div class="dact"><button type="button" class="btn" data-a="none">Nessun valore</button><button type="button" class="btn pri" data-a="back">Fatto</button></div>`,
+  e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'back') back();
+    if (a === 'none') { set(''); back(); }
+    if (a === 'gear') gearMgr(gear, () => pickField(o, k, back, live));
+    if (a === 'v') { const v = b.dataset.v;
+      if (!multi) { set(v); back(); return; }
+      const c = cur(); set((c.includes(v) ? c.filter(x => x !== v) : [...c, v]).join(' + ')); b.classList.toggle('on', cur().includes(v)); }
+    if (a === 'use') { const v = String(new FormData(dform).get('v')||'').trim();
+      if (!multi) { set(v); back(); return; }
+      if (v && !cur().includes(v)) set([...cur(), v].join(' + ')); pickField(o, k, back, live); }
+  });
+  const inp = dform.querySelector('[name=v]');
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dform.querySelector('[data-a=use]').click(); } });
+  if (!vals.length) inp.focus();
+}
+function gearMgr(tab = 'lenses', back = () => camSheet()) {
   S.lenses = S.lenses || []; S.bodies = S.bodies || [];
   const openSet = new Set();
   const list = () => tab === 'lenses' ? S.lenses : S.bodies;
@@ -914,7 +913,7 @@ function gearMgr(tab = 'lenses') {
         <button type="button" class="btn sm" data-a="up" data-i="${i}" aria-label="Sposta su" ${i?'':'disabled'}>↑</button><button type="button" class="btn sm danger" data-a="rml" data-i="${i}" aria-label="Rimuovi ${esc(x)}">✕</button></div>`).join('') : '<p class="note">Ancora vuoto.</p>'}</div>
       <div class="dact"><span></span><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
     e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, L = list();
-      if (a === 'close') { closeDlg(); camSheet(); }
+      if (a === 'close') back();
       if (a === 'tab') { tab = b.dataset.t; draw(); }
       if (a === 'set') { const s = GEAR.lenses.find(g => g.brand === b.dataset.b).sets.find(x => x.name === b.dataset.s);
         if (s.items.every(has)) s.items.forEach(x => L.splice(L.indexOf(x), 1)); else L.push(...s.items.filter(x => !has(x))); save(); keep(); }
@@ -1306,7 +1305,7 @@ document.addEventListener('click', async e => {
   if (dform.contains(b)) return;
   const a = b.dataset.a, p = P(), s = p?.slate;
   switch (a) {
-    case 'sc+': case 'sc-': s.scene = stepNum(s.scene, a === 'sc+' ? 1 : -1); s.shot = 'A'; s.take = 1; save(); vCiak(); break;
+    case 'sc+': case 'sc-': s.scene = stepNum(s.scene, a === 'sc+' ? 1 : -1); s.shot = firstShot(p); s.take = 1; save(); vCiak(); break;
     case 'sh+': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); break;
     case 'sh-': s.shot = prevShot(s.shot); s.take = 1; save(); vCiak(); break;
     case 'tk+': setSlate('take', (parseInt(s.take)||0) + 1); break;
@@ -1340,12 +1339,13 @@ document.addEventListener('click', async e => {
     case 'dslate': openSlate(); break;
     case 'importscript': importScript(); break;
     case 'resolve': exportResolve(); break;
+    case 'shotstyle': p.shotNum = b.dataset.v === 'num'; s.shot = convShot(s.shot, p.shotNum); save(); vProgetto(); toast(p.shotNum ? 'Inquadrature con numeri: 1, 2, 3…' : 'Inquadrature con lettere: A, B, C…'); break;
     case 'tcauto': p.tcAuto = !p.tcAuto; save(); vProgetto(); break;
     case 'wake': S.wake = !S.wake; save(); setWake(S.wake); render(); break;
     case 'addscene': editScene(null); break;
     case 'editscene': editScene(b.dataset.id); break;
     case 'done': { const sc = p.scenes.find(x => x.id === b.dataset.id); if (sc) { sc.done = !sc.done; save(); vScene(); } break; }
-    case 'shoot': { const n = b.dataset.n; if (String(s.scene) !== n) { s.scene = n; const last = p.takes.filter(t => String(t.scene) === n && !isVoid(t)).sort(byTime).pop(); s.shot = last ? last.shot : 'A'; s.take = last ? (parseInt(last.take)||0) + 1 : 1; } S.tab = 'ciak'; save(); render(); scrollTo({top:0}); break; }
+    case 'shoot': { const n = b.dataset.n; if (String(s.scene) !== n) { s.scene = n; const last = p.takes.filter(t => String(t.scene) === n && !isVoid(t)).sort(byTime).pop(); s.shot = last ? last.shot : firstShot(p); s.take = last ? (parseInt(last.take)||0) + 1 : 1; } S.tab = 'ciak'; save(); render(); scrollTo({top:0}); break; }
     case 'now': { const d = D(); d[b.dataset.k] = hhmm(); save(); vReport(); break; }
     case 'pdfday': exportPDF(false); break;
     case 'pdfall': exportPDF(true); break;
