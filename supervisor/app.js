@@ -16,35 +16,100 @@ const MOVES = ['Fisso','Panoramica','Tilt','Carrellata avanti','Carrellata indie
 const prime = (pre, fs, t) => fs.map(f => `${pre} ${f}mm ${t}`);
 const GEAR = {
   bodies: [
-    {brand:'ARRI', items:['ARRI ALEXA 35 Xtreme','ARRI ALEXA 35','ARRI ALEXA 265','ARRI ALEXA Mini LF','ARRI ALEXA LF']},
-    {brand:'RED', items:['RED V-RAPTOR [X] 8K VV','RED V-RAPTOR XL [X] 8K VV','RED V-RAPTOR XE 8K VV','RED V-RAPTOR 8K VV','RED V-RAPTOR 8K S35','RED KOMODO-X 6K','RED KOMODO 6K']},
-    {brand:'Sony', items:['Sony VENICE 2','Sony BURANO','Sony FX9','Sony FX6','Sony FX5','Sony FX3','Sony FX2','Sony FX30','Sony Alpha 7S III','Sony Alpha 7 IV']},
-    {brand:'Canon', items:['Canon EOS C400','Canon EOS C300 Mark III','Canon EOS C80','Canon EOS C70','Canon EOS C50','Canon EOS R5 C']},
-    {brand:'Blackmagic', items:['Blackmagic URSA Cine 12K LF','Blackmagic URSA Cine 17K 65','Blackmagic PYXIS 12K','Blackmagic PYXIS 6K','Blackmagic Cinema Camera 6K','Blackmagic Pocket 6K Pro']},
-    {brand:'Panasonic', items:['Panasonic LUMIX S1II','Panasonic LUMIX S1H','Panasonic LUMIX GH7','Panasonic LUMIX BS1H']},
-    {brand:'Nikon · Fujifilm · DJI', items:['Nikon ZR','Nikon Z9','Fujifilm GFX ETERNA 55','DJI Ronin 4D 8K','DJI Ronin 4D 6K']}
+    {brand:'ARRI', items:['ARRI ALEXA 35 Xtreme','ARRI ALEXA 35','ARRI ALEXA 265','ARRI ALEXA Mini LF','ARRI ALEXA LF','ARRI ALEXA Mini','ARRI ALEXA 65','ARRI ALEXA SXT','ARRI AMIRA']},
+    {brand:'RED', items:['RED V-RAPTOR [X] 8K VV','RED V-RAPTOR XL [X] 8K VV','RED V-RAPTOR XE 8K VV','RED V-RAPTOR 8K VV','RED V-RAPTOR 8K S35','RED KOMODO-X 6K','RED KOMODO 6K','RED DSMC2 MONSTRO 8K VV','RED DSMC2 HELIUM 8K S35','RED DSMC2 GEMINI 5K S35','RED DSMC2 DRAGON-X 6K S35']},
+    {brand:'Sony', items:['Sony VENICE 2','Sony VENICE','Sony BURANO','Sony FX9','Sony FX6','Sony FX5','Sony FX3','Sony FX2','Sony FX30','Sony FR7','Sony PXW-FS7 II','Sony Alpha 7S III','Sony Alpha 7 IV','Sony Alpha 7 V','Sony Alpha 1 II','Sony Alpha 7R V','Sony Alpha 9 III','Sony Alpha 6700','Sony ZV-E1']},
+    {brand:'Canon', items:['Canon EOS C400','Canon EOS C500 Mark II','Canon EOS C300 Mark III','Canon EOS C300 Mark II','Canon EOS C200','Canon EOS C80','Canon EOS C70','Canon EOS C50','Canon EOS R5 C','Canon EOS R5 Mark II','Canon EOS R5','Canon EOS R6 Mark II','Canon EOS R3','Canon XF605']},
+    {brand:'Blackmagic', items:['Blackmagic URSA Cine 12K LF','Blackmagic URSA Cine 17K 65','Blackmagic URSA Mini Pro 12K OLPF','Blackmagic URSA Mini Pro 4.6K G2','Blackmagic PYXIS 12K','Blackmagic PYXIS 6K','Blackmagic Cinema Camera 6K','Blackmagic Pocket 6K Pro','Blackmagic Pocket 6K G2','Blackmagic Pocket 4K','Blackmagic Micro Studio Camera 4K G2']},
+    {brand:'Panasonic', items:['Panasonic LUMIX S1II','Panasonic LUMIX S1H','Panasonic LUMIX S5II','Panasonic LUMIX S5IIX','Panasonic LUMIX GH7','Panasonic LUMIX GH6','Panasonic LUMIX GH5S','Panasonic LUMIX GH5','Panasonic LUMIX BS1H','Panasonic LUMIX BGH1','Panasonic AU-EVA1','Panasonic VariCam LT']},
+    {brand:'Nikon', items:['Nikon ZR','Nikon Z9','Nikon Z8','Nikon Z6III','Nikon Zf']},
+    {brand:'Fujifilm', items:['Fujifilm GFX ETERNA 55','Fujifilm GFX100 II','Fujifilm X-H2S','Fujifilm X-H2','Fujifilm X-T5']},
+    {brand:'DJI', items:['DJI Ronin 4D 8K','DJI Ronin 4D 6K','DJI Inspire 3','DJI Mavic 3 Pro','DJI Air 3','DJI Avata 2','DJI Osmo Pocket 3','DJI Osmo Action 5 Pro']},
+    {brand:'Z CAM · Kinefinity', items:['Z CAM E2-F6','Z CAM E2-S6','Z CAM E2-F8','Z CAM E2-M4','Kinefinity MAVO Edge 8K','Kinefinity MAVO Edge 6K']},
+    {brand:'Smartphone e action cam', items:['Apple iPhone 17 Pro','Apple iPhone 16 Pro','Apple iPhone 15 Pro','GoPro HERO13 Black','GoPro HERO12 Black','Insta360 X4']}
   ],
   lenses: [
+    {brand:'Generiche', sets:[
+      {name:'Fisse (solo focale)', items:['14mm','18mm','21mm','24mm','25mm','28mm','32mm','35mm','40mm','50mm','65mm','75mm','85mm','100mm','135mm']},
+      {name:'Zoom (solo escursione)', items:['16-35mm','18-35mm','24-70mm','24-105mm','28-135mm','70-200mm','100-400mm']}]},
     {brand:'DZOFilm', sets:[
       {name:'Vespid 2 (T1.9)', items:prime('Vespid2', [18,24,35,50,85,105], 'T1.9')},
       {name:'Vespid (T2.1)', items:['Vespid 16mm T2.8', ...prime('Vespid', [25,35,50,75,100,125], 'T2.1'), 'Vespid 90mm T2.8 Macro']},
+      {name:'Gnosis macro (T2.8)', items:prime('Gnosis', [32,65,90], 'T2.8 Macro')},
       {name:'X-Tract probe', items:['X-Tract 18-28mm T8 · 0°','X-Tract 18-28mm T8 · 90°','X-Tract 18-28mm T8 · 360°']},
       {name:'Catta Ace zoom', items:['Catta Ace 18-35mm T2.9','Catta Ace 35-80mm T2.9','Catta Ace 70-135mm T2.9']},
       {name:'Pictor zoom', items:['Pictor 14-30mm T2.8','Pictor 20-55mm T2.8','Pictor 50-125mm T2.8']}]},
+    {brand:'ARRI · Zeiss', sets:[
+      {name:'ARRI Signature Prime (T1.8)', items:prime('ARRI Signature', [12,15,18,21,25,29,35,40,47,58,75,95,125,150,200,280], 'T1.8')},
+      {name:'ARRI Signature Zoom (T2.8)', items:['ARRI Signature Zoom 16-32mm T2.8','ARRI Signature Zoom 24-75mm T2.8','ARRI Signature Zoom 45-135mm T2.8','ARRI Signature Zoom 65-300mm T2.8']},
+      {name:'ARRI Ultra Prime (T1.9)', items:prime('ARRI Ultra Prime', [16,20,24,32,40,50,65,85,100,135], 'T1.9')},
+      {name:'ARRI/Zeiss Master Prime (T1.3)', items:prime('Master Prime', [14,16,18,21,25,27,32,35,40,50,65,75,100,135], 'T1.3')},
+      {name:'Zeiss Supreme Prime (T1.5)', items:prime('Zeiss Supreme', [18,21,25,29,35,50,65,85,100,135], 'T1.5')},
+      {name:'Zeiss CP.3 (T2.1)', items:prime('Zeiss CP.3', [21,25,28,35,50,85,100,135], 'T2.1')},
+      {name:'Zeiss Nano Prime (T1.5)', items:prime('Zeiss Nano Prime', [18,24,35,50,85,100], 'T1.5')}]},
+    {brand:'Cooke', sets:[
+      {name:'S4/i (T2)', items:prime('Cooke S4/i', [14,16,18,21,25,27,32,35,40,50,65,75,100,135], 'T2')},
+      {name:'S7/i full frame (T2)', items:prime('Cooke S7/i', [18,21,25,27,32,35,40,50,65,75,100,135], 'T2')},
+      {name:'Panchro/i Classic (T2.2)', items:prime('Cooke Panchro/i', [18,21,25,32,40,50,65,75,100,135], 'T2.2')}]},
+    {brand:'Leitz · Angénieux · Fujinon', sets:[
+      {name:'Leitz Summilux-C (T1.4)', items:prime('Summilux-C', [16,18,21,25,29,35,40,50,65,75,100,135], 'T1.4')},
+      {name:'Angénieux Optimo zoom', items:['Angénieux Optimo 15-40mm T2.6','Angénieux Optimo 28-76mm T2.6','Angénieux Optimo 45-120mm T2.8','Angénieux Optimo 24-290mm T2.8']},
+      {name:'Angénieux EZ zoom', items:['Angénieux EZ-1 30-90mm T2','Angénieux EZ-2 15-40mm T2']},
+      {name:'Fujinon Premista zoom', items:['Fujinon Premista 19-45mm T2.9','Fujinon Premista 28-100mm T2.9','Fujinon Premista 80-250mm T2.9-3.5']},
+      {name:'Fujinon MK zoom', items:['Fujinon MK 18-55mm T2.9','Fujinon MK 50-135mm T2.9']}]},
+    {brand:'Canon', sets:[
+      {name:'Sumire Prime', items:['Sumire 14mm T3.1','Sumire 20mm T1.5','Sumire 24mm T1.5','Sumire 35mm T1.5','Sumire 50mm T1.3','Sumire 85mm T1.3','Sumire 135mm T2.2']},
+      {name:'CN-E Prime', items:['CN-E 14mm T3.1','CN-E 24mm T1.5','CN-E 35mm T1.5','CN-E 50mm T1.3','CN-E 85mm T1.3','CN-E 135mm T2.2']},
+      {name:'RF zoom', items:['Canon RF 15-35mm F2.8 L','Canon RF 24-70mm F2.8 L','Canon RF 70-200mm F2.8 L','Canon RF 24-105mm F4 L','Canon RF 28-70mm F2 L']},
+      {name:'RF fissi', items:['Canon RF 35mm F1.4 L VCM','Canon RF 50mm F1.2 L','Canon RF 85mm F1.2 L','Canon RF 100mm F2.8 L Macro']},
+      {name:'EF', items:['Canon EF 16-35mm F2.8 L III','Canon EF 24-70mm F2.8 L II','Canon EF 70-200mm F2.8 L IS III','Canon EF 24-105mm F4 L II','Canon EF 50mm F1.2 L','Canon EF 85mm F1.4 L','Canon EF 100mm F2.8 L Macro']}]},
     {brand:'Sony', sets:[
-      {name:'G Master zoom', items:['Sony FE 16-35mm F2.8 GM II','Sony FE 24-70mm F2.8 GM II','Sony FE 70-200mm F2.8 GM OSS II']},
-      {name:'G Master fissi', items:['Sony FE 24mm F1.4 GM','Sony FE 35mm F1.4 GM','Sony FE 50mm F1.2 GM','Sony FE 85mm F1.4 GM II','Sony FE 135mm F1.8 GM']},
-      {name:'Cine e altri G', items:['Sony FE C 16-35mm T3.1 G','Sony FE 20-70mm F4 G','Sony FE 90mm F2.8 Macro G']}]},
-    {brand:'ARRI', sets:[
-      {name:'Signature Prime (T1.8)', items:prime('ARRI Signature', [12,15,18,21,25,29,35,40,47,58,75,95,125,150,200,280], 'T1.8')},
-      {name:'Signature Zoom (T2.8)', items:['ARRI Signature Zoom 16-32mm T2.8','ARRI Signature Zoom 24-75mm T2.8','ARRI Signature Zoom 45-135mm T2.8','ARRI Signature Zoom 65-300mm T2.8']},
-      {name:'Ultra Prime (T1.9)', items:prime('ARRI Ultra Prime', [16,20,24,32,40,50,65,85,100,135], 'T1.9')}]},
+      {name:'G Master zoom', items:['Sony FE 16-35mm F2.8 GM II','Sony FE 24-70mm F2.8 GM II','Sony FE 70-200mm F2.8 GM OSS II','Sony FE 12-24mm F2.8 GM','Sony FE 28-70mm F2 GM']},
+      {name:'G Master fissi', items:['Sony FE 14mm F1.8 GM','Sony FE 24mm F1.4 GM','Sony FE 35mm F1.4 GM','Sony FE 50mm F1.2 GM','Sony FE 50mm F1.4 GM','Sony FE 85mm F1.4 GM II','Sony FE 135mm F1.8 GM']},
+      {name:'Cine e G', items:['Sony FE C 16-35mm T3.1 G','Sony FE PZ 28-135mm F4 G','Sony FE 20-70mm F4 G','Sony FE 24-105mm F4 G','Sony FE 20mm F1.8 G','Sony FE 90mm F2.8 Macro G']}]},
+    {brand:'Sigma · Samyang · Tokina', sets:[
+      {name:'Sigma Cine FF High Speed (T1.5)', items:['Sigma Cine 14mm T2', ...prime('Sigma Cine', [20,24,28,35,40,50,85,105,135], 'T1.5')]},
+      {name:'Sigma Cine zoom', items:['Sigma Cine 18-35mm T2','Sigma Cine 50-100mm T2','Sigma Cine 24-35mm T2.2']},
+      {name:'Sigma Art', items:['Sigma 24-70mm F2.8 DG DN Art','Sigma 28-45mm F1.8 DG DN Art','Sigma 18-35mm F1.8 Art','Sigma 35mm F1.4 DG DN Art','Sigma 50mm F1.4 DG DN Art','Sigma 85mm F1.4 DG DN Art']},
+      {name:'Samyang Xeen CF (T1.5)', items:['Xeen CF 16mm T2.6', ...prime('Xeen CF', [24,35,50,85], 'T1.5')]},
+      {name:'Tokina Vista (T1.5)', items:prime('Tokina Vista', [18,25,35,50,85,105], 'T1.5')}]},
+    {brand:'Anamorfiche', sets:[
+      {name:'Atlas Orion 2x (T2)', items:prime('Atlas Orion', [25,32,40,50,65,80,100], 'T2 2x')},
+      {name:'Laowa Nanomorph 1.5x S35 (T2.4)', items:prime('Laowa Nanomorph', [27,35,50,65,80], 'T2.4 1.5x')},
+      {name:'Sirui Venus 1.6x', items:['Sirui Venus 35mm T2.9 1.6x','Sirui Venus 50mm T2.9 1.6x','Sirui Venus 75mm T2.9 1.6x']}]},
     {brand:'Laowa', sets:[
       {name:'Ranger zoom (T2.9)', items:['Laowa Ranger 16-30mm T2.9','Laowa Ranger 28-75mm T2.9','Laowa Ranger 75-180mm T2.9']},
-      {name:'Nanomorph 1.5x S35 (T2.4)', items:prime('Laowa Nanomorph', [27,35,50,65,80], 'T2.4 1.5x')},
-      {name:'Probe macro', items:['Laowa 24mm T14 2x Macro Probe']}]}
+      {name:'Probe e grandangoli', items:['Laowa 24mm T14 2x Macro Probe','Laowa 12mm f/2.8 Zero-D','Laowa 9mm f/2.8 Zero-D']}]},
+    {brand:'Panasonic · Fujifilm · Nikon', sets:[
+      {name:'Lumix S', items:['Lumix S 24-105mm F4','Lumix S 20-60mm F3.5-5.6','Lumix S PRO 24-70mm F2.8','Lumix S 18-40mm F4.5-6.3','Lumix S 50mm F1.8','Lumix S 85mm F1.8']},
+      {name:'Lumix / Leica MFT', items:['Leica DG 12-60mm F2.8-4','Leica DG 10-25mm F1.7','Lumix G X 12-35mm F2.8','Lumix G 25mm F1.7']},
+      {name:'Fujinon X', items:['Fujinon XF 16-55mm F2.8','Fujinon XF 18-55mm F2.8-4','Fujinon XF 23mm F1.4','Fujinon XF 33mm F1.4','Fujinon XF 56mm F1.2']},
+      {name:'Nikkor Z', items:['Nikkor Z 24-70mm f/2.8 S','Nikkor Z 14-24mm f/2.8 S','Nikkor Z 70-200mm f/2.8 VR S','Nikkor Z 35mm f/1.4','Nikkor Z 50mm f/1.8 S','Nikkor Z 85mm f/1.8 S']}]}
   ]
 };
+/* per-camera suggestions: shown first in Profilo / Codec / ISO */
+const PROFILES = [
+  [/^ARRI/, {look:['LogC4','LogC3','Rec.709'], codec:['ARRIRAW','ProRes 4444 XQ','ProRes 4444','ProRes 422 HQ']}],
+  [/^RED/, {look:['Log3G10','Rec.709'], codec:['R3D HQ','R3D MQ','R3D LQ','ProRes 4444 XQ','ProRes 422 HQ']}],
+  [/^Sony (VENICE|BURANO)/, {look:['S-Log3','Rec.709'], codec:['X-OCN XT','X-OCN ST','X-OCN LT','XAVC 4K','ProRes 422 HQ']}],
+  [/^Sony/, {look:['S-Log3','S-Cinetone','HLG','Rec.709'], codec:['XAVC S-I','XAVC S','XAVC HS','ProRes RAW']}],
+  [/^Canon/, {look:['C-Log2','C-Log3','Canon 709','HLG'], codec:['Cinema RAW Light','XF-AVC','XF-AVC S','XF-HEVC S']}],
+  [/^Blackmagic/, {look:['BMD Film Gen5','Rec.709'], codec:['BRAW 3:1','BRAW 5:1','BRAW 8:1','BRAW 12:1','BRAW Q0','BRAW Q5','ProRes 422 HQ']}],
+  [/^Panasonic/, {look:['V-Log','HLG','Rec.709'], codec:['ProRes RAW','ProRes 422 HQ','H.265 10-bit','H.264']}],
+  [/^Nikon/, {look:['N-Log','HLG','Rec.709'], codec:['N-RAW','ProRes RAW','ProRes 422 HQ','H.265 10-bit']}],
+  [/^Fujifilm/, {look:['F-Log2','F-Log','Eterna'], codec:['ProRes 422 HQ','ProRes RAW','H.265 10-bit']}],
+  [/^DJI/, {look:['D-Log','D-Log M','HLG','Rec.709'], codec:['ProRes RAW','ProRes 422 HQ','H.265 10-bit']}],
+  [/^Apple/, {look:['Apple Log','HDR','SDR'], codec:['ProRes 422 HQ','ProRes 422','HEVC']}],
+  [/^Z CAM/, {look:['Z-Log2','Rec.709'], codec:['ZRAW','ProRes 422 HQ','H.265 10-bit']}],
+  [/^Kinefinity/, {look:['KineLOG3','Rec.709'], codec:['ProRes RAW','ProRes 422 HQ']}],
+  [/^GoPro/, {look:['GP-Log','Flat','Natural'], codec:['HEVC','H.264']}]
+];
+// native (base) ISO in log, only where well documented
+const BASE_ISO = {'Sony FX6':['800','12800'], 'Sony FX3':['800','12800'], 'Sony FX30':['800','2500'], 'Sony FX9':['800','4000'], 'Sony VENICE 2':['800','3200'], 'Sony VENICE':['500','2500'], 'Sony BURANO':['800','3200'], 'Sony Alpha 7S III':['640','12800'],
+  'Canon EOS C70':['800','3200'], 'Canon EOS C300 Mark III':['800','3200'], 'Canon EOS C400':['800','3200','12800'], 'Canon EOS C80':['800','3200','12800'],
+  'Panasonic LUMIX S1H':['640','4000'], 'Blackmagic Cinema Camera 6K':['400','3200'], 'Blackmagic Pocket 6K Pro':['400','3200'], 'Blackmagic Pocket 4K':['400','3200'],
+  'ARRI ALEXA 35':['800'], 'ARRI ALEXA Mini LF':['800'], 'ARRI ALEXA Mini':['800'], 'RED KOMODO 6K':['800'], 'RED V-RAPTOR 8K VV':['800']};
+const bodyHints = body => { body = String(body||''); const pr = (PROFILES.find(([re]) => re.test(body)) || [])[1] || {}; return {look:pr.look||[], codec:pr.codec||[], iso:BASE_ISO[body]||[]}; };
 const PRESETS = {
   cam: ['A','B','C','D','E','F'],
   stop: ['1.3','1.4','1.6','1.8','1.9','2','2.1','2.2','2.5','2.8','3.2','3.5','4','4.5','5','5.6','6.3','7.1','8','9','10','11','13','14','16','22'],
@@ -53,8 +118,8 @@ const PRESETS = {
   wb: ['2700','2800','3000','3200','3400','3600','4000','4300','4500','5000','5200','5600','6000','6500','7000','7500','8000'],
   fps: ['23.976','24','25','29.97','30','48','50','59.94','60','72','96','100','119.88','120','150','180','200','240'],
   nd: ['Clear','1/4 (0.6)','1/8 (0.9)','1/16 (1.2)','1/32 (1.5)','1/64 (1.8)','1/128 (2.1)','ND variabile'],
-  look: ['S-Log3','S-Cinetone','HLG','Rec.709','LogC4','LogC3','Log3G10','C-Log2','C-Log3','BMD Film Gen5','V-Log','N-Log','F-Log2'],
-  codec: ['XAVC S-I','XAVC S','XAVC HS','X-OCN','ProRes 4444','ProRes HQ','ProRes 422','ProRes RAW','ARRIRAW','R3D','BRAW','Canon RAW LT','H.265'],
+  look: ['S-Log3','S-Cinetone','HLG','Rec.709','LogC4','LogC3','Log3G10','C-Log2','C-Log3','Canon 709','BMD Film Gen5','V-Log','N-Log','F-Log2','F-Log','D-Log','D-Log M','Apple Log','Z-Log2','KineLOG3','GP-Log'],
+  codec: ['ARRIRAW','R3D HQ','R3D MQ','X-OCN ST','XAVC S-I','XAVC S','XAVC HS','Cinema RAW Light','XF-AVC','BRAW 3:1','BRAW 5:1','BRAW 8:1','BRAW 12:1','N-RAW','ZRAW','ProRes RAW','ProRes 4444 XQ','ProRes 4444','ProRes 422 HQ','ProRes 422','H.265 10-bit','H.264'],
   res: ['8K','6K','5.7K','4.6K','DCI 4K','UHD 4K','3.8K','2K','FHD','Open Gate'],
   aspect: ['Open Gate (OG)','2.39:1','2:1','1.85:1','16:9','3:2','4:3','1:1','4:5','9:16'],
   filter: ['ND 0.3','ND 0.6','ND 0.9','ND 1.2','ND 1.5','ND 1.8','ND 2.1','ND variabile','IRND','Polarizzatore','Pro-Mist 1/8','Pro-Mist 1/4','Pro-Mist 1/2','Glimmerglass','Black Satin','Low Con','Diffusione']
@@ -907,31 +972,61 @@ function camSheet(o = P().slate, opt = {}) {
   dform.onsubmit = e => e.preventDefault();
   if (live) dlg.addEventListener('close', () => { if (S.view === 'project' && S.tab === 'ciak') vCiak(); }, {once:true});
 }
+const FIELD_ORDER = CAM_GROUPS.flatMap(g => g[1].map(f => f[0]));
+// catalog as [value, search text] so "zeiss 50", "fx6", "24 70" all match
+const CATALOG = {
+  body: GEAR.bodies.flatMap(g => g.items.map(x => [x, (g.brand + ' ' + x).toLowerCase()])),
+  lens: GEAR.lenses.flatMap(g => g.sets.flatMap(s => s.items.map(x => [x, (g.brand + ' ' + s.name + ' ' + x).toLowerCase()])))
+};
+const pushRecent = (k, v) => { if (!v) return; S.recent = S.recent || {}; const r = (S.recent[k] || []).filter(x => x !== v); r.unshift(v); S.recent[k] = r.slice(0, 8); };
 function pickField(o, k, back, live) {
-  const label = CAM_LABEL[k], multi = k === 'filter', list = (camOptions(k, o) || []).filter(Boolean);
+  const label = CAM_LABEL[k], multi = k === 'filter', gear = k === 'lens' ? 'lenses' : k === 'body' ? 'bodies' : '';
   const cur = () => multi ? String(o.filter||'').split(' + ').filter(Boolean) : [o[k]].filter(Boolean);
-  const set = v => { o[k] = v; if (live) save(); buzz(8); };
-  const gear = k === 'lens' ? 'lenses' : k === 'body' ? 'bodies' : '';
-  const vals = [...new Set([...cur(), ...list])];
-  openDlg(`<div class="dh"><button type="button" class="x" data-a="back" aria-label="Indietro">‹</button><h2 style="flex:1">${esc(label)}</h2></div>
-    <div class="pickin"><input name="v" value="${multi ? '' : esc(o[k]||'')}" placeholder="${multi ? 'Aggiungi un filtro' : 'Scrivi ' + esc(label.toLowerCase())}" autocomplete="off" enterkeyhint="done"><button type="button" class="btn pri" data-a="use">${multi ? 'Aggiungi' : 'Usa'}</button></div>
-    ${vals.length ? `<div class="dtags pgrid ${gear ? 'long' : ''}">${vals.map(v => `<button type="button" class="chip ${cur().includes(v) ? 'on' : ''}" data-a="v" data-v="${esc(v)}">${esc(camFmt(k, v))}</button>`).join('')}</div>` : ''}
-    ${gear ? `<p class="note">${list.length ? '' : `Nessun${k === 'lens' ? 'a ottica salvata' : 'a camera salvata'}: scrivila sopra o aggiungi il tuo corredo. `}<button type="button" class="linkbtn" data-a="gear">${k === 'lens' ? 'Le tue ottiche' : 'Le tue camere'} ›</button></p>` : ''}
+  const set = v => { o[k] = v; if (gear && v && CATALOG[k].some(c => c[0] === v) && !(S[gear] = S[gear] || []).includes(v)) S[gear].push(v);
+    if (!multi) pushRecent(k, v); if (live || gear) save(); buzz(8); };
+  const next = FIELD_ORDER[FIELD_ORDER.indexOf(k) + 1];
+  const chip = v => `<button type="button" class="chip ${cur().includes(v) ? 'on' : ''}" data-a="v" data-v="${esc(v)}">${esc(camFmt(k, v))}</button>`;
+  const sec = (t, vs, cls = '') => vs.length ? `<div class="psec">${esc(t)}</div><div class="dtags pgrid ${cls}">${vs.map(chip).join('')}</div>` : '';
+  const recent = () => ((S.recent || {})[k] || []).filter(v => !cur().includes(v));
+  const results = q => {
+    q = q.trim().toLowerCase();
+    if (gear) {
+      const mine = S[gear] || [];
+      if (q) { const tok = q.split(/\s+/).map(t => /^\d/.test(t) ? new RegExp('(^|\\D)' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : t), hit = s => tok.every(t => typeof t === 'string' ? s.includes(t) : t.test(s));
+        const vs = [...new Set([...mine.filter(v => hit(v.toLowerCase())), ...CATALOG[k].filter(c => hit(c[1])).map(c => c[0])])].slice(0, 60);
+        return vs.length ? sec(`${vs.length === 60 ? '60+' : vs.length} risultati`, vs, 'long') : `<p class="note">Nessun risultato nel catalogo: premi Usa per scriverlo così.</p>`; }
+      const cat = k === 'lens'
+        ? GEAR.lenses.map(g => `<details class="brand"><summary>${esc(g.brand)}<small>${g.sets.length} serie</small></summary>${g.sets.map(s => sec(s.name, s.items, 'long')).join('')}</details>`).join('')
+        : GEAR.bodies.map(g => `<details class="brand"><summary>${esc(g.brand)}<small>${g.items.length}</small></summary><div class="dtags pgrid long">${g.items.map(chip).join('')}</div></details>`).join('');
+      return sec('Selezionato', cur(), 'long') + sec(k === 'lens' ? 'Le tue ottiche' : 'Le tue camere', mine.filter(v => !cur().includes(v)), 'long')
+        + sec('Usati di recente', recent().filter(v => !mine.includes(v)), 'long')
+        + `<div class="psec">Catalogo · cerca sopra o apri una marca</div>${cat}`;
+    }
+    const h = bodyHints(o.body)[k] || [], all = (camOptions(k, o) || []).filter(Boolean);
+    const hv = h.filter(v => !cur().includes(v)), rv = recent().filter(v => !hv.includes(v));
+    const rest = [...new Set([...cur(), ...all])].filter(v => cur().includes(v) || (!hv.includes(v) && !rv.includes(v)));
+    return sec((k === 'iso' ? 'ISO nativo · ' : 'Per ') + shortBody(o.body || ''), hv) + sec('Usati di recente', rv) + sec(hv.length || rv.length ? 'Tutti' : '', rest);
+  };
+  openDlg(`<div class="dh"><button type="button" class="x" data-a="back" aria-label="Indietro">‹</button><h2 style="flex:1">${esc(label)}</h2>${next ? `<button type="button" class="btn sm" data-a="nextf">${esc(CAM_LABEL[next])} ›</button>` : ''}</div>
+    <div class="pickin"><input name="v" value="${multi || gear ? '' : esc(o[k]||'')}" placeholder="${gear ? 'Cerca o scrivi: es. ' + (k === 'lens' ? 'zeiss 50, 24-70, signature' : 'fx6, alexa, komodo') : multi ? 'Aggiungi un filtro' : 'Scrivi ' + esc(label.toLowerCase())}" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="button" class="btn pri" data-a="use">${multi ? 'Aggiungi' : 'Usa'}</button></div>
+    <div id="pres">${results('')}</div>
+    ${gear ? `<p class="note"><button type="button" class="linkbtn" data-a="gear">Gestisci ${k === 'lens' ? 'le tue ottiche' : 'le tue camere'} ›</button></p>` : ''}
     <div class="dact"><button type="button" class="btn" data-a="none">Nessun valore</button><button type="button" class="btn pri" data-a="back">Fatto</button></div>`,
   e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'back') back();
+    if (a === 'nextf') pickField(o, next, back, live);
     if (a === 'none') { set(''); back(); }
     if (a === 'gear') gearMgr(gear, () => pickField(o, k, back, live));
     if (a === 'v') { const v = b.dataset.v;
       if (!multi) { set(v); back(); return; }
-      const c = cur(); set((c.includes(v) ? c.filter(x => x !== v) : [...c, v]).join(' + ')); b.classList.toggle('on', cur().includes(v)); }
+      const c = cur(); set((c.includes(v) ? c.filter(x => x !== v) : [...c, v]).join(' + ')); if (!c.includes(v)) pushRecent(k, v); b.classList.toggle('on', cur().includes(v)); }
     if (a === 'use') { const v = String(new FormData(dform).get('v')||'').trim();
       if (!multi) { set(v); back(); return; }
-      if (v && !cur().includes(v)) set([...cur(), v].join(' + ')); pickField(o, k, back, live); }
+      if (v && !cur().includes(v)) { set([...cur(), v].join(' + ')); pushRecent(k, v); } pickField(o, k, back, live); }
   });
   const inp = dform.querySelector('[name=v]');
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dform.querySelector('[data-a=use]').click(); } });
-  if (!vals.length) inp.focus();
+  if (gear) inp.addEventListener('input', () => { $('#pres').innerHTML = results(inp.value); });
 }
 function gearMgr(tab = 'lenses', back = () => camSheet()) {
   S.lenses = S.lenses || []; S.bodies = S.bodies || [];

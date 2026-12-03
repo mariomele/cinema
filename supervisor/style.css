@@ -558,3 +558,8 @@ body.selmode .dock{display:none}
   .take .tmain:hover,.ctile:hover,.fmtopt:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
   .btn:hover{filter:brightness(1.08)}
 }
+/* v23 picker sections */
+.psec{font-size:12px;font-weight:700;color:var(--mute);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.psec:empty{display:none}
+#pres>.psec:first-child{margin-top:4px}
+details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
