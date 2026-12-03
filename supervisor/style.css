@@ -503,3 +503,14 @@ details.brand[open]{padding-bottom:12px}
 .camsum2 span{font-size:13px;font-weight:700;color:var(--mute)}
 .camsum2 b{font-size:15px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:360px){.ctiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v20: select takes + batch edit */
+body.selmode .dock{display:none}
+.selbar{position:fixed;left:0;right:0;bottom:calc(65px + env(safe-area-inset-bottom));z-index:19;display:flex;gap:6px;align-items:center;padding:10px 14px;background:var(--s1);border-top:1px solid var(--line)}
+.selbar b{flex:1;font-size:14px;white-space:nowrap}
+.selbar button{min-height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--s2);font-weight:700;font-size:13px;white-space:nowrap}
+.selbar button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.selbar button[disabled]{opacity:.4}
+.tck{flex:none;align-self:center;margin-left:10px;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:transparent}
+.tck.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.take.picked{background:var(--s2)}
+.lhead .btn.sm{min-height:36px;margin-left:auto}
