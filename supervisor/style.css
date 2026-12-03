@@ -364,12 +364,7 @@ details.more[open]{padding-bottom:12px}
 details.more summary{position:relative}
 
 /* wide screens: slate + list side by side */
-@media (min-width:980px){
-  main{max-width:1240px}
-  #v-ciak:not([hidden]){display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:24px;align-items:start}
-  #v-ciak .slate{position:sticky;top:78px}
-  #v-ciak #listSec{margin-top:14px}
-}
+/* wide layout: see v22 */
 
 /* v5: projects home */
 .back{width:44px;height:44px;border-radius:12px;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;margin-right:-2px}
@@ -529,3 +524,37 @@ body.selmode .dock{display:none}
 .fmtopt span{font-weight:700;display:flex;flex-direction:column}
 .fmtopt small{font-weight:500;color:var(--mute);font-size:13px}
 .fmtopt.on{border:2px solid var(--ink);background:var(--s2)}
+/* v22: per-camera clips, slate code on rating buttons, iPad + desktop */
+.ccol{display:contents}
+.xclip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 0}
+.xclip label{font-size:12px;font-weight:600;color:#a3a8ae}
+.xclip .clipin input{width:120px;background:#202327;border:1px solid #33373c;border-radius:10px;color:#f3f1ec;font-size:16px;font-weight:700;padding:8px 4px;min-height:40px}
+.xclip.need .clipin input{border-color:#f2b632}
+.rbtn small,.dock .rbtn small{font:700 15px/1 var(--cond);letter-spacing:.06em;opacity:.8}
+/* iPad landscape and desktop: slate + buttons in a column that scrolls on its own, takes on the right */
+@media (min-width:980px){
+  main{max-width:1280px;padding:0 24px}
+  #v-ciak:not([hidden]){display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:28px;align-items:start}
+  #v-ciak .ccol{display:flex;flex-direction:column;position:sticky;top:calc(64px + env(safe-area-inset-top));
+    height:calc(100dvh - 64px - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:14px 0 12px}
+  #v-ciak .slate{margin-top:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #v-ciak .dock{position:static;flex:none;margin-top:10px;border:1px solid #2e3236;border-radius:var(--rad);box-shadow:none}
+  #v-ciak .dock.live{border:2px solid #e23b3b}
+  #v-ciak #listSec{margin-top:14px}
+  body.ciakmode{padding-bottom:calc(78px + 20px + env(safe-area-inset-bottom))}
+  body.ciakmode #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+  body.selmode #v-ciak .dock{display:block;opacity:.35;pointer-events:none}
+  .selbar{left:auto;right:max(24px,calc((100vw - 1280px)/2 + 24px));width:min(560px,calc(100vw - 560px));bottom:calc(78px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+  .tabs{grid-template-columns:repeat(4,minmax(0,150px));justify-content:center}
+  #v-scene,#v-report,#v-progetto{max-width:900px;margin:0 auto}
+}
+/* iPad portrait: roomier single column */
+@media (min-width:700px) and (max-width:979px){
+  main{max-width:720px}
+  .tabs{grid-template-columns:repeat(4,minmax(0,150px));justify-content:center}
+}
+/* pointer devices: hover feedback */
+@media (hover:hover){
+  .take .tmain:hover,.ctile:hover,.fmtopt:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .btn:hover{filter:brightness(1.08)}
+}
