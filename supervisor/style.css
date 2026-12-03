@@ -514,3 +514,18 @@ body.selmode .dock{display:none}
 .tck.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .take.picked{background:var(--s2)}
 .lhead .btn.sm{min-height:36px;margin-left:auto}
+/* v21: slate format + cameras rolling */
+.slfmt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 0;flex-wrap:wrap}
+.fmtbtn{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid #33373c;color:#a3a8ae;font-size:13px;font-weight:600}
+.fmtbtn b{color:#f3f1ec;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin-left:2px}
+.camrow2{display:flex;align-items:center;gap:4px}
+.camrow2>span{font-size:12px;font-weight:600;color:#a3a8ae;margin-right:2px}
+.chip.camc{min-width:36px;min-height:36px;padding:0 8px;font-weight:800;text-align:center}
+.wlab2{font-size:12px;font-weight:700;color:var(--mute);margin:0 0 6px}
+.camsel{margin-bottom:8px}
+.fmtopts{display:flex;flex-direction:column;gap:8px}
+.fmtopt{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:left;min-height:60px}
+.fmtopt b{font:700 24px/1 var(--cond);min-width:92px}
+.fmtopt span{font-weight:700;display:flex;flex-direction:column}
+.fmtopt small{font-weight:500;color:var(--mute);font-size:13px}
+.fmtopt.on{border:2px solid var(--ink);background:var(--s2)}
