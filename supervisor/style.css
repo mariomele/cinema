@@ -678,3 +678,46 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .gwuse{width:100%;margin:8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wheels:not(.w2):not(.w3) .wi{padding:0 1px}.wheels:not(.w2):not(.w3) .wi.on{font-size:16px;letter-spacing:-.02em}
 .w3 .wi,.w2 .wi{white-space:normal;display:flex;align-items:center;justify-content:center;line-height:1.1;font-size:13px;word-break:break-word}.w3 .wi.on,.w2 .wi.on{font-size:14px}
+/* v30 ciak: compact strip, roll summary, notes up, judge state */
+.strip{display:flex;gap:6px;padding:10px 12px 0}
+.sbtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:50px;padding:6px 10px;border-radius:12px;background:#1d2023;border:1px solid #2c3034;color:#f3f1ec;text-align:left;min-width:0;flex:none}
+.sbtn small{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a3a8ae}
+.sbtn b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em}
+.sbtn.grow{flex:1}.sbtn.grow b{font-family:inherit;letter-spacing:0}
+.sbtn.on b{color:#3ecf8e}
+.sbtn:active,.rolls:active{background:#26292d}
+.rolls{display:grid;grid-template-columns:1fr;gap:3px;width:calc(100% - 24px);margin:6px 12px 0;padding:8px 10px;border-radius:12px;background:#1d2023;border:1px solid #2c3034;color:#f3f1ec;text-align:left}
+.rlab{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a3a8ae;margin-bottom:2px}
+.rlab b{color:#f3f1ec;letter-spacing:.02em;text-transform:none;font-size:12px}
+.rl{display:grid;grid-template-columns:22px 62px minmax(0,1fr);align-items:center;gap:8px;font:600 15px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace}
+.rl i{font:700 14px/1 var(--cond);font-style:normal;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:#f3f1ec;color:#121315}
+.rl span{color:#a3a8ae}.rl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl.need b{color:#f2b632;font-family:var(--sans);font-size:13px}
+.rolls.open{border-bottom-left-radius:4px;border-bottom-right-radius:4px}
+.rolls.open .rl{display:none}
+.cpanel{margin:0 12px;padding:8px 0 2px;border:1px solid #2c3034;border-top:0;border-radius:0 0 12px 12px;background:#17191c}
+.cpanel .camrow2{padding:0 10px 4px}
+.cpanel .clips{padding:4px 8px 0}
+.cpanel .cliphint{margin:8px 8px 6px}
+.slate .notebox{border-top:0;margin-top:10px;padding-top:0}
+.slate .notebox .nbh{padding:0 12px}
+.slate.rolling .strip,.slate.rolling .rolls,.slate.rolling .cpanel,.slate.rolling .qact{display:none}
+.slate.rolling .notebox{margin-top:12px}
+.dock.judge .rbtn{box-shadow:0 0 0 2px #16181a,0 0 0 4px rgba(243,241,236,.55);animation:judge 1.2s ease-in-out 2}
+.dock.judge .dclock small{color:#f3f1ec}
+@keyframes judge{50%{transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.dock.judge .rbtn{animation:none}}
+@media (max-width:380px){.sbtn{padding:6px 8px}.sbtn b{font-size:13px}}
+.cpanel .crow{grid-template-columns:26px 64px minmax(0,1fr);gap:6px;padding:4px}.cpanel .crow .cb{width:24px;height:24px;font-size:15px}.cpanel .crow .clipin button{width:34px}.cpanel .crow input{font-size:15px;letter-spacing:-.02em;padding-inline:2px}
+.slate.rolling .stp,.slate.rolling .stp2{visibility:hidden;height:0;margin:0}.slate.rolling .cell input.big{pointer-events:none}
+.lhead h2{white-space:nowrap}.lhead .n{flex:1;min-width:0}
+.slate.judge .strip,.slate.judge .rolls,.slate.judge .cpanel,.slate.judge .qact{display:none}.slate.judge .notebox{margin-top:12px}.slate.judge .notebox .nbh{color:#f3f1ec}
+/* v30 progress report + partial scenes */
+.chk.part{background:var(--hold);border-color:var(--hold);color:#0d0e0f}
+.ptab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:8px;font-size:14px}
+.ptab th,.ptab td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.ptab thead th{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.ptab tbody th{text-align:left;font-weight:700;font-size:13px}
+.ptab td.td{font-weight:800;color:var(--ok)}
+.ptab tr:last-child th,.ptab tr:last-child td{border-bottom:0}
+.pnote{margin:10px 0 0;font-size:13px}
