@@ -165,7 +165,7 @@ const isTouch = matchMedia('(pointer:coarse)').matches;
 /* ---------- date / time helpers ---------- */
 const localDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const hhmm = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'short'}); };
+const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString(loc(), {weekday:'short', day:'numeric', month:'short'}); };
 const fmtDur = s => { if (s == null || s === '' || isNaN(s)) return ''; s = Math.round(s); return `${Math.floor(s/60)}:${pad(s%60)}`; };
 const parseDur = v => { v = String(v||'').trim(); if (!v) return null; if (v.includes(':')) { const [m,s] = v.split(':').map(Number); return (m||0)*60 + (s||0); } const n = Number(v.replace(',','.')); return isNaN(n) ? null : n; };
 const fmtClock = ms => { const t = Math.max(0, ms)/1000; return `${pad(Math.floor(t/60))}:${pad(Math.floor(t%60))}.${Math.floor((t*10)%10)}`; };
@@ -243,6 +243,43 @@ function toast(msg, action, fn) {
   t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), action ? 6000 : 2400);
 }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+/* ---------- languages: the UI is written in Italian; i18n.js maps each Italian text (or pattern with {0}…) to the other languages ---------- */
+const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['zh','中文']];
+const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', zh:'zh-CN'};
+let LANG = 'it';
+let pdfOn = false; // Chinese dates would print as empty boxes in Helvetica
+const loc = () => pdfOn && LANG === 'zh' ? 'en-GB' : LOCALE[LANG];
+const compile = d => d && {d, pats: Object.keys(d).filter(k => /\{\d\}/.test(k)).map(k => {
+  const ids = [...k.matchAll(/\{(\d)\}/g)].map(m => +m[1]);
+  return [new RegExp('^' + k.split(/\{\d\}/).map(s => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('(.*?)') + '$'), k, ids, k.split('{')[0]]; }).sort((x, y) => y[1].replace(/\{\d\}/g, '').length - x[1].replace(/\{\d\}/g, '').length)}; // most specific pattern wins
+let DICT = null, DICT_PDF = null; // PDF uses Helvetica, which has no Chinese glyphs: zh PDFs fall back to English
+const trWith = (D, s) => {
+  if (!D || typeof s !== 'string') return s; const core = s.trim(); if (!core) return s;
+  let o = D.d[core];
+  if (o == null) for (const [re, k, ids, pre] of D.pats) { if (!core.startsWith(pre)) continue; const m = re.exec(core); if (m) { o = D.d[k].replace(/\{(\d)\}/g, (_, i) => { const c = m[ids.indexOf(+i) + 1] ?? ''; return D.d[c.trim()] ?? c.split(' · ').map(x => D.d[x.trim()] ?? D.d['· ' + x.trim()]?.replace(/^·\s*/, '') ?? x).join(' · '); }); break; } }
+  if (o == null && core.includes(' · ')) { const parts = core.split(' · '), t = parts.map(x => trWith(D, x)); if (t.some((x, i) => x !== parts[i])) o = t.join(' · '); } // lines joined from pieces
+  return o == null ? s : s.replace(core, o);
+};
+const tr = s => trWith(DICT, s), trPdf = s => trWith(DICT_PDF, s);
+const SKIP_TR = 'textarea,script,style,.notr';
+const trDone = new WeakMap(); // text node → value we wrote, so our own write is not translated again
+const trText = n => { if (trDone.get(n) === n.nodeValue) return; const v = tr(n.nodeValue); if (v !== n.nodeValue) { n.nodeValue = v; trDone.set(n, v); } };
+function trTree(root) {
+  if (!DICT) return;
+  if (root.nodeType === 3) { if (!root.parentElement?.closest(SKIP_TR)) trText(root); return; }
+  if (root.nodeType !== 1 || root.closest(SKIP_TR)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (!n.parentElement.closest(SKIP_TR)) trText(n);
+  for (const el of [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')]) for (const a of ['placeholder','aria-label','title']) { const v = el.getAttribute?.(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
+}
+const trObs = new MutationObserver(ms => { for (const m of ms) if (m.type === 'characterData') trTree(m.target); else m.addedNodes.forEach(trTree); });
+function setLang(l) {
+  LANG = LOCALE[l] ? l : 'it'; const L = self.L10N || {};
+  DICT = LANG === 'it' ? null : compile(L[LANG]); DICT_PDF = LANG === 'zh' ? compile(L.en) : DICT;
+  document.documentElement.lang = LANG; trObs.disconnect();
+  if (DICT) { trObs.observe(document.body, {childList:true, subtree:true, characterData:true}); trTree(document.body); document.title = tr('Script Supervisor · Note di edizione'); }
+}
+const autoLang = () => (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LOCALE[x]) || 'en';
 const dlg = $('#dlg'), dform = $('#dlgForm');
 function openDlg(html, onClick) { dform.innerHTML = html; dform.onclick = onClick || null; dform.onchange = null; dform.oninput = null; dform.onsubmit = null; if (!dlg.open) dlg.showModal(); }
 function closeDlg() { dlg.close(); dform.onclick = null; }
@@ -286,6 +323,15 @@ const firstShot = (p, scene) => fmtShot(1, p.shotStyle, scene);
 // A ↔ 1 ↔ 1A when the format changes mid-shoot
 // 1A format: number and letter step separately; a new number starts again from A
 const stepShotNum = (v, d) => { const m = String(v||'').trim().match(/^(\d*)([A-Za-z]*)$/); if (!m) return v; return Math.max(1, (+m[1] || 1) + d) + (m[2] ? (m[2] === m[2].toLowerCase() ? 'a' : 'A') : 'A'); };
+// shot index in its own sequence: A/1 → 1; number+letter (1A, 1B, 2A) ranks among that scene's shots
+const shotKey = v => { const m = String(v||'').trim().match(/^(\d*)([A-Za-z]?)$/); return m ? [+m[1] || 0, m[2] ? m[2].toUpperCase().charCodeAt(0) - 64 : 0] : null; };
+const seqShot = (ts, t, style, scene) => {
+  const k = shotKey(t.shot); if (!k) return t.shot;
+  if (!(k[0] && k[1])) return convShot(t.shot, style, scene || t.scene);
+  const all = [...new Set(ts.filter(x => x.scene === t.scene).map(x => x.shot))].filter(v => { const q = shotKey(v); return q && q[0] && q[1]; })
+    .sort((a, b) => { const x = shotKey(a), y = shotKey(b); return x[0] - y[0] || x[1] - y[1]; });
+  const i = all.indexOf(t.shot) + 1; return i >= 1 && i <= 26 ? fmtShot(i, style, scene || t.scene) : t.shot;
+};
 const convShot = (v, style, scene) => { const i = shotIdx(v); return i >= 1 && i <= 26 ? fmtShot(i, style, scene) : v; };
 /* cameras rolling on a take: o.cam is the main one (its clip is tracked), o.cams all of them */
 const slateCode = s => `${String(s.scene).trim()}-${String(s.shot).trim()}-${String(s.take).trim()}`;
@@ -426,18 +472,20 @@ function renderList() {
     document.body.appendChild(bar); }
   $('#listSec').innerHTML = `
     <div class="lhead"><h2>Ciak di oggi</h2><span class="n">${c.all} ciak · ${fmtLong(sumDur(all))} girati</span>${all.length ? `<button type="button" class="btn sm ${selMode?'pri':''}" data-a="selmode">${selMode ? 'Fine' : 'Seleziona'}</button>` : ''}</div>
+    ${P().undo && Date.now() - P().undo.at < 864e5 && !selMode ? `<button type="button" class="undobar" data-a="undobatch">↶ Annulla l’ultima modifica di ${P().undo.takes.length} take</button>` : ''}
     ${selMode ? `<p class="note" style="margin:0 0 8px">Tocca i take da modificare insieme: ottica o altri dati camera, scena e inquadratura, nomi clip o numeri di take.</p>` : ''}
     <div class="seg" role="tablist">${seg.map(([k,l,col]) => `<button type="button" class="${S.filter===k?'on':''}" data-a="filter" data-f="${k}">${col?`<i class="d" style="background:${col}"></i>`:''}${l} ${c[k]}</button>`).join('')}</div>
     <input class="search" id="q" type="search" placeholder="Cerca scena, nota, card, tag…" value="${esc(S.q||'')}">
     <div id="groups">${gl.length ? gl.map(g => {
       const gc = rateCounts(g);
-      return `<div class="grp"><div class="ghd"><h3>Sc. ${esc(g[0].scene)} <span>· Inq. ${esc(g[0].shot)}</span></h3><span class="c">${gc.all} take · ${gc.ok} buone</span></div>
+      const gon = selMode && g.every(t => selIds.has(t.id));
+      return `<div class="grp"><div class="ghd">${selMode ? `<button type="button" class="gsel ${gon ? 'on' : ''}" data-a="selgrp" data-ids="${esc(g.map(t => t.id).join(' '))}" aria-pressed="${gon}"><span class="tck ${gon ? 'on' : ''}">✓</span><h3>Sc. ${esc(g[0].scene)} <span>· Inq. ${esc(g[0].shot)}</span></h3></button><button type="button" class="btn sm" data-a="selscene" data-scene="${esc(g[0].scene)}">Tutta la scena ${esc(g[0].scene)}</button>` : `<h3>Sc. ${esc(g[0].scene)} <span>· Inq. ${esc(g[0].shot)}</span></h3><span class="c">${gc.all} take · ${gc.ok} buone</span>`}</div>
       ${g.sort((a,b)=>b.created-a.created).map(takeRow).join('')}</div>`;
     }).join('') : `<div class="empty"><b>${all.length ? 'Nessun ciak con questo filtro' : 'Ancora nessun ciak'}</b>${all.length ? 'Cambia filtro o ricerca.' : 'Premi Motore all’azione, poi Buona, Riserva o Scarto: il ciak si salva e la lavagna passa al take successivo.'}</div>`}</div>`;
 }
 let selMode = false, selIds = new Set();
 function takeRow(t) {
-  const act = selMode ? 'tsel' : 'edit', on = selMode && selIds.has(t.id), ck = selMode ? `<span class="tck ${on ? 'on' : ''}" aria-hidden="true">✓</span>` : '';
+  const act = selMode ? 'tsel' : 'edit', on = selMode && selIds.has(t.id), ck = selMode ? `<button type="button" class="tck ${on ? 'on' : ''}" data-a="tsel" data-id="${esc(t.id)}" aria-label="Seleziona ${esc(slateCode(t))}" aria-pressed="${on}">✓</button>` : '';
   if (isVoid(t)) return `<article class="take vrow ${on ? 'picked' : ''}">${ck}<button type="button" class="tmain" data-a="${act}" data-id="${esc(t.id)}" ${selMode ? `aria-pressed="${on}"` : ''}>
       <span class="tn">∅</span><span class="tmeta"><b>Clip a vuoto</b> · ${esc([t.time, t.cam && 'Cam '+camLabel(t), clipLabel(t, true)].filter(Boolean).join(' · '))}</span>
       ${t.notes?`<span class="tnote">${esc(t.notes)}</span>`:''}</button></article>`;
@@ -445,7 +493,7 @@ function takeRow(t) {
   return `<article class="take ${t.rating?'r-'+t.rating:''} ${on ? 'picked' : ''}">
     ${selMode ? ck : `<button type="button" class="fav ${t.fav?'on':''}" data-a="fav" data-id="${esc(t.id)}" aria-label="Scelta regia" aria-pressed="${t.fav}">★</button>`}
     <button type="button" class="tmain" data-a="${act}" data-id="${esc(t.id)}" ${selMode ? `aria-pressed="${on}"` : ''}>
-      <span class="tn">T${esc(t.take)}</span>
+      <span class="tn code">${esc(slateCode(t))}</span>
       <span class="tmeta">${esc(meta)}${t.photos?.length?` · ${t.photos.length} foto`:''}${t.audio?.length?` · ${t.audio.length} audio`:''}</span>
       ${clips ? `<span class="tclip">${esc(clips)}</span>` : ''}
       ${t.notes?`<span class="tnote">${esc(t.notes)}</span>`:''}
@@ -699,7 +747,7 @@ function progress(p, d) {
     partial: [...new Set(real.filter(t => t.dayId === d.id).map(t => String(t.scene)))].map(n => p.scenes.find(sc => String(sc.num) === n) || {num:n}).filter(sc => !sc.done)
   };
 }
-const PROG_HEAD = ['', 'Precedenti', 'Oggi', 'Totale', 'Restanti'];
+const PROG_HEAD = ['', 'Precedenti', 'Oggi', 'Tot.', 'Restanti'];
 function vReport() {
   const p = P(), d = D(), ts = p.takes.filter(t => t.dayId === d.id).sort(byTime), c = rateCounts(ts);
   const real = ts.filter(t => !isVoid(t)), setups = new Set(real.map(t => t.scene+'/'+t.shot)).size, scenes = new Set(real.map(t => t.scene)).size;
@@ -786,6 +834,8 @@ function vHome() {
         <div class="tog"><div><b>Schermo sempre acceso</b><span>Il telefono non si spegne mentre l’app è aperta.</span></div><button type="button" class="sw ${S.wake?'on':''}" data-a="wake" aria-pressed="${!!S.wake}" aria-label="Schermo sempre acceso"></button></div>
         <p class="fld" style="margin:12px 0 6px"><span>Aspetto</span></p>
         <div class="seg">${[['auto','Auto'],['light','Chiaro · sole'],['dark','Scuro']].map(([k,l])=>`<button type="button" class="${(S.theme||'auto')===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
+        <p class="fld" style="margin:14px 0 6px"><span>Lingua</span></p>
+        <div class="seg langs notr">${LANGS.map(([k,l]) => `<button type="button" class="${LANG===k?'on':''}" data-a="lang" data-k="${k}" lang="${k}">${l}</button>`).join('')}</div>
         <p class="fld" style="margin:14px 0 6px"><span>App sul telefono</span></p>
         ${standalone() ? '<p class="note" style="margin:0">Stai usando l’app installata. Funziona anche senza rete.</p>'
           : installEvt ? '<button type="button" class="btn pri" data-a="install" style="width:100%">Installa Script Supervisor</button>'
@@ -876,7 +926,7 @@ function vProgetto() {
     </div>
     <div class="card"><div class="lhead"><h3>Cestino</h3><span class="n">${p.trash.length} ${p.trash.length===1?'ciak':'ciak'}</span></div>
       ${p.trash.length ? `<div class="plist">${[...p.trash].sort((x,y)=>y.deletedAt-x.deletedAt).map(t => `<div class="pi"><div class="t"><b>Sc. ${esc(t.scene)} / ${esc(t.shot)} / T${esc(t.take)}${t.rating?' · '+R[t.rating].l:''}</b>
-        <span>${esc([dayOf(p,t.dayId)?'G'+dayOf(p,t.dayId).n:'', 'eliminato ' + new Date(t.deletedAt).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}), t.reason].filter(Boolean).join(' · '))}</span></div>
+        <span>${esc([dayOf(p,t.dayId)?'G'+dayOf(p,t.dayId).n:'', 'eliminato ' + new Date(t.deletedAt).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}), t.reason].filter(Boolean).join(' · '))}</span></div>
         <button type="button" class="btn sm" data-a="restore" data-id="${esc(t.id)}">Ripristina</button>
         <button type="button" class="btn sm danger" data-a="purge" data-id="${esc(t.id)}" aria-label="Cancella per sempre">✕</button></div>`).join('')}</div>`
       : '<p class="note" style="margin:0">Vuoto. I ciak eliminati finiscono qui e si possono ripristinare.</p>'}
@@ -900,11 +950,19 @@ async function deliver(blob, name) {
 }
 const imgSize = src => new Promise(res => { const i = new Image(); i.onload = () => res([i.naturalWidth, i.naturalHeight]); i.onerror = () => res([4,3]); i.src = src; });
 
+const pdfLib = async () => { await loadScript('vendor/jspdf.umd.min.js'); await loadScript('vendor/jspdf.plugin.autotable.min.js'); };
+function l10nDoc(doc) { // translate every label written into the PDF
+  const f = v => typeof v === 'string' ? trPdf(v) : Array.isArray(v) ? v.map(f) : v, cell = x => x && typeof x === 'object' && !Array.isArray(x) ? {...x, content: f(x.content)} : f(x);
+  const text = doc.text.bind(doc), table = doc.autoTable.bind(doc);
+  doc.text = (s, ...a) => text(f(s), ...a);
+  doc.autoTable = o => { for (const k of ['head','body','foot']) if (o[k]) o[k] = o[k].map(r => Array.isArray(r) ? r.map(cell) : r); return table(o); };
+  return doc;
+}
 async function exportPDF(all, asBlob = false) {
   if (!asBlob) toast('Preparo il PDF…');
-  try { await loadScript('vendor/jspdf.umd.min.js'); await loadScript('vendor/jspdf.plugin.autotable.min.js'); } catch (e) { toast('Libreria PDF non disponibile'); return; }
+  try { await pdfLib(); } catch (e) { toast('Libreria PDF non disponibile'); return; }
   const {jsPDF} = window.jspdf, p = P();
-  const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'}), W = 297, M = 12;
+  const doc = l10nDoc(new jsPDF({orientation:'landscape', unit:'mm', format:'a4'})), W = 297, M = 12;
   const days = all ? [...p.days].sort((a,b)=>natCmp(a.date,b.date)) : [D()];
   let firstPage = true;
   for (const d of days) {
@@ -988,7 +1046,7 @@ async function exportPDF(all, asBlob = false) {
   const dayScenes = new Set(p.takes.filter(t => days.some(d => d.id === t.dayId)).map(t => String(t.scene)));
   await pdfContinuity(doc, p, [...p.scenes].sort((a,b)=>natCmp(a.num,b.num)).filter(s => all || dayScenes.has(String(s.num))), W, M);
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Note di edizione · generato il ${new Date().toLocaleString('it-IT')}`, M, 203); doc.text(`${i} / ${n}`, W-M, 203, {align:'right'}); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Note di edizione · generato il ${new Date().toLocaleString(loc())}`, M, 203); doc.text(`${i} / ${n}`, W-M, 203, {align:'right'}); }
   const name = `${safeName(p.title)}_edizione_${all ? 'completo' : 'G'+D().n+'_'+D().date}.pdf`;
   if (asBlob) return {blob: doc.output('blob'), name};
   deliver(doc.output('blob'), name);
@@ -1000,7 +1058,7 @@ async function exportXLSX() {
   const p = P(), X = window.XLSX, wb = X.utils.book_new();
   const sorted = [...p.takes].sort((a,b) => natCmp(dayOf(p,a.dayId)?.date||'', dayOf(p,b.dayId)?.date||'') || byTime(a,b));
   const row = t => { const d = dayOf(p, t.dayId) || {}; return {'Giornata':d.n, 'Data':d.date, 'Ora':t.time, 'Scena':t.scene, 'Inquadratura':t.shot, 'Take':isNaN(+t.take)?t.take:+t.take, 'Camera':camLabel(t), 'Modello camera':t.body||'', 'Card/Roll':camsOf(t).length > 1 ? camsOf(t).map(c => c + ' ' + cardFor(t, c)).join(' · ') : t.card, 'Clip':clipLabel(t), 'Timecode':t.tc, 'Durata':fmtDur(t.dur), 'Durata (s)':t.dur ?? '', 'Obiettivo':t.lens, 'Tipo':t.size||'', 'Movimento':t.move||'', 'Diaframma':t.stop||'', 'ISO':t.iso||'', 'Otturatore':t.shutter||'', 'WB':t.wb||'', 'FPS':t.fps||'', 'ND interno':t.nd||'', 'Filtri':t.filter||'', 'Supporto':t.rig||'', 'Angolazione':t.angle||'', 'Profilo':t.look||'', 'Codec':t.codec||'', 'Risoluzione':t.res||'', 'Formato':t.aspect||'', 'Audio':t.sound||'', 'Valutazione':isVoid(t)?'Clip a vuoto':t.rating?R[t.rating].l:'', 'Scelta regia':t.fav?'★':'', 'Tag':(t.tags||[]).join(', '), 'Note':t.notes, 'Foto':t.photos?.length||0}; };
-  const add = (rows, name, widths) => { const ws = X.utils.json_to_sheet(rows.length ? rows : [{}]); if (widths) ws['!cols'] = widths.map(w => ({wch:w})); if (rows.length) ws['!autofilter'] = {ref: ws['!ref']}; X.utils.book_append_sheet(wb, ws, name); };
+  const add = (rows, name, widths) => { rows = rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [tr(k), tr(v)]))); name = tr(name); const ws = X.utils.json_to_sheet(rows.length ? rows : [{}]); if (widths) ws['!cols'] = widths.map(w => ({wch:w})); if (rows.length) ws['!autofilter'] = {ref: ws['!ref']}; X.utils.book_append_sheet(wb, ws, name); };
   const cw = [9,11,7,7,12,6,8,22,10,12,13,8,10,22,14,12,9,7,10,7,6,12,10,12,12,12,18,10,8,11,12,7,24,48,6];
   add(sorted.map(row), 'Ciak', cw);
   add(sorted.filter(t => t.rating === 'ok').map(row), 'Buone', cw);
@@ -1009,8 +1067,8 @@ async function exportXLSX() {
     const k = s.cont || {}; return {'Scena':s.num, 'Int/Est':s.ie, 'Momento':s.dn, 'Set':s.set, 'Pagine':s.pages, 'Durata stimata':fmtDur(s.est), 'Descrizione':s.desc, 'Ciak':c.all, 'Buone':c.ok, 'Riserve':c.hold, 'Scarti':c.ng, 'Completata':s.done?'Sì':'No', 'Personaggi':k.cast||'', 'Costumi':k.costumi||'', 'Trucco e capelli':k.trucco||'', 'Oggetti di scena':k.oggetti||'', 'Scenografia':k.scenografia||'', 'Note di raccordo':k.note||'', 'Foto raccordo':(s.photos||[]).length}; }), 'Scene', [8,9,11,20,9,10,40,7,7,8,7,11,20,24,24,24,24,36,8]);
   add(p.days.map(d => { const ts = p.takes.filter(t => t.dayId === d.id); const c = rateCounts(ts);
     return {'Giornata':d.n, 'Data':d.date, 'Location':d.location, 'Convocazione':d.call, 'Primo ciak':d.first, 'Inizio pausa':d.lunchIn, 'Fine pausa':d.lunchOut, 'Fine riprese':d.wrap, 'Ciak':c.all, 'Buone':c.ok, 'Riserve':c.hold, 'Scarti':c.ng, 'Inquadrature':new Set(ts.map(t=>t.scene+'/'+t.shot)).size, 'Girato':fmtLong(sumDur(ts)), 'Note':d.notes}; }), 'Giornate', [9,11,20,12,10,11,10,11,6,7,8,7,12,10,48]);
-  const info = X.utils.aoa_to_sheet([['Progetto',p.title],['Cliente',p.client],['Produzione',p.production],['Regia',p.director],['DoP',p.dop],['Segretaria di edizione',p.supervisor],['Camera / formato',p.format],['FPS',p.fps],['Esportato',new Date().toLocaleString('it-IT')]]);
-  info['!cols'] = [{wch:24},{wch:40}]; X.utils.book_append_sheet(wb, info, 'Progetto');
+  const info = X.utils.aoa_to_sheet([['Progetto',p.title],['Cliente',p.client],['Produzione',p.production],['Regia',p.director],['DoP',p.dop],['Segretaria di edizione',p.supervisor],['Camera / formato',p.format],['FPS',p.fps],['Esportato',new Date().toLocaleString(loc())]].map(r => r.map(tr)));
+  info['!cols'] = [{wch:24},{wch:40}]; X.utils.book_append_sheet(wb, info, tr('Progetto'));
   const out = X.write(wb, {bookType:'xlsx', type:'array'});
   deliver(new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `${safeName(p.title)}_edizione.xlsx`);
 }
@@ -1472,14 +1530,16 @@ function openSlate() {
 }
 
 /* ---------- DaVinci Resolve CSV ---------- */
+const pdfMode = fn => async (...a) => { pdfOn = true; try { return await fn(...a); } finally { pdfOn = false; } };
+exportPDF = pdfMode(exportPDF); exportEditor = pdfMode(exportEditor);
 /* ---------- editor's report: scene → shot → takes, circled takes first-class ---------- */
 const editorTakes = (p, all) => p.takes.filter(t => all || t.dayId === D().id);
 async function exportEditor(all) {
   toast('Preparo il report per il montaggio…');
-  try { await loadScript('vendor/jspdf.umd.min.js'); await loadScript('vendor/jspdf.plugin.autotable.min.js'); } catch (e) { toast('Libreria PDF non disponibile'); return; }
+  try { await pdfLib(); } catch (e) { toast('Libreria PDF non disponibile'); return; }
   const p = P(), ts = editorTakes(p, all);
   if (!ts.length) { toast('Nessun ciak da esportare'); return; }
-  const {jsPDF} = window.jspdf, doc = new jsPDF({unit:'mm', format:'a4'}), W = 210, M = 12;
+  const {jsPDF} = window.jspdf, doc = l10nDoc(new jsPDF({unit:'mm', format:'a4'})), W = 210, M = 12;
   const circled = t => t.rating === 'ok' || t.fav, real = ts.filter(t => !isVoid(t));
   const days = [...new Set(ts.map(t => t.dayId))].map(id => dayOf(p, id)).filter(Boolean).sort((a, b) => natCmp(a.date, b.date));
   doc.setFillColor(17,18,20); doc.rect(0, 0, W, 26, 'F');
@@ -1525,7 +1585,7 @@ async function exportEditor(all) {
     for (const d of dn) { const lines = doc.splitTextToSize(d.notes, W - 2*M); if (y + 6 + lines.length * 4 > 285) { doc.addPage(); y = 16; }
       doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text(`Note di giornata · G${d.n}`, M, y); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.text(lines, M, y + 5); y += 10 + lines.length * 4; } }
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Report per il montaggio · ${new Date().toLocaleString('it-IT')}`, M, 290); doc.text(`${i} / ${n}`, W - M, 290, {align:'right'}); }
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Report per il montaggio · ${new Date().toLocaleString(loc())}`, M, 290); doc.text(`${i} / ${n}`, W - M, 290, {align:'right'}); }
   deliver(doc.output('blob'), `${safeName(p.title)}_montaggio_${all ? 'completo' : 'G' + D().n + '_' + D().date}.pdf`);
 }
 // Avid Log Exchange: one line per camera file, Circled = Y for good takes / director's pick
@@ -1580,7 +1640,7 @@ function dictate(btn) {
   const ta = btn.closest('.dwrap')?.querySelector('textarea'); if (!ta) return;
   if (dictR) { dictR.stop(); return; }
   if (!SR) { toast('Dettatura non disponibile qui: usa il microfono della tastiera'); return; }
-  const r = new SR(); r.lang = 'it-IT'; r.interimResults = true; r.continuous = true;
+  const r = new SR(); r.lang = loc(); r.interimResults = true; r.continuous = true;
   const base = ta.value ? ta.value.replace(/\s*$/, ' ') : ''; let fin = '';
   r.onresult = e => { let mid = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t + ' '; else mid += t; }
     ta.value = (base + fin + mid).replace(/\s+$/, mid ? '' : ' '); ta.dispatchEvent(new Event('input', {bubbles:true})); };
@@ -1820,7 +1880,7 @@ function closeDay() {
     const ok = v => `<i class="ck ${v ? 'ok' : 'todo'}">${v ? '✓' : '!'}</i>`;
     const tf = (k, l) => `<div class="tfld"><label class="fld"><span>${l}</span><input type="time" data-df="${k}" data-day="${esc(d.id)}" value="${esc(d[k])}"></label><button type="button" class="now" data-a="wnow" data-k="${k}">Ora</button></div>`;
     openDlg(`<div class="dh"><h2>Chiudi giornata ${esc(d.n)}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
-      <p class="note" style="margin:-4px 0 12px">${esc(fmtDate(d.date))} · ${ts.length} ciak · ${fmtLong(sumDur(ts))} girati${d.closed ? ' · già chiusa alle ' + new Date(d.closed).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}) : ''}</p>
+      <p class="note" style="margin:-4px 0 12px">${esc(fmtDate(d.date))} · ${ts.length} ciak · ${fmtLong(sumDur(ts))} girati${d.closed ? ' · già chiusa alle ' + new Date(d.closed).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}) : ''}</p>
       <section class="wstep"><h3>${ok(d.call && d.first && d.wrap)} Orari</h3><div class="times">${tf('call','Convocazione')}${tf('first','Primo ciak')}${tf('wrap','Fine riprese')}</div></section>
       <section class="wstep"><h3>${ok(!unr.length)} Valutazioni</h3>${unr.length ? `<p class="note" style="margin:0 0 6px">${unr.length} ciak senza valutazione:</p>${unr.map(t => `<div class="wrow"><span>Sc.${esc(t.scene)}/${esc(t.shot)}/T${esc(t.take)} <small>${esc(t.time||'')}</small></span><span class="rpick h">${Object.keys(R).map(k => `<button type="button" class="${k}" data-a="wrate" data-id="${esc(t.id)}" data-r="${k}">${R[k].s}</button>`).join('')}</span></div>`).join('')}` : '<p class="note" style="margin:0">Tutti i ciak sono valutati.</p>'}</section>
       <section class="wstep"><h3>${ok(!noclip.length && !unver.length)} Nomi clip</h3><p class="note" style="margin:0 0 8px">${[noclip.length && `${noclip.length} ciak senza nome clip`, unver.length && `${unver.length} clip previste da verificare con la card`].filter(Boolean).join(' · ') || 'Tutte le clip sono verificate con la card.'}</p>${noclip.length || unver.length ? '<button type="button" class="btn sm" data-a="wclips">Verifica con i file della card</button>' : ''}</section>
@@ -1862,12 +1922,13 @@ function newCardDlg() {
 /* ---------- batch edit: many takes at once (lens swap, wrong slate, skipped clip) ---------- */
 function batchEdit() {
   const p = P(), ts = p.takes.filter(t => selIds.has(t.id)).sort(byTime); if (!ts.length) return;
-  const cam = {}, f = {scene:'', shot:'', take:''}, fc = {}; // fc: new first clip name per camera
+  const cam = {}, f = {scene:'', shot:'', take:''}, fc = {}; let conv = ''; // conv: convert shot names to another slate format, keeping the sequence // fc: new first clip name per camera
   const selCams = [...new Set(ts.flatMap(camsOf))], tsOf = c => ts.filter(t => camsOf(t).includes(c));
   const clipOf = (i, start) => { let v = start; for (let n = 0; n < i; n++) v = incClip(v); return v; };
   const preview = () => {
     const out = [];
     selCams.filter(c => fc[c]).forEach(c => { const l = tsOf(c); out.push((selCams.length > 1 ? `Cam ${c}: ` : '') + l.slice(0, 3).map((t, i) => `${isVoid(t) ? '∅' : 'T' + t.take}: ${clipFor(t, c) || '—'} → ${clipOf(i, fc[c])}`).join(' · ') + (l.length > 3 ? ` … fino a ${clipOf(l.length - 1, fc[c])}` : '')); });
+    if (conv && !f.shot) { const sh = [...new Map(ts.map(t => [t.scene + '|' + t.shot, t])).values()]; out.push(`Inq. ${sh.map(t => t.shot).join(', ')} → ${sh.map(t => seqShot(ts, t, conv, f.scene)).join(', ')}`); }
     if (f.take) { const real = ts.filter(t => !isVoid(t)); out.push(`Take ${real.map(t => t.take).join(', ')} → ${real.map((_, i) => (parseInt(f.take) || 1) + i).join(', ')}`); }
     return out.join('<br>');
   };
@@ -1878,6 +1939,8 @@ function batchEdit() {
       <button type="button" class="camsum2" data-a="cam"><span>Camera e setup ›</span><b>${esc(cs ? 'Da cambiare: ' + cs : 'Es. ottica diversa, diaframma, ISO, FPS…')}</b></button>
       <h3 class="cgh">Ciak</h3>
       <div class="grid2"><label class="fld"><span>Scena</span><input name="scene" value="${esc(f.scene)}" placeholder="non cambiare"></label><label class="fld"><span>Inquadratura</span><input name="shot" value="${esc(f.shot)}" placeholder="non cambiare" autocapitalize="characters"></label></div>
+      <p class="fld" style="margin:10px 0 6px"><span>Oppure converti il formato (A → 1, B → 2…)</span></p>
+      <div class="seg">${SHOT_STYLES.map(([k, code]) => `<button type="button" class="${conv === k ? 'on' : ''}" data-a="conv" data-v="${k}">${code}</button>`).join('')}</div>
       <h3 class="cgh">Rinumera in sequenza</h3>
       <div class="grid2">${selCams.map(c => `<label class="fld"><span>Clip${selCams.length > 1 ? ' cam ' + esc(c) : ''}, a partire da</span><input name="clip_${esc(c)}" value="${esc(fc[c]||'')}" placeholder="${esc(clipFor(tsOf(c)[0], c) || 'C0001')}" autocapitalize="characters" autocomplete="off"></label>`).join('')}<label class="fld"><span>Numero take, a partire da</span><input name="take" value="${esc(f.take)}" placeholder="non cambiare" inputmode="numeric"></label></div>
       <p class="note" id="bprev">${preview()}</p>
@@ -1887,20 +1950,21 @@ function batchEdit() {
       if (a === 'close') closeDlg();
       if (a === 'cam') camSheet(cam, {back: draw, title: `Camera · ${ts.length} take`, hint: 'Compila solo i valori da cambiare: quelli vuoti restano come sono in ogni take.'});
       if (a === 'ok') apply();
+      if (a === 'conv') { conv = conv === b.dataset.v ? '' : b.dataset.v; f.shot = ''; draw(); }
     });
     dform.oninput = e => { const n = e.target.name, v = e.target.value.trim(); if (n in f) f[n] = v; else if (n?.startsWith('clip_')) fc[n.slice(5)] = v; else return; $('#bprev').innerHTML = preview(); };
   };
   const apply = () => {
     const keys = CAM_GROUPS.flatMap(g => g[1]).map(([k]) => k).filter(k => cam[k]);
     const clipCams = selCams.filter(c => fc[c]);
-    if (!keys.length && !cam.cams?.length && !f.scene && !f.shot && !clipCams.length && !f.take) { toast('Non hai cambiato niente'); return; }
+    if (!keys.length && !cam.cams?.length && !f.scene && !f.shot && !conv && !clipCams.length && !f.take) { toast('Non hai cambiato niente'); return; }
     const before = ts.map(t => JSON.parse(JSON.stringify(t)));
     let n = 0;
     ts.forEach((t, i) => {
       keys.forEach(k => t[k] = cam[k]);
       if (cam.cams?.length) { t.cams = [...cam.cams]; t.cam = cam.cam; }
       if (f.scene) t.scene = f.scene;
-      if (f.shot) t.shot = f.shot;
+      if (f.shot) t.shot = f.shot; else if (conv) t.shot = seqShot(ts, t, conv);
       if (f.take && !isVoid(t)) t.take = String((parseInt(f.take) || 1) + n++);
       t.updated = Date.now();
     });
@@ -1909,10 +1973,16 @@ function batchEdit() {
     const sl = p.slate, prevClips = [sl.clip, {...(sl.xclips||{})}], latest = [...p.takes].sort(byTime).pop();
     if (ts[ts.length - 1] === latest) clipCams.forEach(c => { if (camsOf(latest).includes(c)) setClip(sl, c, incClip(clipFor(latest, c))); });
     const moved = clipCams.filter(c => ts[ts.length - 1] === latest).map(c => clipFor(sl, c)).filter(Boolean);
+    p.undo = {at: Date.now(), takes: before, slate: prevClips}; // stays until the next batch edit: the toast alone is too quick
     save(); closeDlg(); selMode = false; selIds.clear(); render();
-    toast(`${ts.length} take modificati${moved.length ? ' · prossima clip ' + moved.join(', ') : ''}`, 'Annulla', () => { ts.forEach((t, i) => { for (const k in t) if (!(k in before[i])) delete t[k]; Object.assign(t, before[i]); }); [sl.clip, sl.xclips] = prevClips; save(); render(); });
+    toast(`${ts.length} take modificati${moved.length ? ' · prossima clip ' + moved.join(', ') : ''}`, 'Annulla', () => undoBatch(p));
   };
   draw();
+}
+function undoBatch(p) {
+  const u = p.undo; if (!u) return;
+  u.takes.forEach(o => { const t = p.takes.find(x => x.id === o.id); if (!t) return; for (const k in t) if (!(k in o)) delete t[k]; Object.assign(t, o); });
+  [p.slate.clip, p.slate.xclips] = u.slate; delete p.undo; save(); render(); toast(`Modifica annullata su ${u.takes.length} take`);
 }
 /* ---------- slate format, switchable mid-shoot ---------- */
 function setShotStyle(p, style) {
@@ -1925,7 +1995,7 @@ function fmtDlg() {
     <p class="note" style="margin:-6px 0 12px">Scena · inquadratura · take. Puoi cambiarlo quando vuoi: la lavagna si converte subito (A = 1 = ${esc(p.slate.scene)}A).</p>
     <p class="note" style="margin:-6px 0 12px">Con 1-1A-1 l’inquadratura ha due tasti: <b>N°</b> cambia il numero (1A → 2A), <b>Lett.</b> la lettera (1A → 1B). Puoi anche toccare il riquadro e scrivere quello che vuoi, es. 12C o 4bis.</p>
     <div class="fmtopts">${SHOT_STYLES.map(([k, code, l, ex]) => `<button type="button" class="fmtopt ${p.shotStyle === k ? 'on' : ''}" data-a="pickfmt" data-v="${k}"><b>${code}</b><span>${l}<small>${ex}</small></span></button>`).join('')}</div>
-    <p class="note">I ciak già salvati restano come sono. Per rinominarli: Seleziona nella lista, poi Modifica.</p>`,
+    <p class="note">I ciak già salvati restano come sono. Per convertirli: Seleziona nella lista, poi Modifica → Converti il formato.</p>`,
   e => { const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'close') closeDlg();
     if (b.dataset.a === 'pickfmt') { setShotStyle(p, b.dataset.v); closeDlg(); vCiak(); } });
@@ -1968,9 +2038,12 @@ document.addEventListener('click', async e => {
     case 'edit': editTake(b.dataset.id); break;
     case 'selmode': selMode = !selMode; selIds.clear(); renderList(); break;
     case 'tsel': { const id = b.dataset.id; selIds.has(id) ? selIds.delete(id) : selIds.add(id); buzz(8); renderList(); break; }
+    case 'selgrp': { const ids = b.dataset.ids.split(' '), all = ids.every(i => selIds.has(i)); ids.forEach(i => all ? selIds.delete(i) : selIds.add(i)); buzz(8); renderList(); break; }
+    case 'selscene': { const ids = p.takes.filter(t => t.dayId === D().id && String(t.scene) === b.dataset.scene).map(t => t.id), all = ids.every(i => selIds.has(i)); ids.forEach(i => all ? selIds.delete(i) : selIds.add(i)); buzz(8); renderList(); toast(all ? `Scena ${b.dataset.scene}: ${ids.length} take tolti` : `Scena ${b.dataset.scene}: ${ids.length} take selezionati`); break; }
     case 'selall': { const ids = p.takes.filter(t => t.dayId === D().id).map(t => t.id); selIds = ids.every(i => selIds.has(i)) ? new Set() : new Set(ids); renderList(); break; }
     case 'selfrom': { const day = p.takes.filter(t => t.dayId === D().id).sort(byTime), i = day.findIndex(t => selIds.has(t.id)); day.slice(i).forEach(t => selIds.add(t.id)); renderList(); toast(`${selIds.size} take, dal primo selezionato in poi`); break; }
     case 'batch': batchEdit(); break;
+    case 'undobatch': undoBatch(P()); break;
     case 'fav': { const t = p.takes.find(x => x.id === b.dataset.id); if (!t) break; t.fav = !t.fav; if (t.fav && !t.rating) t.rating = 'ok'; save(); buzz(15); render(); toast(t.fav ? `★ Scelta regia: Sc.${t.scene}/${t.shot}/T${t.take}` : 'Scelta regia rimossa'); break; }
     case 'setup': camSheet(); break;
     case 'rolls': rollsOpenV = !b.classList.contains('open'); vCiak(); break;
@@ -2028,6 +2101,7 @@ document.addEventListener('click', async e => {
       [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));
       S.projects = S.projects.filter(y => y !== x); if (S.cur === x.id) S.cur = null; save(); toast('Progetto eliminato'); if (S.view === 'project' && !S.cur) goHome(); else render(); break; }
     case 'psort': S.psort = b.dataset.k; save(); vHome(); break;
+    case 'lang': if (b.dataset.k !== LANG) { S.lang = b.dataset.k; save(); location.reload(); } break; // reload: static labels were translated in place
     case 'theme': S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; render(); break;
     case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt = null; render(); } break;
   }
@@ -2036,6 +2110,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.cl
 
 /* ---------- boot ---------- */
 load();
+setLang(S.lang || autoLang());
 // on set the phone kills the app in background: reopen straight into the project used in the last 12 h
 const lastP = S.projects.find(x => x.id === S.cur), lastAt = lastP ? Math.max(lastP.opened || 0, ...lastP.takes.map(t => t.created || 0)) : 0;
 if (lastP && (lastP.slate.recStart || Date.now() - lastAt < 12 * 36e5)) openProject(lastP.id, false); else { S.view = 'home'; render(); }

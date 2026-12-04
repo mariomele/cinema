@@ -721,3 +721,11 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .ptab td.td{font-weight:800;color:var(--ok)}
 .ptab tr:last-child th,.ptab tr:last-child td{border-bottom:0}
 .pnote{margin:10px 0 0;font-size:13px}
+/* v31 language picker: five endonyms fit on a phone */
+.seg.langs button{padding:8px 6px;font-size:13px;flex:1 1 0;min-width:0}
+.undobar{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--s2);color:var(--ink);font-size:14px;font-weight:600}
+/* v31 select by shot / scene; full slate code on each take */
+.tn.code{font-size:19px;white-space:nowrap;min-width:0}
+.ghd .gsel{display:flex;align-items:center;gap:10px;text-align:left;min-height:40px}
+.ghd .gsel .tck{margin-left:0}
+.ghd:has(.gsel){align-items:center}
