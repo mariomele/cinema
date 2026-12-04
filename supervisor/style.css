@@ -755,13 +755,11 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 @media (hover:hover){.cfield:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}}
 .cdl{gap:8px;padding:2px 6px 2px 14px}
 .cdl>span{flex:0 0 34%;line-height:1.2}
-.cdial{position:relative;flex:1;min-width:0;height:42px;display:flex;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent);mask-image:linear-gradient(90deg,transparent,#000 40%,#000 60%,transparent)}
+.cdial{position:relative;flex:1;min-width:0;height:40px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;
+  border-radius:10px;background:var(--s2);box-shadow:inset 0 7px 6px -6px rgba(0,0,0,.45),inset 0 -7px 6px -6px rgba(0,0,0,.45);touch-action:pan-y}
 .cdial::-webkit-scrollbar{display:none}
-.cdial .sp{flex:0 0 50%;height:1px}
-.di{flex:none;scroll-snap-align:center;padding:0 9px;font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer}
-.di{line-height:30px;border-radius:8px}
-.di.on{color:var(--ink);font-weight:800;font-size:16px;background:var(--s2)}
+.di{height:40px;line-height:40px;scroll-snap-align:center;text-align:center;font-size:16px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;font-variant-numeric:tabular-nums}
+.di[data-v=""]{color:var(--mute);font-weight:500}
 .cmore{flex:none;width:34px;height:34px;border-radius:10px;color:var(--mute);font-size:15px}
 .cmore:active{background:var(--s2)}
 /* camera sheet: cameras row, folding groups, native ISO dot */

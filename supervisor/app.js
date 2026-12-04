@@ -1299,7 +1299,7 @@ function camSheet(o = P().slate, opt = {}) {
   const tile = ([k, l, short]) => { l = short || l;
     if (k === 'nd' && sp.nd === false) return `<div class="cfield" data-nil><span>${esc(l)}</span><b class="noarr">Non presente · usa i Filtri</b></div>`;
     if (PAGE_KEYS.includes(k)) return `<button type="button" class="cfield" ${o[k] ? '' : 'data-nil'} data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b></button>`;
-    return `<div class="cfield cdl" data-k="${k}"><span>${esc(l)}</span><div class="cdial" data-k="${k}"><i class="sp"></i>${['', ...strip(k)].map(v => `<div class="di ${k === 'iso' && nat.includes(v) ? 'nat' : ''}" data-v="${esc(v)}">${esc(v ? camFmt(k, v) : '—')}</div>`).join('')}<i class="sp"></i></div>
+    return `<div class="cfield cdl" data-k="${k}"><span>${esc(l)}</span><div class="cdial" data-k="${k}">${['', ...strip(k)].map(v => `<div class="di ${k === 'iso' && nat.includes(v) ? 'nat' : ''}" data-v="${esc(v)}">${esc(v ? camFmt(k, v) : '—')}</div>`).join('')}</div>
       <button type="button" class="cmore" data-a="pick" data-k="${k}" aria-label="Scrivi a mano">✎</button></div>`; };
   const gsum = fs => fs.map(([k]) => camFmt(k, o[k])).filter(Boolean).join(' · ') || 'Niente impostato';
   const open = S.camOpen || {};
@@ -1323,7 +1323,7 @@ function camSheet(o = P().slate, opt = {}) {
   });
   dform.onsubmit = e => e.preventDefault();
   // dials measure themselves, so a folded group sets its dials up when first opened
-  const initDials = root => root.querySelectorAll('.cdial:not([data-on])').forEach(el => { if (!el.clientWidth) return; el.dataset.on = 1;
+  const initDials = root => root.querySelectorAll('.cdial:not([data-on])').forEach(el => { if (!el.clientHeight) return; el.dataset.on = 1;
     dial(el, o[el.dataset.k] || '', v => { const k = el.dataset.k; o[k] = v; pushRecent(k, v); if (live) save();
       dform.querySelector('.csum').textContent = camSummary(o) || 'Scorri un valore per sceglierlo';
       const d = el.closest('details'); if (d) d.querySelector('em').textContent = gsum(CAM_GROUPS[d.dataset.g][1]); }); });
@@ -1340,20 +1340,19 @@ const CATALOG = {
 const pushRecent = (k, v) => { if (!v) return; S.recent = S.recent || {}; const r = (S.recent[k] || []).filter(x => x !== v); r.unshift(v); S.recent[k] = r.slice(0, 8); };
 /* ---------- scroll wheels (iOS-style picker): the row under the centre band is the choice ---------- */
 const WH = 44;
-// sideways dial: the value under the centre is picked when scrolling stops
+// one-value drum: scroll up/down, the value showing is picked when scrolling stops
 function dial(el, sel, onPick) {
-  const items = [...el.querySelectorAll('.di')], mid = x => x.offsetLeft + x.offsetWidth / 2;
+  const items = [...el.querySelectorAll('.di')], mid = x => x.offsetTop + x.offsetHeight / 2;
   let cur = items.find(x => x.dataset.v === sel) || items[0], t = 0, armed = false;
   const mark = () => items.forEach(x => x.classList.toggle('on', x === cur));
-  const centre = () => { el.scrollLeft = mid(cur) - el.clientWidth / 2; };
+  const centre = () => { el.scrollTop = mid(cur) - el.clientHeight / 2; };
   centre(); mark(); requestAnimationFrame(centre);
   // only a touch, wheel or click may change the value: layout and programmatic scrolls must never clear it
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => el.addEventListener(ev, () => armed = true, {passive:true}));
   el.addEventListener('scroll', () => { if (!armed) return; clearTimeout(t); t = setTimeout(() => {
-    if (!el.isConnected || !el.clientWidth || !dlg.open) return; // closing the sheet resets scroll: not a choice
-    const c = el.scrollLeft + el.clientWidth / 2, x = items.reduce((a, b) => Math.abs(mid(b) - c) < Math.abs(mid(a) - c) ? b : a);
+    if (!el.isConnected || !el.clientHeight || !dlg.open) return; // closing the sheet resets scroll: not a choice
+    const c = el.scrollTop + el.clientHeight / 2, x = items.reduce((a, b) => Math.abs(mid(b) - c) < Math.abs(mid(a) - c) ? b : a);
     if (x === cur) return; cur = x; mark(); buzz(4); onPick(x.dataset.v); }, 110); }, {passive:true});
-  el.addEventListener('click', e => { const x = e.target.closest('.di'); if (x) el.scrollTo({left: mid(x) - el.clientWidth / 2, behavior:'smooth'}); });
 }
 function wheel(el, items, sel, fmt, onPick, cls) {
   let cur = -1, t = 0;
