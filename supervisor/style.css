@@ -729,3 +729,7 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .ghd .gsel{display:flex;align-items:center;gap:10px;text-align:left;min-height:40px}
 .ghd .gsel .tck{margin-left:0}
 .ghd:has(.gsel){align-items:center}
+.lngb{flex:none;height:36px;min-width:40px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--s2);font:700 13px/1 var(--cond);letter-spacing:.06em;color:var(--ink)}
+.langlist{display:grid;gap:6px;margin-top:4px}
+.langlist button{text-align:left;padding:14px 16px;border-radius:12px;background:var(--s2);font-size:17px;font-weight:600}
+.langlist button.on{background:var(--ink);color:var(--bg)}

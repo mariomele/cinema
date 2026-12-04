@@ -261,21 +261,36 @@ const trWith = (D, s) => {
 const tr = s => trWith(DICT, s), trPdf = s => trWith(DICT_PDF, s);
 const SKIP_TR = 'textarea,script,style,.notr';
 const trDone = new WeakMap(); // text node → value we wrote, so our own write is not translated again
-const trText = n => { if (trDone.get(n) === n.nodeValue) return; const v = tr(n.nodeValue); if (v !== n.nodeValue) { n.nodeValue = v; trDone.set(n, v); } };
+const trOrig = new WeakMap(); // node or element → its Italian text/attributes, so the language can change live
+const trText = n => { if (trDone.get(n) === n.nodeValue) return; const v = tr(n.nodeValue); if (v !== n.nodeValue) { trOrig.set(n, n.nodeValue); n.nodeValue = v; trDone.set(n, v); } };
 function trTree(root) {
   if (!DICT) return;
   if (root.nodeType === 3) { if (!root.parentElement?.closest(SKIP_TR)) trText(root); return; }
   if (root.nodeType !== 1 || root.closest(SKIP_TR)) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) if (!n.parentElement.closest(SKIP_TR)) trText(n);
-  for (const el of [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')]) for (const a of ['placeholder','aria-label','title']) { const v = el.getAttribute?.(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
+  for (const el of [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')]) for (const a of ['placeholder','aria-label','title']) { const v = el.getAttribute?.(a); if (v) { const t = tr(v); if (t !== v) { const o = trOrig.get(el) || {}; o[a] ??= v; trOrig.set(el, o); el.setAttribute(a, t); } } }
 }
 const trObs = new MutationObserver(ms => { for (const m of ms) if (m.type === 'characterData') trTree(m.target); else m.addedNodes.forEach(trTree); });
 function setLang(l) {
   LANG = LOCALE[l] ? l : 'it'; const L = self.L10N || {};
   DICT = LANG === 'it' ? null : compile(L[LANG]); DICT_PDF = LANG === 'zh' ? compile(L.en) : DICT;
   document.documentElement.lang = LANG; trObs.disconnect();
-  if (DICT) { trObs.observe(document.body, {childList:true, subtree:true, characterData:true}); trTree(document.body); document.title = tr('Script Supervisor · Note di edizione'); }
+  if (DICT) { trObs.observe(document.body, {childList:true, subtree:true, characterData:true}); trTree(document.body); }
+  document.title = tr('Script Supervisor · Note di edizione');
+  const b = $('#langBtn'); if (b) b.textContent = LANG === 'zh' ? '中' : LANG.toUpperCase();
+}
+function switchLang(l) {
+  if (l === LANG) return; S.lang = l; save();
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; // back to Italian, then translate again
+  while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
+  for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
+  setLang(l); render();
+}
+function langMenu() {
+  openDlg(`<div class="dh"><h2>Lingua</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <div class="langlist notr">${LANGS.map(([k,l]) => `<button type="button" class="${LANG===k?'on':''}" data-k="${k}" lang="${k}">${l}</button>`).join('')}</div>`,
+    e => { const b = e.target.closest('[data-k]'); if (b) { closeDlg(); switchLang(b.dataset.k); } else if (e.target.closest('[data-a=close]')) closeDlg(); });
 }
 const autoLang = () => (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LOCALE[x]) || 'en';
 const dlg = $('#dlg'), dform = $('#dlgForm');
@@ -2125,7 +2140,8 @@ document.addEventListener('click', async e => {
       [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));
       S.projects = S.projects.filter(y => y !== x); if (S.cur === x.id) S.cur = null; save(); toast('Progetto eliminato'); if (S.view === 'project' && !S.cur) goHome(); else render(); break; }
     case 'psort': S.psort = b.dataset.k; save(); vHome(); break;
-    case 'lang': if (b.dataset.k !== LANG) { S.lang = b.dataset.k; save(); location.reload(); } break; // reload: static labels were translated in place
+    case 'lang': switchLang(b.dataset.k); break;
+    case 'langmenu': langMenu(); break;
     case 'theme': S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; render(); break;
     case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt = null; render(); } break;
   }
