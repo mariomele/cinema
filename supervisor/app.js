@@ -841,12 +841,26 @@ function dayHint(p) {
 }
 function projStats(p) { const c = rateCounts(p.takes), sd = p.scenes.filter(s => s.done).length;
   return [`${c.all} ciak`, c.ok && `${c.ok} buone`, `${p.days.length} ${p.days.length === 1 ? 'giornata' : 'giornate'}`, p.scenes.length && `${sd}/${p.scenes.length} scene`].filter(Boolean).join(' · '); }
+function appSettings() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `      <div class="card" style="margin-top:28px"><h3 style="margin-bottom:6px">Impostazioni dell’app</h3>
+        <div class="tog"><div><b>Schermo sempre acceso</b><span>Il telefono non si spegne mentre l’app è aperta.</span></div><button type="button" class="sw ${S.wake?'on':''}" data-a="wake" aria-pressed="${!!S.wake}" aria-label="Schermo sempre acceso"></button></div>
+        <p class="fld" style="margin:12px 0 6px"><span>Aspetto</span></p>
+        <div class="seg">${[['auto','Auto'],['light','Chiaro · sole'],['dark','Scuro']].map(([k,l])=>`<button type="button" class="${(S.theme||'auto')===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
+        <p class="fld" style="margin:14px 0 6px"><span>Lingua</span></p>
+        <div class="seg langs notr">${LANGS.map(([k,l]) => `<button type="button" class="${LANG===k?'on':''}" data-a="lang" data-k="${k}" lang="${k}">${l}</button>`).join('')}</div>
+        <p class="fld" style="margin:14px 0 6px"><span>App sul telefono</span></p>
+        ${standalone() ? '<p class="note" style="margin:0">Stai usando l’app installata. Funziona anche senza rete.</p>'
+          : installEvt ? '<button type="button" class="btn pri" data-a="install" style="width:100%">Installa Script Supervisor</button>'
+          : `<p class="note" style="margin:0">${ios ? 'Su iPhone: in Safari tocca Condividi e poi “Aggiungi alla schermata Home”.' : 'Dal menu del browser scegli “Installa app” o “Aggiungi a schermata Home”.'}</p>`}
+        <p class="note">I dati restano su questo dispositivo anche chiudendo l’app. A fine giornata fai un backup dalla scheda Progetto.</p>
+      </div>`;
+}
 function vHome() {
   const list = [...S.projects].sort((a,b) => (b.opened||b.created||0) - (a.opened||a.created||0));
   const [first, ...rest] = list, sort = S.psort || 'recent', coll = new Intl.Collator('it', {sensitivity:'base', numeric:true});
   if (sort === 'az') rest.sort((a, b) => coll.compare(a.title, b.title));
   if (sort === 'client') rest.sort((a, b) => coll.compare(a.client || '\uffff', b.client || '\uffff') || coll.compare(a.title, b.title));
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   $('#v-home').innerHTML = `
     <div class="sec">
       <h1 class="hh">Progetti</h1>
@@ -868,18 +882,7 @@ function vHome() {
         <button type="button" class="pmain" data-a="openproj" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span>${esc([sort === 'client' ? '' : x.client, dayRange(x), projStats(x)].filter(Boolean).join(' · '))}</span></button>
         <button type="button" class="pdel" data-a="delproj" data-id="${esc(x.id)}" aria-label="Elimina ${esc(x.title)}">✕</button></div>`; }).join('')}</div>
       <p class="note pnone" hidden>Nessun progetto trovato.</p>` : ''}
-      <div class="card" style="margin-top:28px"><h3 style="margin-bottom:6px">Impostazioni dell’app</h3>
-        <div class="tog"><div><b>Schermo sempre acceso</b><span>Il telefono non si spegne mentre l’app è aperta.</span></div><button type="button" class="sw ${S.wake?'on':''}" data-a="wake" aria-pressed="${!!S.wake}" aria-label="Schermo sempre acceso"></button></div>
-        <p class="fld" style="margin:12px 0 6px"><span>Aspetto</span></p>
-        <div class="seg">${[['auto','Auto'],['light','Chiaro · sole'],['dark','Scuro']].map(([k,l])=>`<button type="button" class="${(S.theme||'auto')===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
-        <p class="fld" style="margin:14px 0 6px"><span>Lingua</span></p>
-        <div class="seg langs notr">${LANGS.map(([k,l]) => `<button type="button" class="${LANG===k?'on':''}" data-a="lang" data-k="${k}" lang="${k}">${l}</button>`).join('')}</div>
-        <p class="fld" style="margin:14px 0 6px"><span>App sul telefono</span></p>
-        ${standalone() ? '<p class="note" style="margin:0">Stai usando l’app installata. Funziona anche senza rete.</p>'
-          : installEvt ? '<button type="button" class="btn pri" data-a="install" style="width:100%">Installa Script Supervisor</button>'
-          : `<p class="note" style="margin:0">${ios ? 'Su iPhone: in Safari tocca Condividi e poi “Aggiungi alla schermata Home”.' : 'Dal menu del browser scegli “Installa app” o “Aggiungi a schermata Home”.'}</p>`}
-        <p class="note">I dati restano su questo dispositivo anche chiudendo l’app. A fine giornata fai un backup dalla scheda Progetto.</p>
-      </div>
+      ${appSettings()}
       <p class="credit">Created by <b>Mario Mele</b></p>
     </div>`;
   $('#impIn').onchange = importBackup;
@@ -910,26 +913,30 @@ function newProjectDlg() {
       <label class="fld"><span>Produzione</span><input name="production" value=""></label>
       <label class="fld"><span>Regia</span><input name="director" value=""></label>
       <label class="fld"><span>Segretaria di edizione</span><input name="supervisor" value=""></label>
-      <label class="fld full"><span>Location</span><input name="location"></label>
-      <label class="fld"><span>Prima giornata</span><input type="date" name="start" value="${esc(localDate())}"></label>
-      <label class="fld"><span>Giornate di ripresa</span><input name="n" type="number" min="1" max="60" value="1" inputmode="numeric"></label>
       <label class="fld full"><span>Formato ciak · inquadrature</span><select name="shotStyle">${SHOT_STYLES.map(([k, code, l, ex]) => `<option value="${k}" ${(ref.shotStyle||'let')===k?'selected':''}>${code} · ${l} (${ex})</option>`).join('')}</select></label>
     </div>
-    <p class="note">Le giornate sono consecutive: puoi cambiare date e aggiungerne altre dopo, nella scheda Progetto.</p>
+    <div class="lhead" style="margin-top:14px"><h3>Giornate di ripresa</h3><button type="button" class="btn sm" data-a="nday+">+ Giornata</button></div>
+    <div id="ndays"></div>
+    <p class="note">Data e location di ogni giornata. Si cambiano anche dopo, nella scheda Progetto.</p>
     <div class="dact"><button type="button" class="btn" data-a="close">Annulla</button><button type="button" class="btn pri" data-a="ok">Crea e apri</button></div>`,
   e => {
-    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    const el = e.target.closest('[data-a]'), a = el?.dataset.a; if (!a) return;
     if (a === 'close') closeDlg();
+    if (a === 'nday+') { const r = [...$('#ndays').children].pop(), [y,m,d] = (r?.querySelector('[type=date]').value || localDate()).split('-').map(Number);
+      addRow(localDate(new Date(y, m-1, d+1)), r?.querySelector('[name=dloc]').value || ''); }
+    if (a === 'nday-') { if ($('#ndays').children.length > 1) el.closest('.dayed').remove(); }
     if (a === 'ok') {
       const fd = new FormData(dform), g = k => String(fd.get(k)||'').trim();
       if (!g('title')) { toast('Dai un titolo al progetto'); dform.title.focus(); return; }
-      const n = Math.min(60, Math.max(1, parseInt(g('n')) || 1)), [y,m,d] = (g('start') || localDate()).split('-').map(Number);
-      const dates = Array.from({length:n}, (_, i) => localDate(new Date(y, m-1, d+i)));
-      const np = newProject({title:g('title'), client:g('client'), production:g('production'), director:g('director'), location:g('location'), dates});
+      const rows = [...$('#ndays').children].map(r => ({date: r.querySelector('[type=date]').value || localDate(), location: r.querySelector('[name=dloc]').value.trim()})).sort((x, y) => x.date.localeCompare(y.date));
+      const np = newProject({title:g('title'), client:g('client'), production:g('production'), director:g('director'), dates: rows.map(r => r.date)});
+      np.days.forEach((d, i) => d.location = rows[i].location);
       np.supervisor = g('supervisor'); np.shotStyle = g('shotStyle') || 'let'; np.slate.shot = firstShot(np, np.slate.scene);
       S.projects.push(np); closeDlg(); openProject(np.id); toast('Progetto creato');
     }
   });
+  const addRow = (date, loc) => $('#ndays').insertAdjacentHTML('beforeend', `<div class="dayed"><input type="date" value="${esc(date)}" aria-label="Data"><input name="dloc" value="${esc(loc)}" placeholder="Location" aria-label="Location"><button type="button" class="btn sm" data-a="nday-" aria-label="Togli giornata">✕</button></div>`);
+  addRow(localDate(), '');
 }
 function vProgetto() {
   const p = P(), d = D();
@@ -940,10 +947,11 @@ function vProgetto() {
       <div class="grid2">${pf('title','Titolo',1)}${pf('client','Cliente')}${pf('production','Produzione')}${pf('director','Regia')}${pf('dop','Direttore della fotografia')}${pf('supervisor','Segretaria di edizione')}${pf('format','Camera / formato')}${pf('fps','FPS')}</div>
     </div>
     <div class="card"><div class="lhead"><h3>Giornate</h3><button type="button" class="btn sm" data-a="addday">+ Giornata</button></div>
-      <div class="plist">${p.days.map(x => `<div class="pi"><div class="t"><b>Giornata ${esc(x.n)} · ${esc(fmtDate(x.date))}${x.date===localDate()?' · oggi':''}${x.closed?' · chiusa':''}</b><span>${esc(x.location||'Location da inserire')} · ${p.takes.filter(t=>t.dayId===x.id).length} ciak</span></div>
+      <div class="plist">${p.days.map(x => `<div class="pi"><div class="t"><b>Giornata ${esc(x.n)}${x.date===localDate()?' · oggi':''}${x.closed?' · chiusa':''} · ${p.takes.filter(t=>t.dayId===x.id).length} ciak</b>
+          <div class="dayed"><input type="date" data-df="date" data-day="${esc(x.id)}" value="${esc(x.date)}" aria-label="Data"><input data-df="location" data-day="${esc(x.id)}" value="${esc(x.location)}" placeholder="Location" aria-label="Location"></div></div>
         ${x.id===d.id?'<span class="note" style="margin:0">In uso</span>':`<button type="button" class="btn sm" data-a="pickday" data-id="${esc(x.id)}">Usa</button>`}
         ${p.days.length>1?`<button type="button" class="btn sm danger" data-a="delday" data-id="${esc(x.id)}" aria-label="Elimina giornata">✕</button>`:''}</div>`).join('')}</div>
-      <p class="note">Date e orari di ogni giornata si modificano nel Report.</p>
+      <p class="note">Gli orari di ogni giornata si scrivono nel Report.</p>
     </div>
     <div class="card"><h3>Esporta</h3>
       <div class="exp">
@@ -969,6 +977,7 @@ function vProgetto() {
         <button type="button" class="btn sm danger" data-a="purge" data-id="${esc(t.id)}" aria-label="Cancella per sempre">✕</button></div>`).join('')}</div>`
       : '<p class="note" style="margin:0">Vuoto. I ciak eliminati finiscono qui e si possono ripristinare.</p>'}
     </div>
+    ${appSettings()}
     <div class="card"><button type="button" class="linkdel" data-a="delproj" data-id="${esc(p.id)}" style="width:100%;justify-content:center">Elimina questo progetto…</button></div>
     </div>`;
 }
