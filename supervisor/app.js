@@ -944,6 +944,7 @@ function vReport() {
         <button type="button" class="btn pri" data-a="editor">Report montaggio<small>PDF · file clip, buone, note</small></button>
         <button type="button" class="btn" data-a="ale">Avid ALE<small>metadati per Media Composer</small></button>
         <button type="button" class="btn" data-a="pdfday">Rapporto di edizione<small>PDF della giornata con foto</small></button>
+        <button type="button" class="btn" data-a="claudemd">Note per Claude<small>.md · sync audio e tag in DaVinci</small></button>
       </div>
       <p class="note" style="margin:8px 0 0">Excel, DaVinci Resolve e i file di tutte le giornate sono nella scheda Progetto.</p>
       <button type="button" class="btn" data-a="clipmatch" style="width:100%;margin-top:8px">Abbina i nomi clip dalla card</button>
@@ -1030,6 +1031,28 @@ function openProject(id, push = true) {
   save(); if (push) try { history.pushState({v:'project'}, ''); } catch (e) {}
   render(); scrollTo({top:0});
 }
+// tap on the project title: switch project, go home, language and look, from anywhere in the project
+function projMenu() {
+  const cur = P(), others = [...S.projects].filter(x => x.id !== cur.id).sort((a, b) => (b.opened||b.created||0) - (a.opened||a.created||0)).slice(0, 5);
+  openDlg(`<div class="dh"><h2>Progetti</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <div class="pmcur"><b>${esc(cur.title)}</b><span>${esc([cur.client, projStats(cur)].filter(Boolean).join(' · '))}</span>
+      <button type="button" class="btn sm" data-a="pmtab">Dati del progetto</button></div>
+    ${others.length ? `<p class="fld" style="margin:14px 0 6px"><span>Passa a</span></p><div class="pmlist">${others.map(x => `<button type="button" data-a="pmopen" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span>${esc([x.client, dayHint(x)].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>` : ''}
+    <div class="row" style="margin-top:10px"><button type="button" class="btn" data-a="pmhome" style="flex:1">Tutti i progetti</button><button type="button" class="btn" data-a="pmnew" style="flex:1">+ Nuovo progetto</button></div>
+    <p class="fld" style="margin:16px 0 6px"><span>Lingua</span></p>
+    <div class="seg langs notr">${LANGS.map(([k,l]) => `<button type="button" class="${LANG===k?'on':''}" data-a="pmlang" data-k="${k}" lang="${k}">${l}</button>`).join('')}</div>
+    <p class="fld" style="margin:14px 0 6px"><span>Aspetto</span></p>
+    <div class="seg">${[['auto','Auto'],['light','Chiaro · sole'],['dark','Scuro']].map(([k,l]) => `<button type="button" class="${(S.theme||'auto')===k?'on':''}" data-a="pmtheme" data-k="${k}">${l}</button>`).join('')}</div>`,
+  e => { const b = e.target.closest('[data-a]'), a = b?.dataset.a; if (!a) return;
+    if (a === 'close') closeDlg();
+    if (a === 'pmtab') { closeDlg(); S.tab = 'progetto'; save(); render(); scrollTo({top:0}); }
+    if (a === 'pmopen') { closeDlg(); openProject(b.dataset.id, false); toast(P().title); }
+    if (a === 'pmhome') { closeDlg(); goHome(); }
+    if (a === 'pmnew') newProjectDlg();
+    if (a === 'pmlang') { closeDlg(); switchLang(b.dataset.k); }
+    if (a === 'pmtheme') { S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme;
+      b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); } });
+}
 function goHome(fromPop = false) {
   if (S.view === 'home') return;
   S.view = 'home'; save(); render(); scrollTo({top:0});
@@ -1092,6 +1115,7 @@ function vProgetto() {
         <button type="button" class="btn" data-a="xlsx">Excel<small>ciak, buone, scene, giornate</small></button>
         <button type="button" class="btn" data-a="resolve">DaVinci Resolve<small>CSV metadati, per nome clip</small></button>
         <button type="button" class="btn" data-a="ale" data-all="1">Avid ALE<small>tutte le giornate</small></button>
+        <button type="button" class="btn" data-a="claudemd" data-all="1">Note per Claude<small>.md · sync audio e tag in DaVinci</small></button>
       </div>
       <p class="note" style="margin:8px 0 0">I file della sola giornata sono nella scheda Report.</p>
       <button type="button" class="btn" data-a="clipmatch" style="width:100%;margin-top:8px">Abbina clip dalla card (giornata ${esc(d.n)})</button>
@@ -1880,6 +1904,44 @@ function exportResolve() {
   const missing = rows.filter(t => !camClips(t).length).length; if (missing) setTimeout(() => toast(`${missing} ciak senza nome clip non esportati`), 2600);
 }
 
+// Markdown sheet for Claude with the DaVinci Resolve MCP: instructions + one row per camera file, to sync audio and colour/flag takes
+function exportClaude(all) {
+  const p = P(), ts = editorTakes(p, all).sort((a, b) => natCmp(a.scene, b.scene) || natCmp(a.shot, b.shot) || natCmp(a.take, b.take) || byTime(a, b));
+  if (!ts.length) { toast('Nessun ciak da esportare'); return; }
+  const cell = v => String(v ?? '').replace(/\|/g, '/').replace(/[\r\n]+/g, ' ').trim() || '—';
+  const st = t => isVoid(t) ? 'void' : ({ok:'good', hold:'hold', ng:'ng'})[t.rating] || 'unrated';
+  const rows = ts.flatMap(t => (camsOf(t).length ? camsOf(t) : [t.cam]).map(c => [clipFor(t, c), c, cardFor(t, c), t.scene, t.shot, t.take, st(t), t.fav ? 'yes' : '', tcFor(t, c), fmtDur(t.dur), t.sound, t.lens, (t.tags || []).map(x => tr(x)).join(', '), t.notes, 'G' + (dayOf(p, t.dayId)?.n || '')].map(cell).join(' | ')));
+  const days = all ? p.days : [D()], lang = (LANGS.find(([k]) => k === LANG) || [, 'Italiano'])[1];
+  const md = `# ${p.title} · Script supervisor notes for DaVinci Resolve
+
+${[p.client && 'Client: ' + p.client, p.director && 'Director: ' + p.director, p.production && 'Production: ' + p.production].filter(Boolean).join(' · ')}
+Shoot days: ${days.map(d => `G${d.n} ${d.date}${d.location ? ' (' + d.location + ')' : ''}`).join(', ')} · Project fps: ${p.fps || 25} · Exported ${new Date().toISOString().slice(0, 16).replace('T', ' ')} from Script Supervisor
+
+## Instructions for Claude
+
+You have access to DaVinci Resolve through its MCP server. Use the table below, written on set by the script supervisor, to prepare the footage in the Resolve project the user has open. Reply to the user in ${lang}.
+
+1. **Look first.** Read the current project and its media pool (all bins). Do not delete, rename, move or relink anything unless the user asks.
+2. **Match clips.** Each row is one camera file. Match it to a media pool clip by the \`Clip\` column against the clip name and file name, case-insensitive, ignoring the extension and any suffix the camera adds (e.g. \`A001C003\` matches \`A001C003_240512_R1AB.mov\`). If \`Clip\` is empty, match by camera reel/card (\`Card\`) and start timecode (\`TC in\`, within 2 seconds). List the rows you could not match and the media pool clips that match no row.
+3. **Sync audio.** For each matched video clip, find its sound file: by the \`Audio\` column if it is filled (sound roll or file name), otherwise among the audio-only clips in the media pool. Sync with \`MediaPool.AutoSyncAudio([video, audio], {resolve.AUDIO_SYNC_MODE: resolve.AUDIO_SYNC_TIMECODE, resolve.AUDIO_SYNC_RETAIN_EMBEDDED_AUDIO: True, resolve.AUDIO_SYNC_RETAIN_VIDEO_METADATA: True})\`. If timecode does not line up, retry that pair with \`resolve.AUDIO_SYNC_WAVEFORM\`. Skip rows tagged MOS and void (\`Status\` = void) rows. Report which clips were synced and how.
+4. **Tag the takes** on each matched video clip (media pool item):
+   - \`SetClipColor\`: good → **Green**, hold → **Yellow**, ng → **Orange**, void → **Brown**, unrated → leave as is. (Resolve clip colours have no red: Orange stands for NG.)
+   - \`AddFlag\`: good → **Green**, hold → **Yellow**, ng → **Red**. Director's pick (\`Pick\` = yes) also gets a **Blue** flag.
+   - \`SetMetadata\`: \`Scene\`, \`Shot\`, \`Take\`, \`Camera #\` (Cam), \`Roll Card #\` (Card), \`Good Take\` = "true" for good or picked takes, \`Comments\` = Notes, \`Keywords\` = Tags plus the status word (Good, Hold, NG), \`Description\` = lens.
+5. **Ask before extra steps**, then offer them: bins \`Good\`, \`Hold\`, \`NG\` with the matched clips; a timeline of the good takes in scene and shot order, synced audio included.
+6. **Finish with a short summary**: clips matched, synced, coloured and flagged, and everything left unmatched.
+
+Status meaning: good = buona (use it), hold = riserva (backup), ng = scarto (do not use), void = camera rolled without a take, unrated = not judged on set.
+
+## Takes
+
+| Clip | Cam | Card | Scene | Shot | Take | Status | Pick | TC in | Duration | Audio | Lens | Tags | Notes | Day |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+${rows.join('\n').replace(/^/gm, '| ').replace(/$/gm, ' |')}
+${days.some(d => d.notes) ? `\n## Day notes\n\n${days.filter(d => d.notes).map(d => `- G${d.n}: ${cell(d.notes)}`).join('\n')}\n` : ''}`;
+  deliver(new Blob([md], {type:'text/markdown'}), `${safeName(p.title)}_claude_davinci_${all ? 'completo' : 'G' + D().n}.md`);
+}
+
 /* ---------- continuity pages in PDF ---------- */
 async function pdfContinuity(doc, p, scenes, W, M) {
   const sc = scenes.filter(s => (s.cont && Object.values(s.cont).some(Boolean)) || (s.photos||[]).length);
@@ -2343,6 +2405,7 @@ document.addEventListener('click', async e => {
     case 'importscript': importScript(); break;
     case 'resolve': exportResolve(); break;
     case 'editor': exportEditor(b.dataset.all === '1'); break;
+    case 'claudemd': exportClaude(b.dataset.all === '1'); break;
     case 'ale': exportALE(b.dataset.all === '1'); break;
     case 'shotstyle': setShotStyle(p, b.dataset.v); if (dlg.open) closeDlg(); render(); break;
     case 'fmt': fmtDlg(); break;
@@ -2384,6 +2447,7 @@ document.addEventListener('click', async e => {
     case 'psort': S.psort = b.dataset.k; save(); vHome(); break;
     case 'lang': switchLang(b.dataset.k); break;
     case 'langmenu': langMenu(); break;
+    case 'pmenu': projMenu(); break;
     case 'theme': S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; render(); break;
     case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt = null; render(); } break;
   }

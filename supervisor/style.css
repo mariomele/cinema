@@ -580,7 +580,7 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .take{border-left-width:1px;border-radius:14px;margin-bottom:8px;gap:4px;transition:background .15s}
 .take.r-ok{border-left-color:var(--line);background:linear-gradient(90deg,var(--okb),var(--s1) 38%)}
 .take.r-hold{border-left-color:var(--line);background:linear-gradient(90deg,var(--holdb),var(--s1) 38%)}
-.take.r-ng{border-left-color:var(--line);opacity:.78}
+.take.r-ng{border-left-color:var(--line);background:linear-gradient(90deg,var(--ngb),var(--s1) 38%)}
 .take.r-ok .tn{color:var(--ok)}.take.r-hold .tn{color:var(--hold)}.take.r-ng .tn{color:var(--ng)}
 .tmain{padding:10px 4px 10px 6px;grid-template-columns:auto minmax(0,1fr)}
 .tn{grid-row:span 4;font-size:32px;min-width:46px}
@@ -812,3 +812,13 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .dirty{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:8px 8px 8px 12px;border-radius:12px;background:var(--holdb);color:var(--ink);font-weight:700;font-size:14px}
 /* language lives in the app settings: inside a project the header keeps its space for the title */
 body:not(.homemode) .lngb{display:none}
+/* project menu from the title */
+.ptxt{min-width:0}
+.pchev{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-left:-4px}
+body.homemode .pchev{display:none}
+.pmcur{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--s2);border:1px solid var(--line)}
+.pmcur b{font:700 19px/1.15 var(--cond)}.pmcur span{font-size:13px;color:var(--mute)}
+.pmcur .btn{justify-self:start;margin-top:8px}
+.pmlist{display:grid;gap:6px}
+.pmlist button{display:grid;gap:2px;text-align:left;padding:11px 14px;border-radius:12px;background:var(--s1);border:1px solid var(--line);min-height:48px}
+.pmlist b{font-weight:700;font-size:16px}.pmlist span{font-size:13px;color:var(--mute)}
