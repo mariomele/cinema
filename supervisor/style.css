@@ -738,3 +738,4 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .frow .dtags{flex:1;gap:4px}
 .frow .chip{min-width:42px;min-height:36px;padding:0 7px;justify-content:center;font-size:14px}
 .fsolo{margin-top:8px}
+.bkbar{box-shadow:inset 3px 0 0 var(--hold)}

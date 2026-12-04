@@ -410,7 +410,7 @@ function nextLabel() { const s = P().slate; return `Sc. ${s.scene} · Inq. ${s.s
 function vCiak() {
   const p = P(), s = p.slate, live = !!s.recStart, d = D();
   const last = p.takes.filter(t => t.dayId === d.id && !isVoid(t)).sort(byTime).pop();
-  const tcSt = ltcOut ? 'LTC ●' : Object.keys(p.tcOff||{}).length ? 'sync' : p.tcAuto ? 'telefono' : 'off';
+  const tcSt = ltcOut ? 'LTC ●' : Object.keys(p.tcOff||{}).length ? 'sync' : p.tcAuto ? 'ora del giorno' : 'off';
   const rollCams = camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : [''], rollsOpen = !live && !(s.lastDur > 0) && (rollsOpenV ?? !s.clip);
   const judge = !live && s.lastDur > 0;
   document.body.classList.toggle('rolling', live);
@@ -489,6 +489,7 @@ function renderList() {
     document.body.appendChild(bar); }
   $('#listSec').innerHTML = `
     <div class="lhead"><h2>Ciak di oggi</h2><span class="n">${c.all} ciak · ${fmtLong(sumDur(all))} girati</span>${all.length ? `<button type="button" class="btn sm ${selMode?'pri':''}" data-a="selmode">${selMode ? 'Fine' : 'Seleziona'}</button>` : ''}</div>
+    ${backupDue(P()) && !selMode ? `<button type="button" class="undobar bkbar" data-a="backup">⤓ ${backupDue(P())} take non ancora salvati in un file · Fai il backup</button>` : ''}
     ${P().undo && Date.now() - P().undo.at < 864e5 && !selMode ? `<button type="button" class="undobar" data-a="undobatch">↶ Annulla l’ultima modifica di ${P().undo.takes.length} take</button>` : ''}
     ${selMode ? `<p class="note" style="margin:0 0 8px">Tocca i take da modificare insieme: ottica o altri dati camera, scena e inquadratura, nomi clip o numeri di take.</p>` : ''}
     <div class="seg" role="tablist">${seg.map(([k,l,col]) => `<button type="button" class="${S.filter===k?'on':''}" data-a="filter" data-f="${k}">${col?`<i class="d" style="background:${col}"></i>`:''}${l} ${c[k]}</button>`).join('')}</div>
@@ -605,9 +606,12 @@ async function editTake(id) {
     if (a === 'mdel') { collect(); w.audio = w.audio.filter(x => x.id !== b.dataset.mid); draw(); }
     if (a === 'tg') { const x = b.dataset.t; w.tags = w.tags.includes(x) ? w.tags.filter(y=>y!==x) : [...w.tags, x]; b.classList.toggle('on'); }
     if (a === 'phdel') { collect(); w.photos = w.photos.filter(x => x !== b.dataset.pid); draw(); }
-    if (a === 'ok') { collect(); if (w.clip !== t.clip) w.clipOk = false; const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))]; gone.forEach(x => idb.del(x).catch(()=>{})); Object.assign(t, w, {updated:Date.now()});
-      const sib = applyAll ? siblings() : []; sib.forEach(x => { SHOT_KEYS.forEach(k => x[k] = w[k]); x.updated = Date.now(); });
-      save(); closeDlg(); render(); toast(sib.length ? `Ciak aggiornato + ${sib.length} take della stessa inquadratura` : 'Ciak aggiornato'); }
+    if (a === 'ok') { collect(); if (w.clip !== t.clip) w.clipOk = false; const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))];
+      const sib = applyAll ? siblings() : [], before = [t, ...sib].map(x => [x, JSON.parse(JSON.stringify(x))]); let undone = false;
+      Object.assign(t, w, {updated:Date.now()}); sib.forEach(x => { SHOT_KEYS.forEach(k => x[k] = w[k]); x.updated = Date.now(); });
+      setTimeout(() => undone || gone.forEach(x => idb.del(x).catch(()=>{})), 7000); // removed photos stay until the undo is gone
+      save(); closeDlg(); render(); toast(sib.length ? `Ciak aggiornato + ${sib.length} take della stessa inquadratura` : 'Ciak aggiornato', 'Annulla', () => {
+        undone = true; before.forEach(([x, b]) => { for (const k in x) delete x[k]; Object.assign(x, b); }); save(); render(); toast('Modifica annullata'); }); }
     if (a === 'del') {
       closeDlg();
       const r = await holdConfirm({title:`Eliminare Sc.${t.scene} / ${t.shot} / T${t.take}?`, msg:'Il ciak non viene cancellato: va nel Cestino (scheda Progetto), da dove puoi ripristinarlo.', reason:true});
@@ -959,11 +963,11 @@ const safeName = s => String(s||'progetto').normalize('NFD').replace(/[̀-ͯ]/g,
 async function deliver(blob, name) {
   const file = new File([blob], name, {type: blob.type});
   if (isTouch && navigator.canShare && navigator.canShare({files:[file]})) {
-    try { await navigator.share({files:[file], title:name}); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({files:[file], title:name}); return true; } catch (e) { if (e.name === 'AbortError') return false; }
   }
   const u = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
-  toast('File pronto: ' + name);
+  toast('File pronto: ' + name); return true;
 }
 const imgSize = src => new Promise(res => { const i = new Image(); i.onload = () => res([i.naturalWidth, i.naturalHeight]); i.onerror = () => res([4,3]); i.src = src; });
 
@@ -1126,7 +1130,7 @@ async function backup(asBlob = false) {
   const blob = new Blob([JSON.stringify({app:'ciak', v:1, exported:new Date().toISOString(), project:p, photos})], {type:'application/json'});
   const name = `${safeName(p.title)}_backup_${localDate()}.json`;
   if (asBlob) return {blob, name};
-  deliver(blob, name);
+  if (await deliver(blob, name)) { p.backupAt = Date.now(); save(); render(); }
 }
 async function importBackup(e) {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1411,7 +1415,7 @@ function tcDlg(cam) {
     <h3 style="margin:16px 0 6px">Ritocca a occhio</h3>
     <p class="note" style="margin:0 0 8px">Confronta il TC qui sopra con il display della camera e correggi.</p>
     <div class="tcn">${[[-1000,'−1 s'],[-1000/fps,'−1 fr'],[1000/fps,'+1 fr'],[1000,'+1 s']].map(([d, l]) => `<button type="button" class="btn" data-a="tcn" data-d="${d}">${l}</button>`).join('')}</div>
-    <div class="dact"><button type="button" class="btn" data-a="tc0">Usa l’ora del telefono</button>${camsOf(s).length > 1 ? `<button type="button" class="btn" data-a="tcall">Copia su tutte le camere</button>` : ''}<button type="button" class="btn pri" data-a="close">Fatto</button></div>
+    <div class="dact"><button type="button" class="btn" data-a="tc0">Usa l’ora del giorno</button>${camsOf(s).length > 1 ? `<button type="button" class="btn" data-a="tcall">Copia su tutte le camere</button>` : ''}<button type="button" class="btn pri" data-a="close">Fatto</button></div>
     <p class="note">Precisione: qualche fotogramma, quanto il tuo dito e l’orologio del telefono. Ricontrolla ogni qualche ora: le camere derivano.</p>`,
   e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, again = () => tcDlg(cam);
     const set = off => setTcOff(p, cam, off);
@@ -1646,7 +1650,7 @@ function exportALE(all) {
   const H = ['Name','Source File','Tape','Scene','Shot','Take','Slate','Camera','Start','Duration','Circled','Rating','Lens','Shot Size','Day','Comments'];
   const lines = ['Heading', 'FIELD_DELIM\tTABS', 'VIDEO_FORMAT\t1080', 'AUDIO_FORMAT\t48khz', `FPS\t${fps}`, '', 'Column', H.join('\t'), '', 'Data',
     ...rows.map(({t, c, clip}) => [clip, clip, cardFor(t, c), t.scene, t.shot, t.take, slateCode(t), c, tcFor(t, c) || t.tc, tcDur(t.dur), t.rating === 'ok' || t.fav ? 'Y' : '',
-      isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '', t.lens, t.size, 'G' + (dayOf(p, t.dayId)?.n || ''), [t.fav && 'Scelta regia', t.notes, ...(t.tags || [])].filter(Boolean).join(' · ')].map(clean).join('\t'))];
+      isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '', t.lens, t.size, 'G' + (dayOf(p, t.dayId)?.n || ''), [t.fav && 'Scelta regia', t.notes, ...(t.tags || [])].filter(Boolean).map(x => tr(x)).join(' · ')].map(v => clean(tr(String(v ?? '')))).join('\t'))];
   deliver(new Blob([lines.join('\r\n') + '\r\n'], {type:'text/plain'}), `${safeName(p.title)}_${all ? 'completo' : 'G' + D().n}.ale`);
 }
 function exportResolve() {
@@ -1657,7 +1661,7 @@ function exportResolve() {
   const H = ['File Name','Scene','Shot','Take','Camera #','Roll Card #','Good Take','Shot Type','Camera Motion','Lens Type','Camera FPS','ISO','Shutter','White Point (Kelvin)','Keywords','Description','Comments'];
   const q = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
   const lines = [H.join(',')].concat(withClip.map(t => [t.clip, t.scene, t.shot, t.take, camLabel(t), t.card, t.rating === 'ok' || t.fav ? 'true' : '', t.size, t.move, t.lens, t.fps, t.iso, t.shutter, t.wb,
-    [isVoid(t) && 'Clip a vuoto', t.rating && R[t.rating].l, t.fav && 'Scelta regia', ...(t.tags||[])].filter(Boolean).join(', '), setupLine(t), t.notes].map(q).join(',')));
+    [isVoid(t) && 'Clip a vuoto', t.rating && R[t.rating].l, t.fav && 'Scelta regia', ...(t.tags||[])].filter(Boolean).map(x => tr(x)).join(', '), setupLine(t), t.notes].map(v => q(tr(String(v ?? '')))).join(',')));
   deliver(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv'}), `${safeName(p.title)}_resolve_metadati.csv`);
   const missing = rows.filter(t => !camClips(t).length).length; if (missing) setTimeout(() => toast(`${missing} ciak senza nome clip non esportati`), 2600);
 }
@@ -1950,7 +1954,7 @@ function closeDay() {
         if (st.backup) { const bk = await backup(true); if (bk) items.push(bk); }
         if (!items.length) { b.disabled = false; b.textContent = 'Crea PDF e condividi'; return; }
         closeDlg(); const sent = await deliverMany(items);
-        if (sent !== false) { d.closed = Date.now(); if (!d.wrap) d.wrap = hhmm(); save(); render(); toast(`Giornata ${d.n} chiusa`); }
+        if (sent !== false) { if (st.backup) p.backupAt = Date.now(); d.closed = Date.now(); if (!d.wrap) d.wrap = hhmm(); save(); render(); toast(`Giornata ${d.n} chiusa`); }
       }
     });
   };
@@ -2049,6 +2053,9 @@ function fmtDlg() {
     if (b.dataset.a === 'close') closeDlg();
     if (b.dataset.a === 'pickfmt') { setShotStyle(p, b.dataset.v); closeDlg(); vCiak(); } });
 }
+// takes changed since the last backup file, once there are many or the oldest is a few hours old: the data lives only in this browser
+const backupDue = p => { const ts = p.takes.map(t => Math.max(t.created || 0, t.updated || 0)).filter(x => x > (p.backupAt || 0));
+  return ts.length >= 20 || (ts.length && Date.now() - Math.min(...ts) > 4 * 36e5) ? ts.length : 0; };
 /* ---------- trash ---------- */
 function trashTake(p, t, reason) {
   const i = p.takes.indexOf(t); if (i < 0) return;
@@ -2161,6 +2168,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.cl
 /* ---------- boot ---------- */
 load();
 setLang(S.lang || autoLang());
+navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear the data when space runs low
 // on set the phone kills the app in background: reopen straight into the project used in the last 12 h
 const lastP = S.projects.find(x => x.id === S.cur), lastAt = lastP ? Math.max(lastP.opened || 0, ...lastP.takes.map(t => t.created || 0)) : 0;
 if (lastP && (lastP.slate.recStart || Date.now() - lastAt < 12 * 36e5)) openProject(lastP.id, false); else { S.view = 'home'; render(); }
