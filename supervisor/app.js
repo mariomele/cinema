@@ -718,7 +718,9 @@ function projStats(p) { const c = rateCounts(p.takes), sd = p.scenes.filter(s =>
   return [`${c.all} ciak`, c.ok && `${c.ok} buone`, `${p.days.length} ${p.days.length === 1 ? 'giornata' : 'giornate'}`, p.scenes.length && `${sd}/${p.scenes.length} scene`].filter(Boolean).join(' · '); }
 function vHome() {
   const list = [...S.projects].sort((a,b) => (b.opened||b.created||0) - (a.opened||a.created||0));
-  const [first, ...rest] = list;
+  const [first, ...rest] = list, sort = S.psort || 'recent', coll = new Intl.Collator('it', {sensitivity:'base', numeric:true});
+  if (sort === 'az') rest.sort((a, b) => coll.compare(a.title, b.title));
+  if (sort === 'client') rest.sort((a, b) => coll.compare(a.client || '\uffff', b.client || '\uffff') || coll.compare(a.title, b.title));
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   $('#v-home').innerHTML = `
     <div class="sec">
@@ -733,10 +735,14 @@ function vHome() {
       </article>` : `<div class="empty"><b>Nessun progetto</b>Crea il primo progetto: titolo, cliente e giornate di ripresa. Poi apri e lavori lì dentro.</div>`}
       <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-a="newproj" style="flex:1">+ Nuovo progetto</button>
         <label class="btn" style="flex:1">Importa progetto<input type="file" accept="application/json,.json" hidden id="impIn"></label></div>
-      ${rest.length ? `<h3 style="margin:24px 0 8px">Altri progetti</h3>
-      <div class="plist2">${rest.map(x => `<div class="pcard">
-        <button type="button" class="pmain" data-a="openproj" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span>${esc([x.client, dayRange(x)].filter(Boolean).join(' · '))}</span><span>${esc(projStats(x))}</span></button>
-        <button type="button" class="pdel" data-a="delproj" data-id="${esc(x.id)}" aria-label="Elimina ${esc(x.title)}">✕</button></div>`).join('')}</div>` : ''}
+      ${rest.length ? `<h3 style="margin:24px 0 8px">Altri progetti <small class="pcount">${rest.length}</small></h3>
+      ${rest.length > 4 ? `<div class="pfind"><input type="search" id="pq" placeholder="Cerca titolo, cliente, luogo…" autocomplete="off" aria-label="Cerca progetti">
+        <div class="seg">${[['recent','Recenti'],['az','A–Z'],['client','Cliente']].map(([k,l]) => `<button type="button" class="${sort===k?'on':''}" data-a="psort" data-k="${k}">${l}</button>`).join('')}</div></div>` : ''}
+      <div class="plist2">${rest.map((x, i) => { const cl = x.client || 'Senza cliente', head = sort === 'client' && cl !== (rest[i-1]?.client || 'Senza cliente') ? `<h4 class="pgrp">${esc(cl)}</h4>` : '';
+        return `${head}<div class="pcard" data-q="${esc([x.title, x.client, ...x.days.map(d => d.location)].join(' ').toLowerCase())}">
+        <button type="button" class="pmain" data-a="openproj" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span>${esc([sort === 'client' ? '' : x.client, dayRange(x), projStats(x)].filter(Boolean).join(' · '))}</span></button>
+        <button type="button" class="pdel" data-a="delproj" data-id="${esc(x.id)}" aria-label="Elimina ${esc(x.title)}">✕</button></div>`; }).join('')}</div>
+      <p class="note pnone" hidden>Nessun progetto trovato.</p>` : ''}
       <div class="card" style="margin-top:28px"><h3 style="margin-bottom:6px">Impostazioni dell’app</h3>
         <div class="tog"><div><b>Schermo sempre acceso</b><span>Il telefono non si spegne mentre l’app è aperta.</span></div><button type="button" class="sw ${S.wake?'on':''}" data-a="wake" aria-pressed="${!!S.wake}" aria-label="Schermo sempre acceso"></button></div>
         <p class="fld" style="margin:12px 0 6px"><span>Aspetto</span></p>
@@ -747,8 +753,13 @@ function vHome() {
           : `<p class="note" style="margin:0">${ios ? 'Su iPhone: in Safari tocca Condividi e poi “Aggiungi alla schermata Home”.' : 'Dal menu del browser scegli “Installa app” o “Aggiungi a schermata Home”.'}</p>`}
         <p class="note">I dati restano su questo dispositivo anche chiudendo l’app. A fine giornata fai un backup dalla scheda Progetto.</p>
       </div>
+      <p class="credit">Created by <b>Mario Mele</b></p>
     </div>`;
   $('#impIn').onchange = importBackup;
+  const q = $('#pq'); if (q) q.oninput = () => { const t = q.value.trim().toLowerCase(); let n = 0;
+    document.querySelectorAll('#v-home .pcard').forEach(c => { const hit = !t || c.dataset.q.includes(t); c.hidden = !hit; n += hit; });
+    document.querySelectorAll('#v-home .pgrp').forEach(h => { let e = h.nextElementSibling, any = false; while (e && !e.classList.contains('pgrp')) { any ||= !e.hidden; e = e.nextElementSibling; } h.hidden = !any; });
+    $('#v-home .pnone').hidden = n > 0; };
 }
 function openProject(id, push = true) {
   const p = S.projects.find(x => x.id === id); if (!p) return;
@@ -1275,6 +1286,27 @@ async function ltcInDlg(cam) {
   } catch (x) { const el = $('#ltcSt'); if (el) el.textContent = 'Microfono non disponibile: consenti l’accesso'; }
 }
 // photo of any TC display: the shutter instant is known to the millisecond, you read the TC on the frozen frame
+// OCR: finds HH:MM:SS:FF in the photo. Tesseract is loaded from the CDN only on first use.
+// shortcut: needs network the first time (then the browser caches it); vendor it if sets are often offline
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let ocrWorker = null;
+const tcInText = (txt, fps) => { const t = String(txt).replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+  const m = t.match(/(\d{2})\s*[:;.,]\s*(\d{2})\s*[:;.,]\s*(\d{2})\s*[:;.,]\s*(\d{2})/) || t.replace(/\s/g, '').match(/(\d{2})(\d{2})(\d{2})(\d{2})/);
+  if (!m) return null; const [h, mi, se, f] = m.slice(1).map(Number);
+  return h < 24 && mi < 60 && se < 60 && f < fps ? [h, mi, se, f] : null; };
+async function ocrTC(canvas, fps) {
+  if ('TextDetector' in window) try { const r = await new TextDetector().detect(canvas); const tc = tcInText(r.map(x => x.rawValue).join(' '), fps); if (tc) return tc; } catch (x) {}
+  await loadScript(TESS);
+  if (!ocrWorker) ocrWorker = await Tesseract.createWorker('eng'); // no char whitelist: with it Tesseract 5 returned nothing
+  // upscaled grey copy, then its negative: LCD/LED displays are often light digits on dark
+  const w = Math.min(2000, canvas.width * 2), h = Math.round(canvas.height * w / canvas.width), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)'; g.drawImage(canvas, 0, 0, w, h);
+  for (const inv of [false, true]) {
+    if (inv) { g.filter = 'invert(1)'; g.drawImage(c, 0, 0); }
+    const tc = tcInText((await ocrWorker.recognize(c)).data.text, fps); if (tc) return tc;
+  }
+  return null;
+}
 async function tcPhotoDlg(cam) {
   const p = P(), fps = tcFps(p); let stream, shotAt = 0;
   const stop = () => { try { stream?.getTracks().forEach(t => t.stop()); } catch (x) {} };
@@ -1282,7 +1314,7 @@ async function tcPhotoDlg(cam) {
     <div class="tcph"><video id="tcVid" playsinline autoplay muted></video><canvas id="tcCan" hidden></canvas></div>
     <button type="button" class="btn pri big tcgo" data-a="tcshot">Scatta</button>
     <div id="tcRead" hidden>
-      <p class="note" style="margin:10px 0 6px">Scatto delle <b id="tcAt"></b>. Scrivi il TC che leggi nella foto (tocca la foto per ingrandire).</p>
+      <p class="note" style="margin:10px 0 6px">Scatto delle <b id="tcAt"></b>. <span id="tcOcr">Leggo il TC nella foto…</span></p>
       <div class="pickin"><input name="tcv" inputmode="numeric" placeholder="HH:MM:SS:FF" autocomplete="off" style="font-family:ui-monospace,Menlo,monospace;font-size:20px;text-align:center"></div>
       <div class="row"><button type="button" class="btn" data-a="tcagain" style="flex:1">Rifai</button><button type="button" class="btn pri" data-a="tcphok" style="flex:2">Allinea cam ${esc(cam)}</button></div>
     </div>
@@ -1290,7 +1322,11 @@ async function tcPhotoDlg(cam) {
   async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'tcback') { stop(); tcDlg(cam); }
     if (a === 'tcshot') { const v = $('#tcVid'); if (!v.videoWidth) return; shotAt = Date.now(); const c = $('#tcCan'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-      stop(); v.hidden = true; c.hidden = false; b.hidden = true; $('#tcRead').hidden = false; $('#tcAt').textContent = new Date(shotAt).toTimeString().slice(0, 8) + '.' + String(shotAt % 1000).padStart(3, '0'); dform.querySelector('[name=tcv]').focus(); }
+      stop(); v.hidden = true; c.hidden = false; b.hidden = true; $('#tcRead').hidden = false; $('#tcAt').textContent = new Date(shotAt).toTimeString().slice(0, 8) + '.' + String(shotAt % 1000).padStart(3, '0');
+      let tc = null; try { tc = await ocrTC(c, fps); } catch (x) {}
+      const inp = dform.querySelector('[name=tcv]'), msg = $('#tcOcr'); if (!inp || !msg) return;
+      if (tc && !inp.value) { inp.value = fmtTC(tc); msg.textContent = 'Ho letto questo TC: controllalo sulla foto (tocca per ingrandire) e correggilo se serve.'; buzz(15); }
+      else if (!tc) { msg.textContent = 'Non riesco a leggerlo: scrivi il TC che vedi nella foto (tocca per ingrandire).'; inp.focus(); } }
     if (a === 'tcagain') tcPhotoDlg(cam);
     if (a === 'tcphok') { const T = parseTC(new FormData(dform).get('tcv'), fps); if (T == null) { toast('Scrivi il TC come HH:MM:SS:FF'); return; }
       setTcOff(p, cam, T - todMs(shotAt)); buzz(30); toast(`Cam ${cam} allineata dalla foto`); tcDlg(cam); } });
@@ -1893,6 +1929,7 @@ document.addEventListener('click', async e => {
     case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await holdConfirm({title:`Eliminare “${x.title}”?`, msg:`Si cancellano definitivamente ${x.takes.length} ciak, scene, foto e note vocali. Questa operazione non si può annullare: fai prima un backup dalla scheda Progetto.`, label:'Tieni premuto per eliminare il progetto'}))) break;
       [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));
       S.projects = S.projects.filter(y => y !== x); if (S.cur === x.id) S.cur = null; save(); toast('Progetto eliminato'); if (S.view === 'project' && !S.cur) goHome(); else render(); break; }
+    case 'psort': S.psort = b.dataset.k; save(); vHome(); break;
     case 'theme': S.theme = b.dataset.k; save(); if (S.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = S.theme; render(); break;
     case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt = null; render(); } break;
   }

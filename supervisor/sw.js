@@ -1,4 +1,4 @@
-const V = 'scriptsup-v27';
+const V = 'scriptsup-v28';
 const ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest',
   './vendor/jspdf.umd.min.js', './vendor/jspdf.plugin.autotable.min.js', './vendor/xlsx.full.min.js',
   './fonts/bc-600.woff2', './fonts/bc-700.woff2',
