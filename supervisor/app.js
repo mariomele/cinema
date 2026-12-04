@@ -459,10 +459,16 @@ function render() {
   document.body.classList.toggle('ciakmode', S.tab === 'ciak');
   ({ciak:vCiak, scene:vScene, report:vReport, progetto:vProgetto})[S.tab]();
 }
+// first file name typed: switch that row to drums
+document.addEventListener('change', e => { if (!rollType && e.target.matches?.('#v-ciak .rrow .cfile') && e.target.value.trim()) vCiak(); });
 $('#daySel').addEventListener('change', e => { P().dayId = e.target.value; save(); render(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; save(); render(); scrollTo({top:0}); } });
 
 /* ---------- CIAK view ---------- */
+let rollType = false; // roll/file rows as text inputs instead of drums
+// clip names around the current one, same prefix and digits: C0012 → C0001…C0112
+const clipRange = v => { const m = /(\d+)(?!.*\d)/.exec(v); if (!m) return [v]; const n = +m[1], at = m.index;
+  return Array.from({length: n + 100}, (_, i) => v.slice(0, at) + String(i + 1).padStart(m[1].length, '0') + v.slice(at + m[1].length)); };
 let tick, rollsOpenV = null; // roll editor open/closed: closes again after every take
 function clockMs() { const s = P().slate; return s.recStart ? Date.now() - s.recStart : (s.lastDur||0)*1000; }
 function runClock() { clearInterval(tick); tick = setInterval(() => { const c = $('#clock'); if (c) c.textContent = fmtClock(clockMs()); }, 100); }
@@ -509,7 +515,11 @@ function vCiak() { mkMeta();
     <div class="cpanel" ${rollsOpen ? '' : 'hidden'}>
       <div class="camrow2"><span>Girano</span>${camChips(s)}</div>
     <div class="clips"><div class="chead"><span>Cam</span><span>Roll</span><span>Nome file</span></div>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c), cd = main ? s.card : cardFor(s, c);
-      return `<div class="crow ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i><input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><div class="clipin"><button type="button" data-a="cl-" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip precedente${c ? ' cam ' + esc(c) : ''}">−</button><input id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C0001' : 'B001C001'}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}"><button type="button" data-a="cl+" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip successiva${c ? ' cam ' + esc(c) : ''}">+</button></div></div>`; }).join('')}</div>
+      const inputs = `<input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><input class="cfile" id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C0001' : 'B001C001'}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}">`;
+      const drum = (kind, cur, list) => `<div class="cdial rd" data-kind="${kind}" data-c="${esc(c)}">${list.map(x => `<div class="di" data-v="${esc(x)}">${esc(x)}</div>`).join('')}</div>`;
+      const typing = rollType || !v;
+      return `<div class="rrow ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i>${typing ? inputs
+        : drum('card', cd, camOptions('card', {cam: c || 'A', card: cd})) + drum('clip', v, clipRange(v))}${v ? `<button type="button" class="cmore" data-a="rolltype" aria-label="${typing ? 'Usa i rulli' : 'Scrivi a mano'}">${typing ? '↕' : '✎'}</button>` : '<span></span>'}</div>`; }).join('')}</div>
     <div class="cardnew"><span>Card piena?</span>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => `<button type="button" class="chip" data-a="card+" ${c ? `data-c="${esc(c)}"` : ''}>Nuova card${c ? ' ' + esc(c) : ''}</button>`).join('')}</div>
     ${s.clip ? '' : '<p class="cliphint">Scrivi il nome della prossima clip che vedi sulla camera (es. C0012): avanzerà da sola a ogni take.</p>'}
     </div>
@@ -540,6 +550,10 @@ function vCiak() { mkMeta();
   </div>
   <section class="sec" id="listSec"></section>`;
   renderList();
+  // roll / file drums: save at once, no redraw (keeps the drum under the finger)
+  document.querySelectorAll('#v-ciak .rd').forEach(el => { const c = el.dataset.c || s.cam;
+    dial(el, el.dataset.kind === 'card' ? cardFor(s, c) : clipFor(s, c), v => {
+      if (el.dataset.kind === 'clip') setClip(s, c, v); else if (c === s.cam) s.card = v; else (s.xcards = s.xcards || {})[c] = v; save(); }); });
   if (live) runClock(); else clearInterval(tick);
 }
 
@@ -1026,7 +1040,7 @@ function vProgetto() {
   const p = P(), d = D();
   const pf = (k, l, full) => `<label class="fld ${full?'full':''}"><span>${l}</span><input data-pf="${k}" value="${esc(p[k])}"></label>`;
   $('#v-progetto').innerHTML = `
-    <div class="sec"><div class="lhead"><h2>Progetto</h2><span class="n">${esc(projStats(p))}</span></div>
+    <div class="sec"><button type="button" class="linkbtn tohome" data-a="home">‹ Tutti i progetti</button><div class="lhead"><h2>Progetto</h2><span class="n">${esc(projStats(p))}</span></div>
     <div class="card"><h3 style="margin-bottom:10px">Dati del progetto</h3>
       <div class="grid2">${pf('title','Titolo',1)}${pf('client','Cliente')}${pf('production','Produzione')}${pf('director','Regia')}${pf('dop','Direttore della fotografia')}${pf('supervisor','Segretaria di edizione')}${pf('format','Camera / formato')}${pf('fps','FPS')}</div>
     </div>
@@ -1350,7 +1364,7 @@ function dial(el, sel, onPick) {
   // only a touch, wheel or click may change the value: layout and programmatic scrolls must never clear it
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => el.addEventListener(ev, () => armed = true, {passive:true}));
   el.addEventListener('scroll', () => { if (!armed) return; clearTimeout(t); t = setTimeout(() => {
-    if (!el.isConnected || !el.clientHeight || !dlg.open) return; // closing the sheet resets scroll: not a choice
+    if (!el.isConnected || !el.clientHeight || !el.offsetParent) return; // a hidden or closed drum resets its scroll: not a choice
     const c = el.scrollTop + el.clientHeight / 2, x = items.reduce((a, b) => Math.abs(mid(b) - c) < Math.abs(mid(a) - c) ? b : a);
     if (x === cur) return; cur = x; mark(); buzz(4); onPick(x.dataset.v); }, 110); }, {passive:true});
 }
@@ -2265,6 +2279,7 @@ document.addEventListener('click', async e => {
     case 'fav': { const t = p.takes.find(x => x.id === b.dataset.id); if (!t) break; t.fav = !t.fav; if (t.fav && !t.rating) t.rating = 'ok'; save(); buzz(15); render(); toast(t.fav ? `★ Scelta regia: Sc.${t.scene}/${t.shot}/T${t.take}` : 'Scelta regia rimossa'); break; }
     case 'setup': camSheet(); break;
     case 'rolls': rollsOpenV = !b.classList.contains('open'); vCiak(); break;
+    case 'rolltype': rollType = !rollType; vCiak(); break;
     case 'cl+': case 'cl-': { const c = b.dataset.c || s.cam, v = clipFor(s, c); if (!v) { toast('Scrivi prima il nome della clip'); break; } setClip(s, c, a === 'cl+' ? incClip(v) : decClip(v)); save(); vCiak(); break; }
     case 'newcard': newCardDlg(); break;
     case 'void': {

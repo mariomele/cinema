@@ -776,3 +776,10 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .cgrp>summary::after{content:'›';flex:none;color:var(--mute);font-size:18px;line-height:1;transition:transform .2s}
 .cgrp[open]>summary::after{transform:rotate(90deg)}
 .di.nat::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--ok,#3ecf8e);margin-left:4px;vertical-align:middle}
+/* ciak: roll + file on drums */
+.rrow{display:grid;grid-template-columns:28px minmax(0,.8fr) minmax(0,1.2fr) 34px;gap:6px;align-items:center;padding:5px;border-radius:12px;background:var(--s1);border:1px solid var(--line)}
+.rrow+.rrow{margin-top:6px}
+.rrow.need{border-color:rgba(242,182,50,.55)}
+.rrow .cb{font:700 17px/1 var(--cond);font-style:normal;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
+.rrow input{min-width:0;width:100%;background:var(--s2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:16px;font-weight:700;padding:8px;min-height:40px;text-align:center}
+.tohome{display:inline-block;margin:0 0 6px;font-weight:700}
