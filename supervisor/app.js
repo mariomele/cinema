@@ -189,8 +189,6 @@ let S;
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !Array.isArray(S.projects)) S = {v:1, theme:'auto', cur:null, projects:[], tab:'ciak', filter:'all', q:''};
-  // old builds seeded a demo project: drop it only if it was never used
-  S.projects = S.projects.filter(p => !(p.title === 'La Fiammante · Spot TV' && !p.takes?.length && !p.scenes?.length && !p.trash?.length));
   if (!S.projects.some(p => p.id === S.cur)) S.cur = S.projects[0]?.id || null;
   S.projects.forEach(migrate);
 }
@@ -869,9 +867,9 @@ function newProjectDlg() {
     <div class="grid2">
       <label class="fld full"><span>Titolo</span><input name="title" placeholder="Es. Spot TV, cortometraggio…" required></label>
       <label class="fld"><span>Cliente</span><input name="client"></label>
-      <label class="fld"><span>Produzione</span><input name="production" value="${esc(ref.production||'')}"></label>
-      <label class="fld"><span>Regia</span><input name="director" value="${esc(ref.director||'')}"></label>
-      <label class="fld"><span>Segretaria di edizione</span><input name="supervisor" value="${esc(ref.supervisor||'')}"></label>
+      <label class="fld"><span>Produzione</span><input name="production" value=""></label>
+      <label class="fld"><span>Regia</span><input name="director" value=""></label>
+      <label class="fld"><span>Segretaria di edizione</span><input name="supervisor" value=""></label>
       <label class="fld full"><span>Location</span><input name="location"></label>
       <label class="fld"><span>Prima giornata</span><input type="date" name="start" value="${esc(localDate())}"></label>
       <label class="fld"><span>Giornate di ripresa</span><input name="n" type="number" min="1" max="60" value="1" inputmode="numeric"></label>
@@ -888,7 +886,7 @@ function newProjectDlg() {
       const n = Math.min(60, Math.max(1, parseInt(g('n')) || 1)), [y,m,d] = (g('start') || localDate()).split('-').map(Number);
       const dates = Array.from({length:n}, (_, i) => localDate(new Date(y, m-1, d+i)));
       const np = newProject({title:g('title'), client:g('client'), production:g('production'), director:g('director'), location:g('location'), dates});
-      np.supervisor = g('supervisor'); np.shotStyle = g('shotStyle') || 'let'; np.slate.shot = firstShot(np, np.slate.scene); if (ref.dop) np.dop = '';
+      np.supervisor = g('supervisor'); np.shotStyle = g('shotStyle') || 'let'; np.slate.shot = firstShot(np, np.slate.scene);
       S.projects.push(np); closeDlg(); openProject(np.id); toast('Progetto creato');
     }
   });
