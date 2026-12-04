@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cinema · App per il set</title>
-<meta name="description" content="Strumenti per lavorare sul set: app leggere, offline, pensate per il telefono.">
+<meta name="description" content="Strumenti per lavorare sul set: app leggere, offline, pensate per smartphone.">
 <meta name="theme-color" content="#101113">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cinema · App per il set">
-<meta property="og:description" content="Strumenti per lavorare sul set: app leggere, offline, pensate per il telefono.">
+<meta property="og:description" content="Strumenti per lavorare sul set: app leggere, offline, pensate per smartphone.">
 <meta property="og:url" content="https://mariomele.github.io/cinema/">
 <meta property="og:image" content="https://mariomele.github.io/cinema/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -45,7 +45,7 @@ footer{padding:20px max(20px,env(safe-area-inset-left)) calc(20px + env(safe-are
 <div class="stripe" aria-hidden="true"></div>
 <main>
   <h1>Cinema</h1>
-  <p class="lead">Strumenti per lavorare sul set. Leggeri, offline, fatti per il telefono.</p>
+  <p class="lead">Strumenti per lavorare sul set. Leggeri, offline, pensati per smartphone.</p>
   <div class="grid" id="apps"></div>
 </main>
 <footer>Mario Mele · NOOR</footer>
@@ -53,7 +53,7 @@ footer{padding:20px max(20px,env(safe-area-inset-left)) calc(20px + env(safe-are
 {
   // Per aggiungere una nuova app: crea la sua cartella nel repo e aggiungi una riga qui.
   const APPS = [
-    {href:'supervisor/', icon:'supervisor/icons/icon-192.png', name:'Script Supervisor', desc:'Note di edizione: ciak, buone, riserve e scarti, report di giornata, foto di continuity. Esporta PDF ed Excel.'},
+    {href:'supervisor/', icon:'supervisor/icons/icon-192.png', name:'Script Supervisor', desc:'Note di edizione per più progetti, con date e luoghi di ogni giornata. Ciak con cronometro e timecode, buone, riserve e scarti segnati anche dalla schermata di blocco, camera e setup con le opzioni del modello in uso, piano scene, foto di raccordo, report di giornata. Esporta PDF, Excel e CSV per DaVinci Resolve.'},
     {href:'callsheet/', icon:'callsheet/icon.svg', name:'Call Sheet', desc:'Foglio di convocazione: giornate, convocati e contatti, shot list con orari, sceneggiatura, location e logistica. Esporta PDF per il telefono e HTML.'}
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
