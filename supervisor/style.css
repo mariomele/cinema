@@ -783,3 +783,11 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .rrow .cb{font:700 17px/1 var(--cond);font-style:normal;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
 .rrow input{min-width:0;width:100%;background:var(--s2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:16px;font-weight:700;padding:8px;min-height:40px;text-align:center}
 .tohome{display:inline-block;margin:0 0 6px;font-weight:700}
+/* ciak: lens drum from the set in use; dock quick buttons */
+.lensrow{display:flex;align-items:center;gap:10px;padding:8px 12px 0}
+.lensrow>span{flex:0 0 32%;min-width:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a3a8ae;line-height:1.2}
+.lensrow small{display:block;text-transform:none;letter-spacing:0;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dquick{flex:none;display:flex;gap:6px}
+.dquick button{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:44px;padding:4px 8px;border-radius:10px;background:#24272b;color:#f3f1ec}
+.dquick small{display:none}.dquick b{font:700 16px/1 var(--cond);white-space:nowrap}
+.dock:has(.dquick) .dclock b{font-size:26px}

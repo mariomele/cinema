@@ -477,7 +477,16 @@ function quickRow(s) {
   const lenses = [...new Set([s.lens, ...((S.recent || {}).lens || []), ...(S.lenses || [])].filter(Boolean))].slice(0, 6);
   const sizes = [...new Set([s.size, ...((S.recent || {}).size || []), ...SIZES].filter(Boolean))].slice(0, 8);
   const row = (k, l, vs) => vs.length ? `<div class="qrow"><span>${l}</span><div>${vs.map(v => `<button type="button" class="chip ${s[k] === v ? 'on' : ''}" data-a="qset" data-k="${k}" data-v="${esc(v)}">${esc(k === 'lens' ? shortLens(v) : v)}</button>`).join('')}</div></div>` : '';
-  return `<div class="quick">${row('lens', 'Ottica', lenses)}${row('size', 'Tipo', sizes)}</div>`;
+  return `<div class="quick">${lensSet(s).items.length > 1 ? '' : row('lens', 'Ottica', lenses)}${row('size', 'Tipo', sizes)}</div>`;
+}
+// the lens set in use = the catalogue series of the current lens, else your own lenses; change it by picking a lens of another set in Camera e setup
+function lensSet(s) {
+  for (const g of GEAR.lenses) for (const st of g.sets) if (st.items.includes(s.lens)) return {name: (g.brand === 'Generiche' ? '' : g.brand + ' ') + st.name, items: st.items};
+  return {name: 'Le tue ottiche', items: S.lenses || []};
+}
+function lensDrum(s) {
+  const set = lensSet(s); if (set.items.length < 2) return '';
+  return `<div class="lensrow"><span>Ottica<small>${esc(set.name)}</small></span><div class="cdial ld">${['', ...set.items].map(v => `<div class="di" data-v="${esc(v)}">${esc(v ? shortLens(v) : '—')}</div>`).join('')}</div></div>`;
 }
 const shortLens = v => String(v).replace(/^(ZEISS|Zeiss|ARRI|Cooke|Canon|Sony|Sigma|Angénieux|Leitz|Atlas|DZOFilm|Laowa|Tokina|Fujinon|Panavision|Samyang|Xeen|Schneider|Hawk|Kowa|Lomo|Viltrox)\s+/, ''); // brand off: the chip stays short
 function nextLabel() { const s = P().slate; return `Sc. ${s.scene} · Inq. ${s.shot} · Take ${s.take}`; }
@@ -508,6 +517,7 @@ function vCiak() { mkMeta();
       <button type="button" class="sbtn ${tcSt === 'off' ? '' : 'on'}" data-a="tcsync"><small>TC</small><b>${tcSt}</b></button>
       <button type="button" class="sbtn grow" data-a="setup"><small>Camera e setup</small><b>${esc([s.body && shortBody(s.body), s.lens, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso, s.shutter, s.wb && s.wb + 'K', s.fps && s.fps + 'fps'].filter(Boolean).join(' · ') || 'Modello, ottica, esposizione')}</b></button>
     </div>
+    ${live || judge ? '' : lensDrum(s)}
     ${String(s.take) === '1' && !live && !judge ? quickRow(s) : ''}
     <button type="button" class="rolls ${rollsOpen ? 'open' : ''}" data-a="rolls" aria-expanded="${rollsOpen}"><span class="rlab">Roll e file<b>${rollsOpen ? 'Chiudi' : 'Modifica'}</b></span>
       ${rollCams.map(c => { const main = c === s.cam || !c, cd = main ? s.card : cardFor(s, c), v = main ? s.clip : clipFor(s, c);
@@ -538,7 +548,7 @@ function vCiak() { mkMeta();
   <div class="dock ${live?'live':''} ${judge?'judge':''}" role="region" aria-label="Comandi ciak">
     <div class="drow">
       <div class="dclock"><span class="rec" aria-hidden="true"></span><b id="clock">${fmtClock(clockMs())}</b><small>${live?'IN REGISTRAZIONE':judge?'Valuta il take ↓':'Sc. '+esc(s.scene)+' · '+esc(s.shot)+' · T'+esc(s.take)}</small></div>
-      ${last ? `<button type="button" class="dlast r-${last.rating||'none'}" data-a="edit" data-id="${esc(last.id)}"><small>Ultimo</small><b>${esc(slateCode(last))}</b></button>` : ''}
+      ${live || judge ? '' : `<div class="dquick"><button type="button" data-a="sc+"><small>Nuova</small><b>+ Scena</b></button><button type="button" data-a="sh+"><small>Nuova</small><b>+ Inq.</b></button></div>`}
       <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button>
     </div>
     <div class="rate3">
@@ -550,6 +560,7 @@ function vCiak() { mkMeta();
   </div>
   <section class="sec" id="listSec"></section>`;
   renderList();
+  const ld = document.querySelector('#v-ciak .ld'); if (ld) dial(ld, s.lens || '', v => { s.lens = v; pushRecent('lens', v); save(); });
   // roll / file drums: save at once, no redraw (keeps the drum under the finger)
   document.querySelectorAll('#v-ciak .rd').forEach(el => { const c = el.dataset.c || s.cam;
     dial(el, el.dataset.kind === 'card' ? cardFor(s, c) : clipFor(s, c), v => {
