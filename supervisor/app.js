@@ -1179,6 +1179,8 @@ const CAM_GROUPS = [
   ['Inquadratura', [['aspect','Formato di ripresa'],['size','Tipo'],['move','Movimento'],['rig','Supporto'],['angle','Angolazione']]],
   ['Formato e audio', [['look','Profilo'],['codec','Codec'],['res','Risoluzione'],['sound','Audio (file / roll)']]]
 ];
+// these open their own page (catalogue, multi-select, free text); the rest scroll inline in the sheet
+const PAGE_KEYS = ['body','lens','filter','sound'];
 const CAM_LABEL = Object.fromEntries(CAM_GROUPS.flatMap(g => g[1]));
 CAM_LABEL.cam = 'Camera';
 const CAM_FMT = {stop:v => 'T' + v, wb:v => v + 'K', body:shortBody};
@@ -1195,9 +1197,14 @@ const camSummary = o => [camsOf(o).length && 'Cam ' + camLabel(o), o.body && sho
 /* o = object being edited (live slate, or a take copy); opt.back = return to the caller (take editor) instead of the Ciak view */
 function camSheet(o = P().slate, opt = {}) {
   const live = !opt.back, again = () => camSheet(o, opt);
-  const tile = ([k, l]) => `<button type="button" class="cfield" ${o[k] ? "" : "data-nil"} data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b></button>`;
+  const strip = k => { const vs = camOptions(k, o); return o[k] && !vs.includes(o[k]) ? [o[k], ...vs] : vs; };
+  const tile = ([k, l]) => PAGE_KEYS.includes(k)
+    ? `<button type="button" class="cfield" ${o[k] ? "" : "data-nil"} data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b></button>`
+    : `<div class="cfield cin" data-k="${k}" ${o[k] ? "" : "data-nil"}><div class="cfh"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b>
+        <button type="button" class="cmore" data-a="pick" data-k="${k}" aria-label="Scrivi a mano">✎</button></div>
+        <div class="dtags cstrip">${strip(k).map(v => `<button type="button" class="chip ${v === o[k] ? 'on' : ''}" data-a="cset" data-k="${k}" data-v="${esc(v)}">${esc(camFmt(k, v))}</button>`).join('')}</div></div>`;
   openDlg(`<div class="dhead slim"><div class="dh"><h2>${esc(opt.title || 'Camera e setup')}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
-      <p class="csum">${esc(camSummary(o) || 'Tocca un riquadro per impostare il valore')}</p></div>
+      <p class="csum">${esc(camSummary(o) || 'Scorri e tocca un valore')}</p></div>
     ${CAM_GROUPS.map(([g, fs], i) => `<h3 class="cgh">${esc(g)}</h3>${i ? '' : `<div class="wlab2">Camere che girano · tocca per aggiungere B, C…</div><div class="dtags camsel">${camChips(o, 'camtd')}</div>`}<div class="clist">${fs.map(tile).join('')}</div>`).join('')}
     ${live ? `<div class="cgear"><button type="button" class="btn sm" data-a="nc">Nuova card</button><button type="button" class="btn sm" data-a="gear" data-t="bodies">Le tue camere</button><button type="button" class="btn sm" data-a="gear" data-t="lenses">Le tue ottiche</button></div>` : ''}
     ${opt.shotCount ? `<label class="applyall"><input type="checkbox" data-a="all" ${opt.all() ? 'checked' : ''}><span>Applica camera, ottica e setup anche ${opt.shotCount === 1 ? 'all’altro take' : `agli altri <b>${opt.shotCount}</b> take`} di questa inquadratura</span></label>` : ''}
@@ -1205,7 +1212,11 @@ function camSheet(o = P().slate, opt = {}) {
     <div class="dact"><button type="button" class="btn" data-a="clr">Svuota</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
   async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') { if (opt.back) opt.back(); else { closeDlg(); vCiak(); } return; }
-    if (a === 'pick') { EXPO.includes(b.dataset.k) ? expoWheels(o, again, live) : pickField(o, b.dataset.k, again, live); return; }
+    if (a === 'pick') { pickField(o, b.dataset.k, again, live); return; }
+    if (a === 'cset') { const k = b.dataset.k, v = o[k] === b.dataset.v ? '' : b.dataset.v, row = b.closest('.cin');
+      o[k] = v; pushRecent(k, v); if (live) save(); buzz(8);
+      row.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === v)); row.querySelector('.cfh b').textContent = camFmt(k, v) || '—';
+      row.toggleAttribute('data-nil', !v); dform.querySelector('.csum').textContent = camSummary(o) || 'Scorri e tocca un valore'; return; }
     if (a === 'all') { opt.setAll(b.checked); return; }
     // own action name: the sheet re-renders before the click reaches the page-level handler
     if (a === 'camtd') { if (toggleCam(o, b.dataset.v)) { if (live) save(); buzz(8); again(); } else toast('Almeno una camera deve girare'); return; }
@@ -1215,6 +1226,7 @@ function camSheet(o = P().slate, opt = {}) {
       CAM_GROUPS.flatMap(g => g[1]).forEach(([k]) => { if (k !== 'cam' && k !== 'card') o[k] = ''; }); if (live) save(); again(); }
   });
   dform.onsubmit = e => e.preventDefault();
+  dform.querySelectorAll('.cstrip .on').forEach(c => c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2);
   if (live) dlg.addEventListener('close', () => { if (S.view === 'project' && S.tab === 'ciak') vCiak(); }, {once:true});
 }
 const FIELD_ORDER = CAM_GROUPS.flatMap(g => g[1].map(f => f[0]));
