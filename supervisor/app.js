@@ -156,6 +156,10 @@ const PRESETS = {
     'Black Pro-Mist 1/8','Black Pro-Mist 1/4','Black Pro-Mist 1/2','Black Pro-Mist 1','Pro-Mist 1/8','Pro-Mist 1/4','Pro-Mist 1/2','Glimmerglass 1/8','Glimmerglass 1/4','Glimmerglass 1/2','Black Satin 1/8','Black Satin 1/4','Black Satin 1/2','Hollywood Black Magic 1/8','Hollywood Black Magic 1/4','Black Diffusion FX 1/4','Black Diffusion FX 1/2','Classic Soft 1/4','Soft FX 1/2','CineBloom 10%','CineBloom 20%','Fog 1/2','Diffusione',
     'Low Con 1','Ultra Con 1','Coral 1/2','Antique Suede','85','81EF','80A','Streak blu','Streak ambra','Star 4 punte','Star 6 punte','Diottria +1/2','Diottria +1','Diottria +2','Diottria +3','Split diopter']
 };
+const FILTER_FAMS = [['Densità neutra (ND)', /^(IR)?ND /], ['Diffusione', /Mist|Glimmer|Satin|Hollywood|Diffusi|Soft|Bloom|Fog/], ['Contrasto e colore', /Con |Coral|Suede|^8/],
+  ['Effetti', /Streak|Star/], ['Diottrie', /Diottria|diopter/], ['Polarizzatori e protezione', /./]]; // first match wins
+const filterFam = v => FILTER_FAMS.findIndex(([, re]) => re.test(v));
+const filterSplit = v => { const m = /^(.+?) (\+?\d[\d./]*%?)( soft| hard)?$/.exec(v); return m ? [m[1] + (m[3] || ''), m[2]] : [v, v]; }; // 'Black Pro-Mist 1/4' → series + strength
 const RIGS = ['Cavalletto','Spalla','A mano','Easyrig','Gimbal','Steadicam','Slider','Dolly','Gru / Jib','Car mount','Drone','Sottomarino / Splash'];
 const ANGLES = ['Altezza occhi','Bassa','Alta','Dal basso','Dall’alto','Zenitale','Rasoterra','Olandese','Soggettiva'];
 const SETUP_KEYS = ['size','move','rig','angle','fps','iso','stop','shutter','wb','nd','filter','look','codec','res','aspect','sound'];
@@ -1263,6 +1267,12 @@ function pickField(o, k, back, live) {
     }
     const h = bodyHints(o.body)[k] || [], all = (camOptions(k, o) || []).filter(Boolean);
     if (multi && q) { const vs = all.filter(v => v.toLowerCase().includes(q)); return vs.length ? sec(vs.length + ' risultati', vs) : `<p class="note">Nessun filtro così: premi Aggiungi per scriverlo.</p>`; }
+    if (multi) { // families, one row per series with only the strengths: tidier than 80 loose chips
+      const fam = FILTER_FAMS.map(() => new Map()); all.forEach(v => { const [ser, str] = filterSplit(v), m = fam[filterFam(v)]; m.set(ser, [...(m.get(ser) || []), [v, str]]); });
+      const own = [...new Set([...cur(), ...recent()])].filter(v => !all.includes(v) || recent().includes(v));
+      return sec('Usati di recente', own) + FILTER_FAMS.map(([t], i) => { const rows = [...fam[i]].filter(([, vs]) => vs.length > 1), solo = [...fam[i]].filter(([, vs]) => vs.length === 1).map(([, vs]) => vs[0][0]);
+        return `<div class="psec">${esc(t)}</div>` + rows.map(([ser, vs]) => `<div class="frow"><span>${esc(ser)}</span><div class="dtags">${vs.map(([v, str]) => `<button type="button" class="chip ${cur().includes(v) ? 'on' : ''}" data-a="v" data-v="${esc(v)}">${esc(str)}</button>`).join('')}</div></div>`).join('')
+          + (solo.length ? `<div class="dtags fsolo">${solo.map(chip).join('')}</div>` : ''); }).join(''); }
     const hv = h.filter(v => !cur().includes(v)), rv = recent().filter(v => !hv.includes(v));
     const rest = [...new Set([...cur(), ...all])].filter(v => cur().includes(v) || (!hv.includes(v) && !rv.includes(v)));
     return sec((k === 'iso' ? 'ISO nativo · ' : 'Per ') + shortBody(o.body || ''), hv) + sec('Usati di recente', rv) + sec(hv.length || rv.length ? 'Tutti' : '', rest);
@@ -1279,7 +1289,7 @@ function pickField(o, k, back, live) {
     if (a === 'gear') gearMgr(gear, () => pickField(o, k, back, live));
     if (a === 'v') { const v = b.dataset.v;
       if (!multi) { set(v); back(); return; }
-      const c = cur(); set((c.includes(v) ? c.filter(x => x !== v) : [...c, v]).join(' + ')); if (!c.includes(v)) pushRecent(k, v); b.classList.toggle('on', cur().includes(v)); }
+      const c = cur(); set((c.includes(v) ? c.filter(x => x !== v) : [...c, v]).join(' + ')); if (!c.includes(v)) pushRecent(k, v); dform.querySelectorAll('[data-a=v]').forEach(x => x.dataset.v === v && x.classList.toggle('on', cur().includes(v))); }
     if (a === 'use') { const v = String(new FormData(dform).get('v')||'').trim();
       if (!multi) { set(v); back(); return; }
       if (v && !cur().includes(v)) { set([...cur(), v].join(' + ')); pushRecent(k, v); } pickField(o, k, back, live); }
