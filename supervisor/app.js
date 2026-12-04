@@ -534,13 +534,17 @@ function takeRow(t) {
   </article>`;
 }
 
+// next take for a scene/shot: 1 when new, otherwise after the highest one already shot (any day)
+const nextTake = (p, sc, sh) => 1 + Math.max(0, ...p.takes.filter(t => !isVoid(t) && String(t.scene).trim() === String(sc).trim() && String(t.shot).trim().toUpperCase() === String(sh).trim().toUpperCase()).map(t => parseInt(t.take) || 0));
 function syncSlateInputs() { const s = P().slate, l = $('#nextLbl'); if (l) l.textContent = 'In lavagna: ' + nextLabel();
   const sm = document.querySelector('.dclock small'); if (sm && !s.recStart && !s.lastDur) sm.textContent = `Sc. ${s.scene} · ${s.shot} · T${s.take}`;
   document.querySelectorAll('.rbtn small').forEach(x => x.textContent = slateCode(s)); }
 document.addEventListener('input', e => {
   const p0 = P(); if (!p0) return; const t = e.target, s = p0.slate;
   const map = {sScene:'scene', sShot:'shot', sTake:'take', sCam:'cam', sCard:'card', sClip:'clip', sLens:'lens', sNotes:'notes'};
-  if (map[t.id]) { s[map[t.id]] = map[t.id] === 'take' ? (parseInt(t.value) || t.value) : t.value; save(); syncSlateInputs(); return; }
+  if (map[t.id]) { s[map[t.id]] = map[t.id] === 'take' ? (parseInt(t.value) || t.value) : t.value;
+    if (t.id === 'sScene' || t.id === 'sShot') { s.take = nextTake(P(), s.scene, s.shot); const k = $('#sTake'); if (k) k.value = s.take; }
+    save(); syncSlateInputs(); return; }
   if (t.id === 'q') { S.q = t.value; save(); const pos = t.selectionStart; renderList(); const n = $('#q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} return; }
   if (t.dataset.sk) { s[t.dataset.sk] = t.value.trim(); save(); return; }
   if (t.dataset.xclip) { setClip(s, t.dataset.xclip, t.value.trim()); save(); return; }
@@ -2088,13 +2092,13 @@ document.addEventListener('click', async e => {
   if (dform.contains(b)) return;
   const a = b.dataset.a, p = P(), s = p?.slate;
   switch (a) {
-    case 'sc+': case 'sc-': s.scene = stepNum(s.scene, a === 'sc+' ? 1 : -1); s.shot = firstShot(p, s.scene); s.take = 1; save(); vCiak(); break;
-    case 'sh+': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); break;
-    case 'sh-': s.shot = prevShot(s.shot); s.take = 1; save(); vCiak(); break;
-    case 'sn+': case 'sn-': s.shot = stepShotNum(s.shot, a === 'sn+' ? 1 : -1); s.take = 1; save(); vCiak(); break;
+    case 'sc+': case 'sc-': s.scene = stepNum(s.scene, a === 'sc+' ? 1 : -1); s.shot = firstShot(p, s.scene); s.take = nextTake(p, s.scene, s.shot); save(); vCiak(); break;
+    case 'sh+': s.shot = nextShot(s.shot); s.take = nextTake(p, s.scene, s.shot); save(); vCiak(); break;
+    case 'sh-': s.shot = prevShot(s.shot); s.take = nextTake(p, s.scene, s.shot); save(); vCiak(); break;
+    case 'sn+': case 'sn-': s.shot = stepShotNum(s.shot, a === 'sn+' ? 1 : -1); s.take = nextTake(p, s.scene, s.shot); save(); vCiak(); break;
     case 'tk+': setSlate('take', (parseInt(s.take)||0) + 1); break;
     case 'tk-': setSlate('take', Math.max(1, (parseInt(s.take)||2) - 1)); break;
-    case 'newshot': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); toast(`Nuova inquadratura ${s.shot}`); break;
+    case 'newshot': s.shot = nextShot(s.shot); s.take = nextTake(p, s.scene, s.shot); save(); vCiak(); toast(`Nuova inquadratura ${s.shot}`); break;
     case 'qset': { const k = b.dataset.k, v = b.dataset.v; s[k] = s[k] === v ? '' : v; if (s[k]) pushRecent(k, v); buzz(8); save(); vCiak(); break; }
     case 'card+': { const c = b.dataset.c || s.cam, old = cardFor(s, c), nw = incClip(old || (c || 'A') + '000'), v = clipFor(s, c);
       if (c === s.cam) s.card = nw; else (s.xcards = s.xcards || {})[c] = nw;
