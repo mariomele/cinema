@@ -1,6 +1,7 @@
-const V = 'scriptsup-v28';
+const V = 'scriptsup-v29';
 const ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest',
   './vendor/jspdf.umd.min.js', './vendor/jspdf.plugin.autotable.min.js', './vendor/xlsx.full.min.js',
+  './vendor/tess/tesseract.min.js', './vendor/tess/worker.min.js', './vendor/tess/tesseract-core-simd-lstm.wasm.js', './vendor/tess/eng.traineddata.gz',
   './fonts/bc-600.woff2', './fonts/bc-700.woff2',
   './icons/favicon.svg', './icons/favicon-32.png', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });

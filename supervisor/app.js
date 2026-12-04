@@ -1026,7 +1026,7 @@ function camSheet(o = P().slate, opt = {}) {
     <div class="dact"><button type="button" class="btn" data-a="clr">Svuota</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
   async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') { if (opt.back) opt.back(); else { closeDlg(); vCiak(); } return; }
-    if (a === 'pick') { pickField(o, b.dataset.k, again, live); return; }
+    if (a === 'pick') { EXPO.includes(b.dataset.k) ? expoWheels(o, again, live) : pickField(o, b.dataset.k, again, live); return; }
     if (a === 'all') { opt.setAll(b.checked); return; }
     // own action name: the sheet re-renders before the click reaches the page-level handler
     if (a === 'camtd') { if (toggleCam(o, b.dataset.v)) { if (live) save(); buzz(8); again(); } else toast('Almeno una camera deve girare'); return; }
@@ -1045,6 +1045,57 @@ const CATALOG = {
   lens: GEAR.lenses.flatMap(g => g.sets.flatMap(s => s.items.map(x => [x, (g.brand + ' ' + s.name + ' ' + x).toLowerCase()])))
 };
 const pushRecent = (k, v) => { if (!v) return; S.recent = S.recent || {}; const r = (S.recent[k] || []).filter(x => x !== v); r.unshift(v); S.recent[k] = r.slice(0, 8); };
+/* ---------- scroll wheels (iOS-style picker): the row under the centre band is the choice ---------- */
+const WH = 44;
+function wheel(el, items, sel, fmt, onPick, cls) {
+  let cur = -1, t = 0;
+  const draw = (list, s) => { items = list; el.innerHTML = list.map((v, i) => `<div class="wi ${cls ? cls(v) : ''}" data-i="${i}">${esc(fmt(v))}</div>`).join('');
+    cur = Math.max(0, list.indexOf(s)); el.scrollTop = cur * WH; mark(); };
+  const mark = () => el.querySelectorAll('.wi').forEach((x, i) => x.classList.toggle('on', i === cur));
+  el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => {
+    const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / WH))); if (i === cur) return; cur = i; mark(); buzz(4); onPick(items[i], i); }, 90); }, {passive:true});
+  el.addEventListener('click', e => { const x = e.target.closest('.wi'); if (x) el.scrollTo({top: +x.dataset.i * WH, behavior:'smooth'}); });
+  draw(items, sel);
+  return {draw, get: () => items[cur]};
+}
+const EXPO = ['stop', 'iso', 'shutter', 'wb', 'fps'];
+// exposure on five wheels side by side; every change is saved at once
+function expoWheels(o, back, live) {
+  const nat = bodyHints(o.body).iso || [];
+  openDlg(`<div class="dh"><button type="button" class="x" data-a="back" aria-label="Indietro">‹</button><h2 style="flex:1">Esposizione</h2><button type="button" class="btn sm" data-a="nextf">${esc(CAM_LABEL.nd)} ›</button></div>
+    <p class="csum" id="exSum"></p>
+    <div class="wheels">${EXPO.map(k => `<div class="wcol"><button type="button" class="wlab" data-a="type" data-k="${k}" aria-label="Scrivi ${esc(CAM_LABEL[k])}">${({stop:'T-stop', shutter:'Shutter'})[k] || CAM_LABEL[k]} ✎</button><div class="wheel" data-k="${k}"></div></div>`).join('')}</div>
+    <p class="note">Scorri i rulli: il valore al centro è salvato subito. Tocca il nome di un rullo per scrivere un valore che non c’è.${nat.length ? ' Il punto segna l’ISO nativo.' : ''}</p>
+    <div class="dact"><button type="button" class="btn" data-a="none">Svuota</button><button type="button" class="btn pri" data-a="back">Fatto</button></div>`,
+  e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, again = () => expoWheels(o, back, live);
+    if (a === 'back') back();
+    if (a === 'nextf') pickField(o, 'nd', back, live);
+    if (a === 'type') pickField(o, b.dataset.k, again, live);
+    if (a === 'none') { EXPO.forEach(k => o[k] = ''); if (live) save(); again(); } });
+  const sum = () => { $('#exSum').textContent = EXPO.map(k => camFmt(k, o[k])).filter(Boolean).join(' · ') || 'Nessun valore'; };
+  EXPO.forEach(k => { const list = ['', ...new Set([...(PRESETS[k] || []), o[k]].filter(Boolean))];
+    wheel(dform.querySelector(`.wheel[data-k=${k}]`), list, o[k] || '', v => v ? camFmt(k, v) : '—', v => { o[k] = v; pushRecent(k, v); if (live) save(); sum(); }, k === 'iso' ? v => nat.includes(v) ? 'nat' : '' : null); });
+  sum();
+}
+// lens: Marca → Serie → Ottica; body: Marca → Modello
+function gearWheels(k, cur, onUse) {
+  const box = dform.querySelector('#gw'); if (!box) return;
+  const lens = k === 'lens', brands = lens ? GEAR.lenses : GEAR.bodies, setsOf = g => lens ? g.sets : [{name:'', items:g.items}];
+  let bi = 0, si = 0, ii = 0; brands.forEach((g, b) => setsOf(g).forEach((s, x) => { const i = s.items.indexOf(cur); if (i >= 0) { bi = b; si = x; ii = i; } }));
+  // shorter rows: drop the words every item of the set starts with ("Cooke S7/i 50mm T2" → "50mm T2")
+  const short = items => { const w = items.map(x => x.split(' ')); let n = 0; while (items.length > 1 && w.every(x => x.length > n + 1 && x[n] === w[0][n])) n++; return x => n ? x.split(' ').slice(n).join(' ') : x; };
+  box.innerHTML = `<div class="wheels ${lens ? 'w3' : 'w2'}"><div class="wcol"><span class="wlab">Marca</span><div class="wheel" data-w="b"></div></div>${lens ? `<div class="wcol"><span class="wlab">Serie</span><div class="wheel" data-w="s"></div></div>` : ''}<div class="wcol"><span class="wlab">${lens ? 'Ottica' : 'Modello'}</span><div class="wheel" data-w="i"></div></div></div>
+    <button type="button" class="btn pri big gwuse" data-a="gwuse"></button>`;
+  const btn = box.querySelector('.gwuse'), show = () => { btn.textContent = 'Usa ' + (wi.get() || ''); btn.dataset.v = wi.get() || ''; };
+  const set = () => setsOf(brands[bi])[si];
+  let lab = short(set().items);
+  const wi = wheel(box.querySelector('[data-w=i]'), set().items, set().items[ii], v => lab(v), show);
+  const items = () => { lab = short(set().items); wi.draw(set().items, set().items[0]); show(); };
+  const ws = lens && wheel(box.querySelector('[data-w=s]'), brands[bi].sets.map(s => s.name), set().name, String, (v, i) => { si = i; items(); });
+  wheel(box.querySelector('[data-w=b]'), brands.map(g => g.brand), brands[bi].brand, String, (v, i) => { bi = i; si = 0; if (ws) ws.draw(brands[bi].sets.map(s => s.name), set().name); items(); });
+  show();
+  btn.onclick = () => onUse(btn.dataset.v);
+}
 function pickField(o, k, back, live) {
   const label = CAM_LABEL[k], multi = k === 'filter', gear = k === 'lens' ? 'lenses' : k === 'body' ? 'bodies' : '';
   const cur = () => multi ? String(o.filter||'').split(' + ').filter(Boolean) : [o[k]].filter(Boolean);
@@ -1061,12 +1112,9 @@ function pickField(o, k, back, live) {
       if (q) { const tok = q.split(/\s+/).map(t => /^\d/.test(t) ? new RegExp('(^|\\D)' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : t), hit = s => tok.every(t => typeof t === 'string' ? s.includes(t) : t.test(s));
         const vs = [...new Set([...mine.filter(v => hit(v.toLowerCase())), ...CATALOG[k].filter(c => hit(c[1])).map(c => c[0])])].slice(0, 60);
         return vs.length ? sec(`${vs.length === 60 ? '60+' : vs.length} risultati`, vs, 'long') : `<p class="note">Nessun risultato nel catalogo: premi Usa per scriverlo così.</p>`; }
-      const cat = k === 'lens'
-        ? GEAR.lenses.map(g => `<details class="brand"><summary>${esc(g.brand)}<small>${g.sets.length} serie</small></summary>${g.sets.map(s => sec(s.name, s.items, 'long')).join('')}</details>`).join('')
-        : GEAR.bodies.map(g => `<details class="brand"><summary>${esc(g.brand)}<small>${g.items.length}</small></summary><div class="dtags pgrid long">${g.items.map(chip).join('')}</div></details>`).join('');
-      return sec('Selezionato', cur(), 'long') + sec(k === 'lens' ? 'Le tue ottiche' : 'Le tue camere', mine.filter(v => !cur().includes(v)), 'long')
-        + sec('Usati di recente', recent().filter(v => !mine.includes(v)), 'long')
-        + `<div class="psec">Catalogo · cerca sopra o apri una marca</div>${cat}`;
+      return `<div class="psec">Catalogo · scorri ${k === 'lens' ? 'marca, serie e ottica' : 'marca e modello'}</div><div id="gw"></div>`
+        + sec(k === 'lens' ? 'Le tue ottiche' : 'Le tue camere', mine.filter(v => !cur().includes(v)), 'long')
+        + sec('Usati di recente', recent().filter(v => !mine.includes(v)), 'long');
     }
     const h = bodyHints(o.body)[k] || [], all = (camOptions(k, o) || []).filter(Boolean);
     if (multi && q) { const vs = all.filter(v => v.toLowerCase().includes(q)); return vs.length ? sec(vs.length + ' risultati', vs) : `<p class="note">Nessun filtro così: premi Aggiungi per scriverlo.</p>`; }
@@ -1081,7 +1129,7 @@ function pickField(o, k, back, live) {
     <div class="dact"><button type="button" class="btn" data-a="none">Nessun valore</button><button type="button" class="btn pri" data-a="back">Fatto</button></div>`,
   e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'back') back();
-    if (a === 'nextf') pickField(o, next, back, live);
+    if (a === 'nextf') EXPO.includes(next) ? expoWheels(o, back, live) : pickField(o, next, back, live);
     if (a === 'none') { set(''); back(); }
     if (a === 'gear') gearMgr(gear, () => pickField(o, k, back, live));
     if (a === 'v') { const v = b.dataset.v;
@@ -1093,7 +1141,9 @@ function pickField(o, k, back, live) {
   });
   const inp = dform.querySelector('[name=v]');
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dform.querySelector('[data-a=use]').click(); } });
-  if (gear || multi) inp.addEventListener('input', () => { $('#pres').innerHTML = results(inp.value); });
+  const gw = () => gear && gearWheels(k, o[k] || recent()[0], v => { set(v); back(); });
+  if (gear || multi) inp.addEventListener('input', () => { $('#pres').innerHTML = results(inp.value); if (!inp.value.trim()) gw(); });
+  gw();
 }
 function gearMgr(tab = 'lenses', back = () => camSheet()) {
   S.lenses = S.lenses || []; S.bodies = S.bodies || [];
@@ -1286,9 +1336,8 @@ async function ltcInDlg(cam) {
   } catch (x) { const el = $('#ltcSt'); if (el) el.textContent = 'Microfono non disponibile: consenti l’accesso'; }
 }
 // photo of any TC display: the shutter instant is known to the millisecond, you read the TC on the frozen frame
-// OCR: finds HH:MM:SS:FF in the photo. Tesseract is loaded from the CDN only on first use.
-// shortcut: needs network the first time (then the browser caches it); vendor it if sets are often offline
-const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+// OCR: finds HH:MM:SS:FF in the photo. Tesseract.js 5.1.1 + English model ship with the app (vendor/tess), so it works offline
+const TESS = 'vendor/tess/tesseract.min.js';
 let ocrWorker = null;
 const tcInText = (txt, fps) => { const t = String(txt).replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
   const m = t.match(/(\d{2})\s*[:;.,]\s*(\d{2})\s*[:;.,]\s*(\d{2})\s*[:;.,]\s*(\d{2})/) || t.replace(/\s/g, '').match(/(\d{2})(\d{2})(\d{2})(\d{2})/);
@@ -1297,7 +1346,7 @@ const tcInText = (txt, fps) => { const t = String(txt).replace(/[Oo]/g, '0').rep
 async function ocrTC(canvas, fps) {
   if ('TextDetector' in window) try { const r = await new TextDetector().detect(canvas); const tc = tcInText(r.map(x => x.rawValue).join(' '), fps); if (tc) return tc; } catch (x) {}
   await loadScript(TESS);
-  if (!ocrWorker) ocrWorker = await Tesseract.createWorker('eng'); // no char whitelist: with it Tesseract 5 returned nothing
+  if (!ocrWorker) { const base = new URL('vendor/tess/', location.href).href; ocrWorker = await Tesseract.createWorker('eng', 1, {workerPath: base + 'worker.min.js', corePath: base, langPath: base.slice(0, -1), workerBlobURL: false}); } // no char whitelist: with it Tesseract 5 returned nothing
   // upscaled grey copy, then its negative: LCD/LED displays are often light digits on dark
   const w = Math.min(2000, canvas.width * 2), h = Math.round(canvas.height * w / canvas.width), c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)'; g.drawImage(canvas, 0, 0, w, h);
