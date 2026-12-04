@@ -363,7 +363,7 @@ function vCiak() {
       <div class="cell"><label for="sTake">Take</label><input class="big" id="sTake" value="${esc(s.take)}" inputmode="numeric" autocomplete="off">
         <div class="stp"><button type="button" data-a="tk-" aria-label="Take precedente">−</button><button type="button" data-a="tk+" aria-label="Take successivo">+</button></div></div>
     </div>
-    <div class="slfmt"><span class="fmtrow"><button type="button" class="fmtbtn" data-a="fmt">Formato <b>${esc(SHOT_STYLES.find(x => x[0] === p.shotStyle)?.[1] || '1-A-1')}</b> ›</button><button type="button" class="fmtbtn" data-a="tcsync">TC <b>${Object.keys(p.tcOff||{}).length ? 'sync' : p.tcAuto ? 'telefono' : 'off'}</b> ›</button></span><span class="camrow2"><span>Girano</span>${camChips(s)}</span></div>
+    <div class="slfmt"><span class="fmtrow"><button type="button" class="fmtbtn" data-a="fmt">Formato <b>${esc(SHOT_STYLES.find(x => x[0] === p.shotStyle)?.[1] || '1-A-1')}</b> ›</button><button type="button" class="fmtbtn" data-a="tcsync">TC <b>${ltcOut ? 'LTC ●' : Object.keys(p.tcOff||{}).length ? 'sync' : p.tcAuto ? 'telefono' : 'off'}</b> ›</button></span><span class="camrow2"><span>Girano</span>${camChips(s)}</span></div>
     <button type="button" class="camsum" data-a="setup"><span>Camera e setup ›</span><b>${esc([s.body && shortBody(s.body), s.card, s.lens, s.size, s.move, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso].filter(Boolean).join(' · ') || 'Modello, card, ottica, esposizione, inquadratura')}</b></button>
     <div class="clips"><div class="chead"><span>Cam</span><span>Roll</span><span>Nome file</span></div>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c), cd = main ? s.card : cardFor(s, c);
       return `<div class="crow ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i><input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><div class="clipin"><button type="button" data-a="cl-" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip precedente${c ? ' cam ' + esc(c) : ''}">−</button><input id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C0001' : 'B001C001'}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}"><button type="button" data-a="cl+" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip successiva${c ? ' cam ' + esc(c) : ''}">+</button></div></div>`; }).join('')}</div>
@@ -1122,6 +1122,51 @@ function gearMgr(tab = 'lenses', back = () => camSheet()) {
   dform.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.name === 'custom') { e.preventDefault(); dform.querySelector('[data-a=addl]').click(); } });
 }
 
+/* ---------- LTC (SMPTE 12M linear timecode): biphase-mark audio, 80 bits per frame ---------- */
+const LTC_SYNC = [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1];
+function ltcBits(h, m, s, f) {
+  const b = new Array(80).fill(0), put = (v, at, n) => { for (let i = 0; i < n; i++) b[at + i] = (v >> i) & 1; };
+  put(f % 10, 0, 4); put(Math.floor(f / 10), 8, 2); put(s % 10, 16, 4); put(Math.floor(s / 10), 24, 3);
+  put(m % 10, 32, 4); put(Math.floor(m / 10), 40, 3); put(h % 10, 48, 4); put(Math.floor(h / 10), 56, 2);
+  LTC_SYNC.forEach((v, i) => b[64 + i] = v);
+  return b;
+}
+const ltcRead = b => { const g = (at, n) => { let v = 0; for (let i = 0; i < n; i++) v |= b[at + i] << i; return v; };
+  return [g(48,4) + 10*g(56,2), g(32,4) + 10*g(40,3), g(16,4) + 10*g(24,3), g(0,4) + 10*g(8,2)]; };
+// writes `frames` consecutive frames starting at frame number F0 (frames since midnight); lvl carries the waveform level across calls
+function ltcEncode(F0, frames, fps, sr, lvl = 1, amp = .5) {
+  const spb = sr / (fps * 80), n = Math.round(frames * 80 * spb), out = new Float32Array(n);
+  let bits = null, cur = -1, half = -1;
+  for (let i = 0; i < n; i++) {
+    const pos = i / spb, bit = Math.floor(pos), fr = Math.floor(bit / 80);
+    if (fr !== cur) { cur = fr; const F = (F0 + fr) % (24 * 3600 * fps); bits = ltcBits(Math.floor(F / fps / 3600), Math.floor(F / fps / 60) % 60, Math.floor(F / fps) % 60, F % fps); }
+    const hh = pos - bit < .5 ? 0 : 1, key = bit * 2 + hh;
+    if (key !== half) { if (hh === 0 || bits[bit % 80]) lvl = -lvl; half = key; }
+    out[i] = lvl * amp;
+  }
+  return {out, lvl};
+}
+// streaming decoder: feed samples, get onFrame([h,m,s,f], sampleIndexOfFrameEnd)
+function ltcDecoder(fps, sr, onFrame) {
+  const T = sr / (fps * 80); let last = 0, run = 0, idx = 0, pendingHalf = false, reg = [], peak = .02;
+  return samples => {
+    for (let i = 0; i < samples.length; i++, idx++) {
+      const v = samples[i]; peak = Math.max(peak * .999, Math.abs(v)); const th = peak * .25;
+      const sgn = v > th ? 1 : v < -th ? -1 : last; run++;
+      if (sgn !== last && last !== 0) {
+        if (run > T * 1.5 || run < T * .3) { pendingHalf = false; reg = []; }
+        else if (run < T * .75) { if (pendingHalf) { reg.push(1); pendingHalf = false; } else pendingHalf = true; }
+        else { if (pendingHalf) reg = []; pendingHalf = false; reg.push(0); }
+        if (reg.length > 80) reg.splice(0, reg.length - 80);
+        if (reg.length === 80 && LTC_SYNC.every((x, k) => reg[64 + k] === x)) { const tc = ltcRead(reg);
+          if (tc[0] < 24 && tc[1] < 60 && tc[2] < 60 && tc[3] < fps) onFrame(tc, idx); reg = []; }
+        run = 0;
+      }
+      if (sgn) last = sgn;
+    }
+  };
+}
+
 /* ---------- timecode sync: per-camera offset from the phone clock (jam by eye) ---------- */
 let tcLiveT = null;
 const parseTC = (v, fps) => { const d = String(v||'').replace(/\D/g, ''); if (d.length !== 6 && d.length !== 8) return null;
@@ -1141,15 +1186,24 @@ function tcDlg(cam) {
     <p class="note" style="margin:0 0 8px">1. Scrivi un TC <b>qualche secondo avanti</b> rispetto al display della camera. 2. Tocca il pulsante nell’istante in cui la camera ci arriva.</p>
     <div class="pickin"><input name="tcv" value="${ahead()}" inputmode="numeric" autocomplete="off" style="font-family:ui-monospace,Menlo,monospace;font-size:20px;text-align:center"></div>
     <button type="button" class="btn pri big tcgo" data-a="tcgo">Ora! La camera segna questo TC</button>
+    <h3 style="margin:16px 0 6px">Altri modi</h3>
+    <div class="tcways">
+      <button type="button" class="btn" data-a="ltcin"><b>Leggi LTC</b><small>da Tentacle, Lockit o uscita TC, via cavo</small></button>
+      <button type="button" class="btn" data-a="tcphoto"><b>Da foto</b><small>scatta al display TC</small></button>
+      <button type="button" class="btn ${ltcOut ? 'on' : ''}" data-a="ltcout"><b>${ltcOut ? 'LTC in uscita · cam ' + esc(ltcOut.cam) : 'Uscita LTC'}</b><small>il telefono manda TC alla camera</small></button>
+    </div>
     <h3 style="margin:16px 0 6px">Ritocca a occhio</h3>
     <p class="note" style="margin:0 0 8px">Confronta il TC qui sopra con il display della camera e correggi.</p>
     <div class="tcn">${[[-1000,'−1 s'],[-1000/fps,'−1 fr'],[1000/fps,'+1 fr'],[1000,'+1 s']].map(([d, l]) => `<button type="button" class="btn" data-a="tcn" data-d="${d}">${l}</button>`).join('')}</div>
     <div class="dact"><button type="button" class="btn" data-a="tc0">Usa l’ora del telefono</button>${camsOf(s).length > 1 ? `<button type="button" class="btn" data-a="tcall">Copia su tutte le camere</button>` : ''}<button type="button" class="btn pri" data-a="close">Fatto</button></div>
     <p class="note">Precisione: qualche fotogramma, quanto il tuo dito e l’orologio del telefono. Ricontrolla ogni qualche ora: le camere derivano.</p>`,
   e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, again = () => tcDlg(cam);
-    const set = off => { off = ((off % 864e5) + 864e5 + 432e5) % 864e5 - 432e5; p.tcOff[cam] = Math.round(off); p.tcAt[cam] = Date.now(); p.tcAuto = true; save(); };
+    const set = off => setTcOff(p, cam, off);
     if (a === 'close') { clearInterval(tcLiveT); closeDlg(); render(); }
     if (a === 'tcc') { cam = b.dataset.v; again(); }
+    if (a === 'ltcin') ltcInDlg(cam);
+    if (a === 'tcphoto') tcPhotoDlg(cam);
+    if (a === 'ltcout') ltcOutDlg(ltcOut ? ltcOut.cam : cam);
     if (a === 'tcgo') { const now = Date.now(), T = parseTC(new FormData(dform).get('tcv'), fps); if (T == null) { toast('Scrivi il TC come HH:MM:SS o HH:MM:SS:FF'); return; }
       set(T - todMs(now)); buzz(30); toast(`Cam ${cam} sincronizzata`); again(); }
     if (a === 'tcn') { set(camOff(p, cam) + Number(b.dataset.d)); again(); }
@@ -1158,6 +1212,92 @@ function tcDlg(cam) {
   });
   tcLiveT = setInterval(() => { const el = $('#tcLive'); if (el) el.textContent = tcNow(fps, camOff(p, cam)); else clearInterval(tcLiveT); }, 1000/fps);
   dlg.addEventListener('close', () => clearInterval(tcLiveT), {once:true});
+}
+
+const setTcOff = (p, cam, off) => { off = ((off % 864e5) + 864e5 + 432e5) % 864e5 - 432e5; (p.tcOff = p.tcOff || {})[cam] = Math.round(off); (p.tcAt = p.tcAt || {})[cam] = Date.now(); p.tcAuto = true; save(); };
+const tcFps = p => Math.round(Number(p.slate.fps || p.fps)) || 25;
+const tcMsOf = ([h, m, s, f], fps) => ((h*60 + m)*60 + s)*1000 + f*1000/fps;
+const fmtTC = ([h, m, s, f]) => [h, m, s, f].map(n => String(n).padStart(2, '0')).join(':');
+let ltcOut = null;
+// LTC out: the phone becomes a TC source for a camera audio input (1 s of audio scheduled ahead)
+async function ltcStart(cam) {
+  ltcStop(); const p = P(), fps = tcFps(p), AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC(); await ctx.resume(); const sr = ctx.sampleRate; let lvl = 1, F = null, at = 0;
+  const pump = () => {
+    if (F === null) { at = ctx.currentTime + .2; const ms = todMs(Date.now() + (at - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000 + camOff(p, cam));
+      F = Math.ceil(ms * fps / 1000); at += (F * 1000 / fps - ms) / 1000; }
+    while (at < ctx.currentTime + 1.2) { const r = ltcEncode(F, fps, fps, sr, lvl); lvl = r.lvl;
+      const buf = ctx.createBuffer(1, r.out.length, sr); buf.getChannelData(0).set(r.out); const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(at);
+      at += r.out.length / sr; F += fps; }
+  };
+  pump(); ltcOut = {ctx, cam, timer: setInterval(pump, 250)};
+}
+function ltcStop() { if (!ltcOut) return; clearInterval(ltcOut.timer); ltcOut.ctx.close().catch(() => {}); ltcOut = null; }
+function ltcOutDlg(cam) {
+  const p = P(), fps = tcFps(p), on = ltcOut && ltcOut.cam === cam;
+  openDlg(`<div class="dh"><button type="button" class="x" data-a="tcback" aria-label="Indietro">‹</button><h2 style="flex:1">Uscita LTC · cam ${esc(cam)}</h2></div>
+    <div class="tclive"><span>${on ? 'In uscita' : 'Pronto a uscire'}</span><b id="tcLive">${tcNow(fps, camOff(p, cam))}</b><small>${fps} fps · ${esc(fmtOff(camOff(p, cam), fps))}</small></div>
+    <button type="button" class="btn ${on ? '' : 'pri'} big tcgo" data-a="${on ? 'ltcstop' : 'ltcgo'}">${on ? 'Ferma LTC' : 'Avvia LTC'}</button>
+    <p class="note">Collega l’uscita cuffie del telefono all’ingresso audio della camera con un cavo attenuato a livello microfono (come quelli per Tentacle). La camera registra il TC su una traccia audio: in montaggio lo legge Resolve o Premiere.</p>
+    <p class="note">Silenzioso disattivato e volume a metà. Lascia l’app aperta e lo schermo acceso mentre gira. Per sicurezza riavvialo ogni qualche ora.</p>
+    <div class="dact"><span></span><button type="button" class="btn pri" data-a="tcback">Fatto</button></div>`,
+  async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'tcback') tcDlg(cam);
+    if (a === 'ltcgo') { try { await ltcStart(cam); toast('LTC in uscita'); } catch (x) { toast('Audio non disponibile'); } ltcOutDlg(cam); }
+    if (a === 'ltcstop') { ltcStop(); ltcOutDlg(cam); } });
+  const t = setInterval(() => { const el = $('#tcLive'); if (el) el.textContent = tcNow(fps, camOff(p, cam)); else clearInterval(t); }, 1000 / fps);
+}
+// LTC in: read TC from a cable/mic (Tentacle, Lockit, camera TC out) and align the camera to it
+async function ltcInDlg(cam) {
+  const p = P(), fps = tcFps(p); let stream, ctx, offs = [];
+  const stop = () => { try { stream?.getTracks().forEach(t => t.stop()); ctx?.close(); } catch (x) {} };
+  openDlg(`<div class="dh"><button type="button" class="x" data-a="tcback" aria-label="Indietro">‹</button><h2 style="flex:1">Leggi LTC · cam ${esc(cam)}</h2></div>
+    <div class="tclive"><span id="ltcSt">In ascolto…</span><b id="ltcTc">--:--:--:--</b><small id="ltcN">Collega il segnale LTC all’ingresso audio del telefono (cavo o adattatore)</small></div>
+    <button type="button" class="btn pri big tcgo" data-a="ltcuse" disabled>Allinea cam ${esc(cam)} a questo TC</button>
+    <p class="note">Va bene l’uscita TC di un Tentacle, di un Lockit o della camera stessa. Imposta il progetto agli stessi fps del segnale (ora ${fps}).</p>
+    <div class="dact"><span></span><button type="button" class="btn" data-a="tcback">Annulla</button></div>`,
+  e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'tcback') { stop(); tcDlg(cam); }
+    if (a === 'ltcuse' && offs.length) { const o = [...offs].sort((x, y) => x - y)[offs.length >> 1]; stop(); setTcOff(p, cam, o); buzz(30); toast(`Cam ${cam} agganciata all’LTC`); tcDlg(cam); } });
+  dlg.addEventListener('close', stop, {once:true});
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); await ctx.resume();
+    const sr = ctx.sampleRate, src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1);
+    let total = 0, wallAt = () => Date.now();
+    const dec = ltcDecoder(fps, sr, (tc, idx) => { const wall = wallAt(idx);
+      // idx is the end of the frame's sync word = start of the next frame
+      offs.push(tcMsOf(tc, fps) + 1000 / fps - todMs(wall)); if (offs.length > 25) offs.shift();
+      const el = $('#ltcTc'); if (!el) return; el.textContent = fmtTC(tc); $('#ltcSt').textContent = 'LTC agganciato';
+      $('#ltcN').textContent = `${offs.length} fotogrammi letti`; const btn = dform.querySelector('[data-a=ltcuse]'); if (btn && offs.length >= 5) btn.disabled = false; });
+    proc.onaudioprocess = ev => { const d = ev.inputBuffer.getChannelData(0), now = Date.now(), end = total + d.length; wallAt = i => now - (end - i) / sr * 1000; dec(d); total = end; };
+    src.connect(proc); proc.connect(ctx.destination);
+  } catch (x) { const el = $('#ltcSt'); if (el) el.textContent = 'Microfono non disponibile: consenti l’accesso'; }
+}
+// photo of any TC display: the shutter instant is known to the millisecond, you read the TC on the frozen frame
+async function tcPhotoDlg(cam) {
+  const p = P(), fps = tcFps(p); let stream, shotAt = 0;
+  const stop = () => { try { stream?.getTracks().forEach(t => t.stop()); } catch (x) {} };
+  openDlg(`<div class="dh"><button type="button" class="x" data-a="tcback" aria-label="Indietro">‹</button><h2 style="flex:1">TC da foto · cam ${esc(cam)}</h2></div>
+    <div class="tcph"><video id="tcVid" playsinline autoplay muted></video><canvas id="tcCan" hidden></canvas></div>
+    <button type="button" class="btn pri big tcgo" data-a="tcshot">Scatta</button>
+    <div id="tcRead" hidden>
+      <p class="note" style="margin:10px 0 6px">Scatto delle <b id="tcAt"></b>. Scrivi il TC che leggi nella foto (tocca la foto per ingrandire).</p>
+      <div class="pickin"><input name="tcv" inputmode="numeric" placeholder="HH:MM:SS:FF" autocomplete="off" style="font-family:ui-monospace,Menlo,monospace;font-size:20px;text-align:center"></div>
+      <div class="row"><button type="button" class="btn" data-a="tcagain" style="flex:1">Rifai</button><button type="button" class="btn pri" data-a="tcphok" style="flex:2">Allinea cam ${esc(cam)}</button></div>
+    </div>
+    <p class="note">Inquadra il display TC della camera, di un Tentacle o di un ciak digitale. Precisione: qualche fotogramma; poi puoi ritoccare ±1 fr.</p>`,
+  async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'tcback') { stop(); tcDlg(cam); }
+    if (a === 'tcshot') { const v = $('#tcVid'); if (!v.videoWidth) return; shotAt = Date.now(); const c = $('#tcCan'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+      stop(); v.hidden = true; c.hidden = false; b.hidden = true; $('#tcRead').hidden = false; $('#tcAt').textContent = new Date(shotAt).toTimeString().slice(0, 8) + '.' + String(shotAt % 1000).padStart(3, '0'); dform.querySelector('[name=tcv]').focus(); }
+    if (a === 'tcagain') tcPhotoDlg(cam);
+    if (a === 'tcphok') { const T = parseTC(new FormData(dform).get('tcv'), fps); if (T == null) { toast('Scrivi il TC come HH:MM:SS:FF'); return; }
+      setTcOff(p, cam, T - todMs(shotAt)); buzz(30); toast(`Cam ${cam} allineata dalla foto`); tcDlg(cam); } });
+  dform.querySelector('.tcph').addEventListener('click', e => { if (e.target.id === 'tcCan') e.target.classList.toggle('zoom'); });
+  dlg.addEventListener('close', stop, {once:true});
+  try { stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment', width:{ideal:1920}}, audio:false}); const v = $('#tcVid'); if (v) v.srcObject = stream; else stop(); }
+  catch (x) { toast('Fotocamera non disponibile: consenti l’accesso'); }
 }
 
 /* ---------- digital slate ---------- */

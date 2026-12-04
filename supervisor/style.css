@@ -640,3 +640,11 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .tcgo{width:100%;margin-top:8px;min-height:56px}
 .tcn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tclive b{font-size:clamp(30px,10vw,52px);letter-spacing:-.02em}.tcn .btn{padding:0 6px}
+/* v27 LTC + photo sync */
+.tcways{display:grid;gap:6px}
+.tcways .btn{flex-direction:column;align-items:flex-start;text-align:left;min-height:58px;padding:8px 14px;gap:1px}
+.tcways .btn small{font-weight:500;font-size:12px;color:var(--mute)}
+.tcways .btn.on{border-color:var(--ok)}.tcways .btn.on b{color:var(--ok)}
+.tcph{background:#000;border-radius:14px;overflow:auto;max-height:52dvh;display:grid;place-items:center}
+.tcph video,.tcph canvas{width:100%;display:block}
+.tcph canvas.zoom{width:250%;max-width:none}
