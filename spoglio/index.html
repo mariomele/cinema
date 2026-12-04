@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spoglio & Piano · Piano di lavorazione</title>
+<meta name="description" content="Spoglio della sceneggiatura e piano di lavorazione a strisce: dal copione alle giornate di ripresa, fino al call sheet.">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spoglio">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home" data-tab="scene">
+<header class="bar">
+  <button class="home" data-a="back" aria-label="Indietro">←</button>
+  <h1 id="ttl" class="notr">Spoglio</h1>
+  <div class="btns" data-on="home">
+    <button data-a="newp" class="pri">+ Nuovo progetto</button>
+    <button data-a="example">Esempio</button>
+    <button data-a="imp" title="Un progetto JSON o un backup completo">Importa</button>
+    <button data-a="backup" title="Tutti i progetti in un file">Backup</button>
+  </div>
+  <div class="btns" data-on="proj">
+    <button id="undo" data-a="undo" title="Annulla (⌘Z)" aria-label="Annulla l’ultima modifica" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button data-a="settings">Progetto</button>
+    <button data-a="print" title="Stampa o salva in PDF la scheda aperta">Stampa</button>
+  </div>
+  <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
+  <input type="file" id="impf" accept="application/json,.json" hidden>
+</header>
+<nav class="tabs" data-on="proj" aria-label="Sezioni"><button data-a="tab" data-v="scene">Spoglio</button><button data-a="tab" data-v="piano">Piano</button><button data-a="tab" data-v="report">Report</button></nav>
+<section id="home" class="screen" data-on="home" aria-label="Progetti">
+  <div class="intro">
+    <h2>Dal copione al piano di lavorazione.</h2>
+    <p>Incolli la sceneggiatura e ogni scena diventa una scheda con cast, comparse, oggetti, costumi, veicoli ed effetti. Poi trascini le strisce colorate nelle giornate di ripresa e vedi pagine, orari e attori di ogni giorno. Una giornata pronta diventa un Call Sheet con un tocco. Funziona anche offline: i dati restano sul tuo dispositivo.</p>
+  </div>
+  <div id="plist" class="pgrid"></div>
+</section>
+<main data-on="proj">
+  <section id="scene" class="screen">
+    <div class="tool"><label class="sr" for="sq">Cerca</label><input id="sq" type="search" placeholder="Cerca scena, set, personaggio, oggetto"><button data-a="import">Importa copione</button><button data-a="addscene" class="pri">+ Scena</button></div>
+    <p id="sprog" class="hint"></p>
+    <div id="slist" class="slist2"></div>
+  </section>
+  <section id="piano" class="screen" hidden>
+    <div class="tool"><button data-a="addday" class="pri">+ Giornata</button><button data-a="allcs" title="Tutte le giornate in un unico foglio di convocazione">Tutto in Call Sheet</button>
+      <p class="hint legend"><span class="k-id">INT giorno</span><span class="k-ed">EST giorno</span><span class="k-in">INT notte</span><span class="k-en">EST notte</span><span class="k-em">Alba · tramonto</span></p></div>
+    <div id="board"></div>
+  </section>
+  <section id="report" class="screen" hidden>
+    <div id="rep"></div>
+  </section>
+</main>
+<dialog id="dlg" tabindex="-1"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
