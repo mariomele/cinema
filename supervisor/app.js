@@ -1216,7 +1216,10 @@ const camFmt = (k, v) => v ? (CAM_FMT[k] || String)(v) : '';
 const SHOT_KEYS = ['cam','cams','body','lens', ...SETUP_KEYS.filter(k => k !== 'sound')];
 function camOptions(k, o) {
   if (k === 'card') { const c = String(o.cam||'A').trim().toUpperCase() || 'A', cur = String(o.card||'').trim();
-    return [...new Set([cur, cur && incClip(cur), c + '001', c + '002', c + '003'].filter(Boolean))]; }
+    const m = /^([A-Z]*)(\d+)$/i.exec(cur), pre = m ? m[1] : c, w = m ? m[2].length : 3, n = m ? +m[2] : 0;
+    // shortcut: rolls 1…max(99, current+50); other names (e.g. with suffixes) still go through ✎
+    const list = Array.from({length: Math.max(99, n + 50)}, (_, i) => pre + String(i + 1).padStart(w, '0'));
+    return cur && !list.includes(cur) ? [cur, ...list] : list; }
   return {body:S.bodies, lens:S.lenses, size:SIZES, move:MOVES, rig:RIGS, angle:ANGLES, sound:[]}[k] || PRESETS[k] || [];
 }
 const camSummary = o => [camsOf(o).length && 'Cam ' + camLabel(o), o.body && shortBody(o.body), o.card, o.lens, o.stop && 'T' + o.stop, o.iso && 'ISO ' + o.iso, o.shutter, o.wb && o.wb + 'K', o.fps && o.fps + 'fps', o.nd && o.nd !== 'Clear' && 'ND ' + o.nd, o.filter, o.look, o.size, o.move].filter(Boolean).join(' · ');
