@@ -247,11 +247,13 @@ function holdConfirm({title, msg, label = 'Tieni premuto per eliminare', reason 
 const nextShot = v => { v = String(v||'').trim(); const m = v.match(/^(.*?)([A-Za-z])$/); if (m) { const c = m[2]; if (c === 'Z' || c === 'z') return m[1] + (c === 'Z' ? 'AA' : 'aa'); return m[1] + String.fromCharCode(c.charCodeAt(0)+1); } const n = v.match(/^(.*?)(\d+)$/); return n ? n[1] + (Number(n[2])+1) : v + 'A'; };
 const prevShot = v => { v = String(v||'').trim(); const m = v.match(/^(.*?)([B-Zb-z])$/); if (m) return m[1] + String.fromCharCode(m[2].charCodeAt(0)-1); const n = v.match(/^(.*?)(\d+)$/); return n && Number(n[2]) > 1 ? n[1] + (Number(n[2])-1) : v; };
 /* slate formats: scene-shot-take as 1-A-1, 1-1-1 or 1-1A-1 (shot = scene + letter) */
-const SHOT_STYLES = [['let','1-A-1','Lettere','Sc. 1 · Inq. A, B, C'],['num','1-1-1','Numeri','Sc. 1 · Inq. 1, 2, 3'],['scn','1-1A-1','Scena + lettera','Sc. 1 · Inq. 1A, 1B, 1C']];
+const SHOT_STYLES = [['let','1-A-1','Lettere','Sc. 1 · Inq. A, B, C'],['num','1-1-1','Numeri','Sc. 1 · Inq. 1, 2, 3'],['scn','1-1A-1','Numero + lettera','Inq. 1A, 1B… poi 2A, 2B']];
 const shotIdx = v => { v = String(v||'').trim(); let m = v.match(/^\d*([A-Za-z])$/); if (m) return m[1].toUpperCase().charCodeAt(0) - 64; return /^\d+$/.test(v) ? +v : 0; };
 const fmtShot = (i, style, scene) => style === 'num' ? String(i) : (style === 'scn' ? String(scene||'').trim() : '') + String.fromCharCode(64 + i);
 const firstShot = (p, scene) => fmtShot(1, p.shotStyle, scene);
 // A ↔ 1 ↔ 1A when the format changes mid-shoot
+// 1A format: number and letter step separately; a new number starts again from A
+const stepShotNum = (v, d) => { const m = String(v||'').trim().match(/^(\d*)([A-Za-z]*)$/); if (!m) return v; return Math.max(1, (+m[1] || 1) + d) + (m[2] ? (m[2] === m[2].toLowerCase() ? 'a' : 'A') : 'A'); };
 const convShot = (v, style, scene) => { const i = shotIdx(v); return i >= 1 && i <= 26 ? fmtShot(i, style, scene) : v; };
 /* cameras rolling on a take: o.cam is the main one (its clip is tracked), o.cams all of them */
 const slateCode = s => `${String(s.scene).trim()}-${String(s.shot).trim()}-${String(s.take).trim()}`;
@@ -317,7 +319,8 @@ function vCiak() {
       <div class="cell"><label for="sScene">Scena</label><input class="big" id="sScene" value="${esc(s.scene)}" inputmode="text" autocomplete="off">
         <div class="stp"><button type="button" data-a="sc-" aria-label="Scena precedente">−</button><button type="button" data-a="sc+" aria-label="Scena successiva">+</button></div></div>
       <div class="cell"><label for="sShot">Inquadratura</label><input class="big" id="sShot" value="${esc(s.shot)}" autocomplete="off" autocapitalize="characters">
-        <div class="stp"><button type="button" data-a="sh-" aria-label="Inquadratura precedente">−</button><button type="button" data-a="sh+" aria-label="Inquadratura successiva">+</button></div></div>
+        ${p.shotStyle === 'scn' ? `<div class="stp2"><span>N°</span><button type="button" data-a="sn-" aria-label="Numero inquadratura precedente">−</button><button type="button" data-a="sn+" aria-label="Numero inquadratura successivo">+</button></div>
+        <div class="stp2"><span>Lett.</span><button type="button" data-a="sh-" aria-label="Lettera precedente">−</button><button type="button" data-a="sh+" aria-label="Lettera successiva">+</button></div>` : `<div class="stp"><button type="button" data-a="sh-" aria-label="Inquadratura precedente">−</button><button type="button" data-a="sh+" aria-label="Inquadratura successiva">+</button></div>`}</div>
       <div class="cell"><label for="sTake">Take</label><input class="big" id="sTake" value="${esc(s.take)}" inputmode="numeric" autocomplete="off">
         <div class="stp"><button type="button" data-a="tk-" aria-label="Take precedente">−</button><button type="button" data-a="tk+" aria-label="Take successivo">+</button></div></div>
     </div>
@@ -1490,6 +1493,7 @@ function fmtDlg() {
   const p = P();
   openDlg(`<div class="dh"><h2>Formato ciak</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <p class="note" style="margin:-6px 0 12px">Scena · inquadratura · take. Puoi cambiarlo quando vuoi: la lavagna si converte subito (A = 1 = ${esc(p.slate.scene)}A).</p>
+    <p class="note" style="margin:-6px 0 12px">Con 1-1A-1 l’inquadratura ha due tasti: <b>N°</b> cambia il numero (1A → 2A), <b>Lett.</b> la lettera (1A → 1B). Puoi anche toccare il riquadro e scrivere quello che vuoi, es. 12C o 4bis.</p>
     <div class="fmtopts">${SHOT_STYLES.map(([k, code, l, ex]) => `<button type="button" class="fmtopt ${p.shotStyle === k ? 'on' : ''}" data-a="pickfmt" data-v="${k}"><b>${code}</b><span>${l}<small>${ex}</small></span></button>`).join('')}</div>
     <p class="note">I ciak già salvati restano come sono. Per rinominarli: Seleziona nella lista, poi Modifica.</p>`,
   e => { const b = e.target.closest('[data-a]'); if (!b) return;
@@ -1518,6 +1522,7 @@ document.addEventListener('click', async e => {
     case 'sc+': case 'sc-': s.scene = stepNum(s.scene, a === 'sc+' ? 1 : -1); s.shot = firstShot(p, s.scene); s.take = 1; save(); vCiak(); break;
     case 'sh+': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); break;
     case 'sh-': s.shot = prevShot(s.shot); s.take = 1; save(); vCiak(); break;
+    case 'sn+': case 'sn-': s.shot = stepShotNum(s.shot, a === 'sn+' ? 1 : -1); s.take = 1; save(); vCiak(); break;
     case 'tk+': setSlate('take', (parseInt(s.take)||0) + 1); break;
     case 'tk-': setSlate('take', Math.max(1, (parseInt(s.take)||2) - 1)); break;
     case 'newshot': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); toast(`Nuova inquadratura ${s.shot}`); break;

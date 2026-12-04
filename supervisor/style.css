@@ -563,3 +563,8 @@ body.selmode .dock{display:none}
 .psec:empty{display:none}
 #pres>.psec:first-child{margin-top:4px}
 details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
+/* v24 shot number + letter steppers (1-1A-1) */
+.stp2{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:5px}
+.stp2 span{font-size:11px;font-weight:700;color:#a3a8ae;min-width:26px;text-align:right}
+.stp2 button{width:38px;height:32px;border-radius:9px;background:#24272b;color:var(--chalk);font-size:20px;line-height:1;font-weight:600}
+.stp2 button:active{background:#33373c}
