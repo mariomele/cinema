@@ -194,6 +194,8 @@ let S;
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !Array.isArray(S.projects)) S = {v:1, theme:'auto', cur:null, projects:[], tab:'ciak', filter:'all', q:''};
+  // old builds seeded a demo project: drop it only if it was never used
+  S.projects = S.projects.filter(p => !(p.title === 'La Fiammante · Spot TV' && !p.takes?.length && !p.scenes?.length && !p.trash?.length));
   if (!S.projects.some(p => p.id === S.cur)) S.cur = S.projects[0]?.id || null;
   S.projects.forEach(migrate);
 }
