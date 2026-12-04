@@ -739,3 +739,11 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .frow .chip{min-width:42px;min-height:36px;padding:0 7px;justify-content:center;font-size:14px}
 .fsolo{margin-top:8px}
 .bkbar{box-shadow:inset 3px 0 0 var(--hold)}
+.quick{display:flex;flex-direction:column;gap:6px;padding:8px 12px 2px}
+.qrow{display:flex;align-items:center;gap:8px}
+.qrow>span{flex:0 0 48px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a3a8ae}
+.qrow>div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+.qrow>div::-webkit-scrollbar{display:none}
+.qrow .chip{flex:none;white-space:nowrap;min-height:36px}
+.cardnew{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px 0;font-size:12px;color:#a3a8ae}
+.cardnew .chip{min-height:34px}

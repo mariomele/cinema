@@ -408,6 +408,14 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tab]
 let tick, rollsOpenV = null; // roll editor open/closed: closes again after every take
 function clockMs() { const s = P().slate; return s.recStart ? Date.now() - s.recStart : (s.lastDur||0)*1000; }
 function runClock() { clearInterval(tick); tick = setInterval(() => { const c = $('#clock'); if (c) c.textContent = fmtClock(clockMs()); }, 100); }
+// new shot: the usual lenses and sizes as one-tap chips, so the setup sheet is needed only for the rest
+function quickRow(s) {
+  const lenses = [...new Set([s.lens, ...((S.recent || {}).lens || []), ...(S.lenses || [])].filter(Boolean))].slice(0, 6);
+  const sizes = [...new Set([s.size, ...((S.recent || {}).size || []), ...SIZES].filter(Boolean))].slice(0, 8);
+  const row = (k, l, vs) => vs.length ? `<div class="qrow"><span>${l}</span><div>${vs.map(v => `<button type="button" class="chip ${s[k] === v ? 'on' : ''}" data-a="qset" data-k="${k}" data-v="${esc(v)}">${esc(k === 'lens' ? shortLens(v) : v)}</button>`).join('')}</div></div>` : '';
+  return `<div class="quick">${row('lens', 'Ottica', lenses)}${row('size', 'Tipo', sizes)}</div>`;
+}
+const shortLens = v => String(v).replace(/^(ZEISS|Zeiss|ARRI|Cooke|Canon|Sony|Sigma|Angénieux|Leitz|Atlas|DZOFilm|Laowa|Tokina|Fujinon|Panavision|Samyang|Xeen|Schneider|Hawk|Kowa|Lomo|Viltrox)\s+/, ''); // brand off: the chip stays short
 function nextLabel() { const s = P().slate; return `Sc. ${s.scene} · Inq. ${s.shot} · Take ${s.take}`; }
 
 function vCiak() {
@@ -436,6 +444,7 @@ function vCiak() {
       <button type="button" class="sbtn ${tcSt === 'off' ? '' : 'on'}" data-a="tcsync"><small>TC</small><b>${tcSt}</b></button>
       <button type="button" class="sbtn grow" data-a="setup"><small>Camera e setup</small><b>${esc([s.body && shortBody(s.body), s.lens, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso, s.shutter, s.wb && s.wb + 'K', s.fps && s.fps + 'fps'].filter(Boolean).join(' · ') || 'Modello, ottica, esposizione')}</b></button>
     </div>
+    ${String(s.take) === '1' && !live && !judge ? quickRow(s) : ''}
     <button type="button" class="rolls ${rollsOpen ? 'open' : ''}" data-a="rolls" aria-expanded="${rollsOpen}"><span class="rlab">Roll e file<b>${rollsOpen ? 'Chiudi' : 'Modifica'}</b></span>
       ${rollCams.map(c => { const main = c === s.cam || !c, cd = main ? s.card : cardFor(s, c), v = main ? s.clip : clipFor(s, c);
         return `<span class="rl ${v ? '' : 'need'}"><i>${esc(c || '·')}</i><span>${esc(cd || '—')}</span><b>${esc(v || 'nome file?')}</b></span>`; }).join('')}</button>
@@ -443,6 +452,7 @@ function vCiak() {
       <div class="camrow2"><span>Girano</span>${camChips(s)}</div>
     <div class="clips"><div class="chead"><span>Cam</span><span>Roll</span><span>Nome file</span></div>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c), cd = main ? s.card : cardFor(s, c);
       return `<div class="crow ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i><input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><div class="clipin"><button type="button" data-a="cl-" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip precedente${c ? ' cam ' + esc(c) : ''}">−</button><input id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C0001' : 'B001C001'}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}"><button type="button" data-a="cl+" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip successiva${c ? ' cam ' + esc(c) : ''}">+</button></div></div>`; }).join('')}</div>
+    <div class="cardnew"><span>Card piena?</span>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => `<button type="button" class="chip" data-a="card+" ${c ? `data-c="${esc(c)}"` : ''}>Nuova card${c ? ' ' + esc(c) : ''}</button>`).join('')}</div>
     ${s.clip ? '' : '<p class="cliphint">Scrivi il nome della prossima clip che vedi sulla camera (es. C0012): avanzerà da sola a ogni take.</p>'}
     </div>
     <div class="notebox">
@@ -2085,6 +2095,13 @@ document.addEventListener('click', async e => {
     case 'tk+': setSlate('take', (parseInt(s.take)||0) + 1); break;
     case 'tk-': setSlate('take', Math.max(1, (parseInt(s.take)||2) - 1)); break;
     case 'newshot': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); toast(`Nuova inquadratura ${s.shot}`); break;
+    case 'qset': { const k = b.dataset.k, v = b.dataset.v; s[k] = s[k] === v ? '' : v; if (s[k]) pushRecent(k, v); buzz(8); save(); vCiak(); break; }
+    case 'card+': { const c = b.dataset.c || s.cam, old = cardFor(s, c), nw = incClip(old || (c || 'A') + '000'), v = clipFor(s, c);
+      if (c === s.cam) s.card = nw; else (s.xcards = s.xcards || {})[c] = nw;
+      // ARRI/RED style names carry the roll (A001C014): new roll, clips restart at 001; Sony-style names just keep counting
+      const re = new RegExp('^' + old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([A-Z])(\\d+)');
+      if (old && re.test(v)) setClip(s, c, v.replace(re, (m, l, d) => nw + l + '1'.padStart(d.length, '0')));
+      save(); vCiak(); toast(`Cam ${c || 'A'}: nuova card ${nw}`); break; }
     case 'rec':
       if (s.recStart) { s.lastDur = (Date.now() - s.recStart)/1000; s.recStart = null; buzz(15); }
       else { s.recStart = Date.now(); s.lastDur = 0; if (p.tcAuto) startTC(p, s, s.fps || p.fps); else { s.tcStart = ''; s.xtcStart = {}; } buzz(40); }
