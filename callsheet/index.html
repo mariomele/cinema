@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Call Sheet · Foglio di convocazione</title>
+<meta name="description" content="Crea il foglio di convocazione del set ed esportalo in PDF per il telefono o in HTML.">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="edit" data-screen="home">
+<header class="bar">
+  <button class="home" data-bar="back" aria-label="Indietro">←</button>
+  <h1 id="ttl">Call Sheet</h1>
+  <span data-on="edit"><label class="sr" for="sheets">Versione</label><select id="sheets"></select></span>
+  <div class="btns" data-on="home">
+    <button data-bar="newp" class="pri">+ Nuovo progetto</button>
+    <button data-bar="mem">Memoria</button>
+    <button data-bar="imp" title="Un foglio JSON o un backup completo">Importa</button>
+    <button data-bar="backup" title="Tutti i progetti e la memoria in un file">Backup</button>
+  </div>
+  <div class="btns" data-on="edit">
+    <button data-bar="dup" title="Copia questo foglio come nuova versione">Nuova versione</button>
+    <button data-bar="del">Elimina versione</button>
+    <button data-bar="json">JSON</button>
+    <button data-bar="html">HTML</button>
+    <button data-bar="pdf" class="pri">PDF</button>
+  </div>
+  <div class="btns" data-on="mem">
+    <button data-bar="addp">+ Persona</button>
+    <button data-bar="addl">+ Luogo</button>
+  </div>
+  <input type="file" id="impf" accept="application/json,.json" hidden>
+</header>
+<section id="home" class="screen" data-on="home" aria-label="Progetti">
+  <div class="shead"><label class="sr" for="homeq">Cerca</label><input id="homeq" type="search" placeholder="Cerca un progetto o una località"></div>
+  <div id="plist" class="pgrid"></div>
+</section>
+<section id="mem" class="screen" data-on="mem" aria-label="Memoria">
+  <div class="shead"><label class="sr" for="memq">Cerca</label><input id="memq" type="search" placeholder="Cerca nome, figura, telefono, luogo"></div>
+  <div id="mlist" class="mlist"></div>
+</section>
+<nav class="tabs" data-on="edit"><button data-bar="tab" data-v="edit">Modifica</button><button data-bar="tab" data-v="prev">Anteprima</button></nav>
+<main data-on="edit">
+  <form id="form" onsubmit="return false"></form>
+  <div class="pv"><iframe id="prev" title="Anteprima del foglio"></iframe></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
