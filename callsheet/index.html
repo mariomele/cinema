@@ -7,12 +7,16 @@
 <meta name="description" content="Crea il foglio di convocazione del set ed esportalo in PDF per il telefono o in HTML.">
 <meta name="theme-color" content="#101113">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Call Sheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="edit" data-screen="home">
 <header class="bar">
   <button class="home" data-bar="back" aria-label="Indietro">←</button>
-  <h1 id="ttl">Call Sheet</h1>
+  <h1 id="ttl" class="notr">Call Sheet</h1>
   <span data-on="edit"><label class="sr" for="sheets">Versione</label><select id="sheets"></select></span>
   <div class="btns" data-on="home">
     <button data-bar="newp" class="pri">+ Nuovo progetto</button>
@@ -21,19 +25,31 @@
     <button data-bar="backup" title="Tutti i progetti e la memoria in un file">Backup</button>
   </div>
   <div class="btns" data-on="edit">
-    <button data-bar="dup" title="Copia questo foglio come nuova versione">Nuova versione</button>
-    <button data-bar="del">Elimina versione</button>
-    <button data-bar="json">JSON</button>
-    <button data-bar="html">HTML</button>
+    <span class="hist"><button id="undo" data-bar="undo" title="Annulla (⌘Z)" aria-label="Annulla" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="redo" data-bar="redo" title="Ripeti (⌘⇧Z)" aria-label="Ripeti" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+    <button id="chk" data-bar="checks" title="Cosa manca o non torna nel foglio">Controlli <b>✓</b></button>
+    <details class="more"><summary>Altro</summary><div class="menu">
+      <button data-bar="dup" title="Copia questo foglio come nuova versione">Nuova versione</button>
+      <button data-bar="del">Elimina versione</button>
+      <button data-bar="json">Scarica JSON</button>
+      <button data-bar="html">Scarica HTML</button>
+    </div></details>
+    <button data-bar="send" title="Manda il foglio a tutti i telefoni e le email inseriti">Invia a tutti</button>
+    <button data-bar="share">Condividi</button>
     <button data-bar="pdf" class="pri">PDF</button>
   </div>
   <div class="btns" data-on="mem">
     <button data-bar="addp">+ Persona</button>
     <button data-bar="addl">+ Luogo</button>
   </div>
+  <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
   <input type="file" id="impf" accept="application/json,.json" hidden>
 </header>
 <section id="home" class="screen" data-on="home" aria-label="Progetti">
+  <div class="intro">
+    <p class="kick">Foglio di convocazione</p>
+    <h2>Il call sheet del set, pronto sul telefono di tutti.</h2>
+    <p>Giornate e orari, convocati con telefono ed email, shot list con orari previsti, sceneggiatura, location e logistica. La memoria ricorda persone e luoghi per i progetti successivi. Esporti un PDF per il telefono o una pagina HTML, o mandi il riepilogo su WhatsApp. Funziona anche offline: i dati restano sul tuo dispositivo.</p>
+  </div>
   <div class="shead"><label class="sr" for="homeq">Cerca</label><input id="homeq" type="search" placeholder="Cerca un progetto o una località"></div>
   <div id="plist" class="pgrid"></div>
 </section>
@@ -46,6 +62,9 @@
   <form id="form" onsubmit="return false"></form>
   <div class="pv"><iframe id="prev" title="Anteprima del foglio"></iframe></div>
 </main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
