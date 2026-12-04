@@ -139,7 +139,65 @@ const BASE_ISO = {'Sony FX6':['800','12800'], 'Sony FX3':['800','12800'], 'Sony 
   'Canon EOS C70':['800','3200'], 'Canon EOS C300 Mark III':['800','3200'], 'Canon EOS C400':['800','3200','12800'], 'Canon EOS C80':['800','3200','12800'],
   'Panasonic LUMIX S1H':['640','4000'], 'Blackmagic Cinema Camera 6K':['400','3200'], 'Blackmagic Pocket 6K Pro':['400','3200'], 'Blackmagic Pocket 4K':['400','3200'],
   'ARRI ALEXA 35':['800'], 'ARRI ALEXA Mini LF':['800'], 'ARRI ALEXA Mini':['800'], 'RED KOMODO 6K':['800'], 'RED V-RAPTOR 8K VV':['800']};
-const bodyHints = body => { body = String(body||''); const pr = (PROFILES.find(([re]) => re.test(body)) || [])[1] || {}; return {look:pr.look||[], codec:pr.codec||[], iso:BASE_ISO[body]||[]}; };
+// what each body can do: internal ND (false = none, use filters), resolutions, codecs, profiles, max fps.
+// first match wins per key, so models come before their brand; missing keys fall back to the generic lists.
+// shortcut: hand-written from maker specs, main cinema bodies only; others use brand defaults or the full lists.
+const ND = {arri:['Clear','0.6','1.2','1.8'], venice:['Clear','0.3','0.6','0.9','1.2','1.5','1.8','2.1','2.4'], sonyv:['Clear','1/4','1/8','1/16','1/32','1/64','1/128'],
+  steps3:['Clear','1/4','1/16','1/64'], canon:['Clear','2 stop','4 stop','6 stop','8 stop','10 stop'], st3:['Clear','2 stop','4 stop','6 stop'], dens3:['Clear','0.6','1.2','1.8'],
+  edns:['Clear','0.6','0.9','1.2','1.5','1.8','2.1'], st7:['Clear','2 stop','3 stop','4 stop','5 stop','6 stop','7 stop'], st9:['Clear','2 stop','3 stop','4 stop','5 stop','6 stop','7 stop','8 stop','9 stop']};
+const PRORES = ['ProRes 4444 XQ','ProRes 4444','ProRes 422 HQ','ProRes 422'];
+const SPECS = [
+  [/ALEXA 265/, {nd:false, fps:60}],
+  [/ALEXA 35|ALEXA 265/, {nd:ND.arri, res:['4.6K 3:2 Open Gate','4.6K 16:9','4K 16:9','4K 2:1','3.3K 6:5','3K 1:1','2K 16:9','HD'], look:['LogC4','Rec.709'], fps:120}],
+  [/ALEXA (Mini LF|LF)/, {nd:ND.arri, res:['4.5K LF Open Gate','4.5K LF 2.39:1','3.8K LF UHD','2.8K LF 1:1','HD'], fps:90}],
+  [/ALEXA Mini$/, {nd:ND.arri, res:['3.4K Open Gate','3.2K','2.8K','4K UHD','2.8K 4:3 anamorfico','HD'], fps:200}],
+  [/AMIRA/, {nd:['Clear','0.6','1.2','2.1'], res:['4K UHD','3.2K','2.8K','HD'], codec:PRORES, fps:200}],
+  [/ALEXA 65/, {nd:false, res:['6.5K Open Gate','5.1K','4.3K','HD'], codec:['ARRIRAW'], fps:60}],
+  [/^ARRI/, {nd:false, res:['3.4K Open Gate','2.8K','HD'], fps:120}],
+  [/V-RAPTOR XL/, {nd:ND.st7}],
+  [/V-RAPTOR.*VV/, {res:['8K 17:9','8K 2.4:1','7K','6K','5K','4K','2K'], fps:600}],
+  [/V-RAPTOR.*S35/, {res:['8K 17:9','6K','5K','4K','2K'], fps:400}],
+  [/KOMODO-X/, {res:['6K 17:9','6K 2.4:1','5K','4K','2K'], fps:240}],
+  [/KOMODO/, {res:['6K 17:9','6K 2.4:1','5K','4K','2K'], codec:['R3D HQ','R3D MQ','R3D LQ','ProRes 422 HQ','ProRes 422'], fps:120}],
+  [/^RED/, {nd:false, res:['8K','6K','5K','4K','2K'], codec:['R3D HQ','R3D MQ','R3D LQ','R3D ELQ','ProRes 4444 XQ','ProRes 422 HQ']}],
+  [/VENICE 2/, {nd:ND.venice, res:['8.6K 3:2','8.2K 17:9','8.2K 2.39:1','6K 3:2','5.8K 17:9','4K 17:9','4K 4:3'], codec:['X-OCN XT','X-OCN ST','X-OCN LT','ProRes 4444 XQ','ProRes 422 HQ','XAVC 4K'], fps:120}],
+  [/VENICE/, {nd:ND.venice, res:['6K 3:2','6K 17:9','4K 4:3','4K 17:9','UHD','HD'], codec:['X-OCN XT','X-OCN ST','X-OCN LT','XAVC 4K','ProRes 4444','ProRes 422 HQ'], fps:120}],
+  [/BURANO/, {nd:ND.edns, res:['8.6K 17:9','8.6K 16:9','6K 17:9','4K 17:9','UHD','HD'], codec:['X-OCN LT','XAVC H','XAVC-I','XAVC-L'], fps:120}],
+  [/FX9|FR7|FS7/, {nd:ND.sonyv, res:['DCI 4K','UHD','FHD'], codec:['XAVC-I','XAVC-L','ProRes RAW (esterno)'], fps:180}],
+  [/FX6/, {nd:ND.sonyv, res:['DCI 4K','UHD','FHD'], codec:['XAVC S-I','XAVC S','XAVC HS','ProRes RAW (esterno)'], fps:240}],
+  [/FS5/, {nd:ND.sonyv, res:['UHD','FHD'], codec:['XAVC L','XAVC S'], fps:240}],
+  [/F65|F55/, {nd:false, codec:['F65RAW','X-OCN','XAVC 4K'], fps:120}],
+  [/^Sony (FX3|FX30|FX2)/, {res:['DCI 4K','UHD','FHD'], fps:240}],
+  [/^Sony/, {nd:false, res:['UHD','FHD'], fps:120}],
+  [/C70|C300 Mark III|C500 Mark II|C400|C80|C200|C300 Mark II|C700/, {nd:ND.canon}],
+  [/C400/, {res:['6K 17:9','DCI 4K','UHD','2K','FHD'], fps:180}],
+  [/C500 Mark II|C700/, {res:['5.9K 17:9','DCI 4K','UHD','2K','FHD'], fps:120}],
+  [/C70|C300 Mark III|C80/, {res:['DCI 4K','UHD','2K','FHD'], fps:180}],
+  [/R5 C|R5 Mark II|R5$/, {res:['8K DCI','8K UHD','DCI 4K','UHD','2K','FHD'], fps:120}],
+  [/XF605|XF705/, {nd:ND.steps3, res:['UHD','FHD'], codec:['XF-AVC','XF-HEVC','H.264'], look:['Canon Log 3','HLG','BT.709']}],
+  [/^Canon/, {nd:false, res:['DCI 4K','UHD','FHD'], fps:120}],
+  [/URSA Cine/, {nd:ND.st3, res:['12K 3:2 Open Gate','12K 17:9','9K','8K','4K'], codec:['BRAW 3:1','BRAW 5:1','BRAW 8:1','BRAW 12:1','BRAW Q0','BRAW Q5'], fps:100}],
+  [/URSA Mini Pro 12K/, {nd:ND.st3, res:['12K 17:9','12K 2.4:1','8K','6K','4K'], codec:['BRAW 5:1','BRAW 8:1','BRAW 12:1','BRAW 18:1','BRAW Q0','BRAW Q5'], fps:220}],
+  [/URSA/, {nd:ND.st3, res:['4.6K','4K DCI','UHD','3K','HD'], fps:120}],
+  [/Pocket 6K Pro/, {nd:ND.st3}],
+  [/Pocket 6K/, {res:['6K 3:2','6K 2.4:1','5.7K 17:9','4K DCI','3.7K 6:5 anamorfico','2.8K 17:9','HD'], codec:['BRAW 3:1','BRAW 5:1','BRAW 8:1','BRAW 12:1','BRAW Q0','BRAW Q5'], fps:120}],
+  [/Pocket 4K/, {res:['4K DCI','UHD','2.6K','HD'], fps:120}],
+  [/Cinema Camera 6K|PYXIS 6K/, {res:['6K 3:2 Open Gate','6K 17:9','6K 2.4:1','4K DCI','4K 2.4:1','HD'], codec:['BRAW 3:1','BRAW 5:1','BRAW 8:1','BRAW 12:1','BRAW Q0','BRAW Q5'], fps:100}],
+  [/^Blackmagic/, {nd:false}],
+  [/EVA1|VariCam/, {nd:ND.dens3, res:['5.7K','DCI 4K','UHD','2K','FHD'], codec:['ProRes 4444','ProRes 422 HQ','AVC-Intra'], fps:120}],
+  [/CX350/, {nd:ND.steps3, res:['UHD','FHD'], codec:['HEVC','H.264'], fps:120}],
+  [/S1H|S1II|S5II/, {res:['6K 3:2','5.9K 16:9','DCI 4K','UHD','FHD'], fps:120}],
+  [/GH7|GH6/, {res:['5.7K','DCI 4K','UHD','FHD'], fps:240}],
+  [/^Panasonic/, {nd:false, res:['DCI 4K','UHD','FHD'], fps:120}],
+  [/Ronin 4D/, {nd:ND.st9, res:['8K','6K','DCI 4K','UHD','2K'], codec:['ProRes RAW','ProRes 422 HQ','H.264'], fps:120}],
+  [/^DJI/, {nd:false}],
+  [/MAVO Edge/, {nd:ND.edns}],
+  [/^Nikon Z(R|9|8)/, {res:['8K','6K','DCI 4K','UHD','FHD'], fps:120}],
+  [/^(Nikon|Fujifilm X|Leica|Sigma|Z CAM|Kinefinity|Apple|GoPro|Insta360|Samsung|Phantom|Freefly|Chronos)/, {nd:false}]
+].concat(PROFILES);
+const camSpec = body => { body = String(body||''); const out = {}; if (!body) return out;
+  SPECS.forEach(([re, sp]) => { if (re.test(body)) for (const k in sp) if (!(k in out)) out[k] = sp[k]; }); return out; };
+const bodyHints = body => { const sp = camSpec(body); return {look:sp.look||[], codec:sp.codec||[], res:sp.res||[], nd:sp.nd||[], iso:BASE_ISO[String(body||'')]||[]}; };
 const PRESETS = {
   cam: ['A','B','C','D','E','F'],
   stop: ['1.3','1.4','1.6','1.8','1.9','2','2.1','2.2','2.5','2.8','3.2','3.5','4','4.5','5','5.6','6.3','7.1','8','9','10','11','13','14','16','22'],
@@ -1201,14 +1259,14 @@ async function importBackup(e) {
 /* ---------- camera & setup sheet: tap a tile, pick or type a value ---------- */
 const shortBody = v => String(v).replace(/^(ARRI|RED|Sony|Canon|Blackmagic|Panasonic LUMIX|Panasonic|Nikon|Fujifilm|DJI)\s+/, '');
 const CAM_GROUPS = [
-  ['Camera', [['card','Card'],['body','Modello'],['lens','Ottica']]],
+  ['Camera', [['body','Modello','Camera'],['lens','Ottica'],['card','Card']]],
   ['Esposizione', [['stop','Diaframma'],['iso','ISO'],['shutter','Otturatore'],['wb','WB'],['fps','FPS'],['nd','ND interno'],['filter','Filtri']]],
-  ['Inquadratura', [['aspect','Formato di ripresa'],['size','Tipo'],['move','Movimento'],['rig','Supporto'],['angle','Angolazione']]],
-  ['Formato e audio', [['look','Profilo'],['codec','Codec'],['res','Risoluzione'],['sound','Audio (file / roll)']]]
+  ['Inquadratura', [['size','Tipo'],['move','Movimento'],['rig','Supporto'],['angle','Angolazione']]],
+  ['Registrazione', [['res','Risoluzione'],['aspect','Formato di ripresa','Formato'],['codec','Codec'],['look','Profilo'],['sound','Audio (file / roll)','Audio']]]
 ];
 // these open their own page (catalogue, multi-select, free text); the rest scroll inline in the sheet
 const PAGE_KEYS = ['body','lens','filter','sound'];
-const CAM_LABEL = Object.fromEntries(CAM_GROUPS.flatMap(g => g[1]));
+const CAM_LABEL = Object.fromEntries(CAM_GROUPS.flatMap(g => g[1]).map(([k, l]) => [k, l]));
 CAM_LABEL.cam = 'Camera';
 const CAM_FMT = {stop:v => 'T' + v, wb:v => v + 'K', body:shortBody};
 const camFmt = (k, v) => v ? (CAM_FMT[k] || String)(v) : '';
@@ -1220,22 +1278,37 @@ function camOptions(k, o) {
     // shortcut: rolls 1…max(99, current+50); other names (e.g. with suffixes) still go through ✎
     const list = Array.from({length: Math.max(99, n + 50)}, (_, i) => pre + String(i + 1).padStart(w, '0'));
     return cur && !list.includes(cur) ? [cur, ...list] : list; }
+  const sp = camSpec(o.body);
+  if (k === 'nd' && 'nd' in sp) return sp.nd || [];
+  if ((k === 'res' || k === 'codec' || k === 'look') && sp[k]) return sp[k];
+  if (k === 'fps' && sp.fps) return PRESETS.fps.filter(v => +v <= sp.fps);
   return {body:S.bodies, lens:S.lenses, size:SIZES, move:MOVES, rig:RIGS, angle:ANGLES, sound:[]}[k] || PRESETS[k] || [];
+}
+// after a body change: clear values the new body can't record; returns the cleared labels
+function fitToBody(o) {
+  const gone = ['nd','res','codec','look','fps'].filter(k => { const vs = camOptions(k, o); return o[k] && (k === 'nd' ? camSpec(o.body).nd === false : vs.length) && !vs.includes(o[k]); });
+  gone.forEach(k => o[k] = ''); return gone.map(k => CAM_LABEL[k]);
 }
 const camSummary = o => [camsOf(o).length && 'Cam ' + camLabel(o), o.body && shortBody(o.body), o.card, o.lens, o.stop && 'T' + o.stop, o.iso && 'ISO ' + o.iso, o.shutter, o.wb && o.wb + 'K', o.fps && o.fps + 'fps', o.nd && o.nd !== 'Clear' && 'ND ' + o.nd, o.filter, o.look, o.size, o.move].filter(Boolean).join(' · ');
 
 /* o = object being edited (live slate, or a take copy); opt.back = return to the caller (take editor) instead of the Ciak view */
 function camSheet(o = P().slate, opt = {}) {
-  const live = !opt.back, again = () => camSheet(o, opt);
+  const live = !opt.back, again = () => camSheet(o, opt), sp = camSpec(o.body), nat = BASE_ISO[o.body] || [];
+  if (sp.nd === false && o.nd) { o.nd = ''; if (live) save(); }
   const strip = k => { const vs = camOptions(k, o); return o[k] && !vs.includes(o[k]) ? [o[k], ...vs] : vs; };
-  const tile = ([k, l]) => PAGE_KEYS.includes(k)
-    ? `<button type="button" class="cfield" ${o[k] ? "" : "data-nil"} data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b></button>`
-    : `<div class="cfield cdl" data-k="${k}"><span>${esc(l)}</span><div class="cdial" data-k="${k}"><i class="sp"></i>${['', ...strip(k)].map(v => `<div class="di" data-v="${esc(v)}">${esc(v ? camFmt(k, v) : '—')}</div>`).join('')}<i class="sp"></i></div>
-        <button type="button" class="cmore" data-a="pick" data-k="${k}" aria-label="Scrivi a mano">✎</button></div>`;
+  const tile = ([k, l, short]) => { l = short || l;
+    if (k === 'nd' && sp.nd === false) return `<div class="cfield" data-nil><span>${esc(l)}</span><b class="noarr">Non presente · usa i Filtri</b></div>`;
+    if (PAGE_KEYS.includes(k)) return `<button type="button" class="cfield" ${o[k] ? '' : 'data-nil'} data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b></button>`;
+    return `<div class="cfield cdl" data-k="${k}"><span>${esc(l)}</span><div class="cdial" data-k="${k}"><i class="sp"></i>${['', ...strip(k)].map(v => `<div class="di ${k === 'iso' && nat.includes(v) ? 'nat' : ''}" data-v="${esc(v)}">${esc(v ? camFmt(k, v) : '—')}</div>`).join('')}<i class="sp"></i></div>
+      <button type="button" class="cmore" data-a="pick" data-k="${k}" aria-label="Scrivi a mano">✎</button></div>`; };
+  const gsum = fs => fs.map(([k]) => camFmt(k, o[k])).filter(Boolean).join(' · ') || 'Niente impostato';
+  const open = S.camOpen || {};
   openDlg(`<div class="dhead slim"><div class="dh"><h2>${esc(opt.title || 'Camera e setup')}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
-      <p class="csum">${esc(camSummary(o) || 'Scorri e tocca un valore')}</p></div>
-    ${CAM_GROUPS.map(([g, fs], i) => `<h3 class="cgh">${esc(g)}</h3>${i ? '' : `<div class="wlab2">Camere che girano · tocca per aggiungere B, C…</div><div class="dtags camsel">${camChips(o, 'camtd')}</div>`}<div class="clist">${fs.map(tile).join('')}</div>`).join('')}
-    ${live ? `<div class="cgear"><button type="button" class="btn sm" data-a="nc">Nuova card</button><button type="button" class="btn sm" data-a="gear" data-t="bodies">Le tue camere</button><button type="button" class="btn sm" data-a="gear" data-t="lenses">Le tue ottiche</button></div>` : ''}
+      <p class="csum">${esc(camSummary(o) || 'Scorri un valore per sceglierlo')}</p></div>
+    <div class="camsrow"><span>Camere</span><div class="dtags camsel">${camChips(o, 'camtd')}</div></div>
+    ${CAM_GROUPS.map(([g, fs], i) => i < 2 ? `<h3 class="cgh">${esc(g)}</h3><div class="clist">${fs.map(tile).join('')}</div>`
+      : `<details class="cgrp" data-g="${i}" ${open[i] ? 'open' : ''}><summary><span>${esc(g)}</span><em>${esc(gsum(fs))}</em></summary><div class="clist">${fs.map(tile).join('')}</div></details>`).join('')}
+    ${o.body && !sp.res ? `<p class="whint">Per ${esc(shortBody(o.body))} non ho le specifiche: vedi tutti i valori.</p>` : ''}
     ${opt.shotCount ? `<label class="applyall"><input type="checkbox" data-a="all" ${opt.all() ? 'checked' : ''}><span>Applica camera, ottica e setup anche ${opt.shotCount === 1 ? 'all’altro take' : `agli altri <b>${opt.shotCount}</b> take`} di questa inquadratura</span></label>` : ''}
     <p class="whint">${esc(opt.hint || (live ? 'I valori restano per i prossimi ciak finché non li cambi.' : 'Le modifiche valgono quando premi Salva nel ciak.'))}</p>
     <div class="dact"><button type="button" class="btn" data-a="clr">Svuota</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
@@ -1245,14 +1318,17 @@ function camSheet(o = P().slate, opt = {}) {
     if (a === 'all') { opt.setAll(b.checked); return; }
     // own action name: the sheet re-renders before the click reaches the page-level handler
     if (a === 'camtd') { if (toggleCam(o, b.dataset.v)) { if (live) save(); buzz(8); again(); } else toast('Almeno una camera deve girare'); return; }
-    if (a === 'nc') { closeDlg(); newCardDlg(); return; }
-    if (a === 'gear') { gearMgr(b.dataset.t, again); return; }
     if (a === 'clr') { if (!(await ask('Svuotare modello, ottica, esposizione, inquadratura e formato? Camera e card restano.', 'Svuota'))) { again(); return; }
       CAM_GROUPS.flatMap(g => g[1]).forEach(([k]) => { if (k !== 'cam' && k !== 'card') o[k] = ''; }); if (live) save(); again(); }
   });
   dform.onsubmit = e => e.preventDefault();
-  dform.querySelectorAll('.cdial').forEach(el => dial(el, o[el.dataset.k] || '', v => { const k = el.dataset.k; o[k] = v; pushRecent(k, v); if (live) save();
-    dform.querySelector('.csum').textContent = camSummary(o) || 'Scorri e tocca un valore'; }));
+  // dials measure themselves, so a folded group sets its dials up when first opened
+  const initDials = root => root.querySelectorAll('.cdial:not([data-on])').forEach(el => { if (!el.clientWidth) return; el.dataset.on = 1;
+    dial(el, o[el.dataset.k] || '', v => { const k = el.dataset.k; o[k] = v; pushRecent(k, v); if (live) save();
+      dform.querySelector('.csum').textContent = camSummary(o) || 'Scorri un valore per sceglierlo';
+      const d = el.closest('details'); if (d) d.querySelector('em').textContent = gsum(CAM_GROUPS[d.dataset.g][1]); }); });
+  initDials(dform);
+  dform.querySelectorAll('details.cgrp').forEach(d => d.addEventListener('toggle', () => { (S.camOpen = S.camOpen || {})[d.dataset.g] = d.open; save(); if (d.open) initDials(d); }));
   if (live) dlg.addEventListener('close', () => { if (S.view === 'project' && S.tab === 'ciak') vCiak(); }, {once:true});
 }
 const FIELD_ORDER = CAM_GROUPS.flatMap(g => g[1].map(f => f[0]));
@@ -1267,10 +1343,14 @@ const WH = 44;
 // sideways dial: the value under the centre is picked when scrolling stops
 function dial(el, sel, onPick) {
   const items = [...el.querySelectorAll('.di')], mid = x => x.offsetLeft + x.offsetWidth / 2;
-  let cur = items.find(x => x.dataset.v === sel) || items[0], t = 0;
+  let cur = items.find(x => x.dataset.v === sel) || items[0], t = 0, armed = false;
   const mark = () => items.forEach(x => x.classList.toggle('on', x === cur));
-  el.scrollLeft = mid(cur) - el.clientWidth / 2; mark();
-  el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => {
+  const centre = () => { el.scrollLeft = mid(cur) - el.clientWidth / 2; };
+  centre(); mark(); requestAnimationFrame(centre);
+  // only a touch, wheel or click may change the value: layout and programmatic scrolls must never clear it
+  ['pointerdown', 'touchstart', 'wheel'].forEach(ev => el.addEventListener(ev, () => armed = true, {passive:true}));
+  el.addEventListener('scroll', () => { if (!armed) return; clearTimeout(t); t = setTimeout(() => {
+    if (!el.isConnected || !el.clientWidth || !dlg.open) return; // closing the sheet resets scroll: not a choice
     const c = el.scrollLeft + el.clientWidth / 2, x = items.reduce((a, b) => Math.abs(mid(b) - c) < Math.abs(mid(a) - c) ? b : a);
     if (x === cur) return; cur = x; mark(); buzz(4); onPick(x.dataset.v); }, 110); }, {passive:true});
   el.addEventListener('click', e => { const x = e.target.closest('.di'); if (x) el.scrollTo({left: mid(x) - el.clientWidth / 2, behavior:'smooth'}); });
@@ -1328,6 +1408,7 @@ function pickField(o, k, back, live) {
   const label = CAM_LABEL[k], multi = k === 'filter', gear = k === 'lens' ? 'lenses' : k === 'body' ? 'bodies' : '';
   const cur = () => multi ? String(o.filter||'').split(' + ').filter(Boolean) : [o[k]].filter(Boolean);
   const set = v => { o[k] = v; if (gear && v && CATALOG[k].some(c => c[0] === v) && !(S[gear] = S[gear] || []).includes(v)) S[gear].push(v);
+    if (k === 'body') { const gone = fitToBody(o); if (gone.length) toast(`Non compatibili con questa camera, azzerati: ${gone.join(', ')}`); }
     if (!multi) pushRecent(k, v); if (live || gear) save(); buzz(8); };
   const next = FIELD_ORDER[FIELD_ORDER.indexOf(k) + 1];
   const chip = v => `<button type="button" class="chip ${cur().includes(v) ? 'on' : ''}" data-a="v" data-v="${esc(v)}">${esc(camFmt(k, v))}</button>`;
