@@ -325,11 +325,9 @@ function vCiak() {
         <div class="stp"><button type="button" data-a="tk-" aria-label="Take precedente">−</button><button type="button" data-a="tk+" aria-label="Take successivo">+</button></div></div>
     </div>
     <div class="slfmt"><button type="button" class="fmtbtn" data-a="fmt">Formato <b>${esc(SHOT_STYLES.find(x => x[0] === p.shotStyle)?.[1] || '1-A-1')}</b> ›</button><span class="camrow2"><span>Girano</span>${camChips(s)}</span></div>
-    <div class="cambar">
-      <button type="button" class="camsum" data-a="setup"><span>Camera e setup ›</span><b>${esc([camsOf(s).length && 'Cam ' + camLabel(s), s.body, s.card, s.lens, s.size, s.move, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso].filter(Boolean).join(' · ') || 'Camera, card, obiettivo, setup')}</b></button>
-      <div class="clipbox ${s.clip ? '' : 'need'}"><label for="sClip">Clip${camsOf(s).length > 1 ? ' cam ' + esc(s.cam) : ' in camera'}</label><div class="clipin"><button type="button" data-a="cl-" aria-label="Clip precedente">−</button><input id="sClip" value="${esc(s.clip)}" placeholder="C0001" autocapitalize="characters" autocomplete="off"><button type="button" data-a="cl+" aria-label="Clip successiva">+</button></div></div>
-    </div>
-    ${camsOf(s).filter(c => c !== s.cam).map(c => `<div class="xclip ${clipFor(s, c) ? '' : 'need'}"><label for="xc${esc(c)}">Clip cam ${esc(c)}</label><div class="clipin"><button type="button" data-a="cl-" data-c="${esc(c)}" aria-label="Clip precedente cam ${esc(c)}">−</button><input id="xc${esc(c)}" data-xclip="${esc(c)}" value="${esc(clipFor(s, c))}" placeholder="B001C001" autocapitalize="characters" autocomplete="off"><button type="button" data-a="cl+" data-c="${esc(c)}" aria-label="Clip successiva cam ${esc(c)}">+</button></div></div>`).join('')}
+    <button type="button" class="camsum" data-a="setup"><span>Camera e setup ›</span><b>${esc([s.body && shortBody(s.body), s.card, s.lens, s.size, s.move, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso].filter(Boolean).join(' · ') || 'Modello, card, ottica, esposizione, inquadratura')}</b></button>
+    <div class="clips">${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c);
+      return `<div class="crow ${v ? '' : 'need'}"><label for="${id}">${c ? `<i>${esc(c)}</i>` : ''}Clip${c ? '' : ' in camera'}</label><div class="clipin"><button type="button" data-a="cl-" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip precedente${c ? ' cam ' + esc(c) : ''}">−</button><input id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C0001' : 'B001C001'}" autocapitalize="characters" autocomplete="off"><button type="button" data-a="cl+" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip successiva${c ? ' cam ' + esc(c) : ''}">+</button></div></div>`; }).join('')}</div>
     ${s.clip ? '' : '<p class="cliphint">Scrivi il nome della prossima clip che vedi sulla camera (es. C0012): avanzerà da sola a ogni take.</p>'}
     <div class="qact">
       <button type="button" data-a="newshot"><svg viewBox="0 0 24 24"><path d="M4 7h11v10H4z"/><path d="m15 10 5-3v10l-5-3"/></svg>Nuova inq.</button>
@@ -346,7 +344,7 @@ function vCiak() {
   <div class="dock ${live?'live':''}" role="region" aria-label="Comandi ciak">
     <div class="drow">
       <div class="dclock"><span class="rec" aria-hidden="true"></span><b id="clock">${fmtClock(clockMs())}</b><small>${live?'IN REGISTRAZIONE':'Sc. '+esc(s.scene)+' · '+esc(s.shot)+' · T'+esc(s.take)}</small></div>
-      ${last ? `<button type="button" class="dlast r-${last.rating||'none'}" data-a="edit" data-id="${esc(last.id)}"><small>Ultimo</small><b>${esc(last.scene)}/${esc(last.shot)}/T${esc(last.take)}</b></button>` : ''}
+      ${last ? `<button type="button" class="dlast r-${last.rating||'none'}" data-a="edit" data-id="${esc(last.id)}"><small>Ultimo</small><b>${esc(slateCode(last))}</b></button>` : ''}
       <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button>
     </div>
     <div class="rate3">
@@ -393,12 +391,13 @@ function takeRow(t) {
   if (isVoid(t)) return `<article class="take vrow ${on ? 'picked' : ''}">${ck}<button type="button" class="tmain" data-a="${act}" data-id="${esc(t.id)}" ${selMode ? `aria-pressed="${on}"` : ''}>
       <span class="tn">∅</span><span class="tmeta"><b>Clip a vuoto</b> · ${esc([t.time, t.cam && 'Cam '+camLabel(t), clipLabel(t, true)].filter(Boolean).join(' · '))}</span>
       ${t.notes?`<span class="tnote">${esc(t.notes)}</span>`:''}</button></article>`;
-  const meta = [t.time, fmtDur(t.dur), t.cam && 'Cam '+camLabel(t), clipLabel(t, true) || t.card, t.size, t.lens].filter(Boolean).join(' · ');
+  const meta = [t.time, fmtDur(t.dur), t.cam && 'Cam '+camLabel(t), t.size, t.lens].filter(Boolean).join(' · '), clips = clipLabel(t) || t.card;
   return `<article class="take ${t.rating?'r-'+t.rating:''} ${on ? 'picked' : ''}">
     ${selMode ? ck : `<button type="button" class="fav ${t.fav?'on':''}" data-a="fav" data-id="${esc(t.id)}" aria-label="Scelta regia" aria-pressed="${t.fav}">★</button>`}
     <button type="button" class="tmain" data-a="${act}" data-id="${esc(t.id)}" ${selMode ? `aria-pressed="${on}"` : ''}>
       <span class="tn">T${esc(t.take)}</span>
       <span class="tmeta">${esc(meta)}${t.photos?.length?` · ${t.photos.length} foto`:''}${t.audio?.length?` · ${t.audio.length} audio`:''}</span>
+      ${clips ? `<span class="tclip">${esc(clips)}</span>` : ''}
       ${t.notes?`<span class="tnote">${esc(t.notes)}</span>`:''}
       ${t.tags?.length?`<span class="ttags">${t.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
     </button>
@@ -632,15 +631,22 @@ function vReport() {
   const w = k => c.all ? (c[k]/c.all*100).toFixed(1) : 0;
   $('#v-report').innerHTML = `
     <div class="sec"><div class="lhead"><h2>Giornata ${esc(d.n)}</h2><span class="n">${d.closed?'<span class="closed">Chiusa</span> ':''}${esc(fmtDate(d.date))}</span></div>
-    <div class="stats">
-      <div class="stat"><b>${c.all}</b><span>Ciak</span></div><div class="stat ok"><b>${c.ok}</b><span>Buone</span></div>
-      <div class="stat hold"><b>${c.hold}</b><span>Riserve</span></div><div class="stat ng"><b>${c.ng}</b><span>Scarti</span></div>
-      <div class="stat"><b>${setups}</b><span>Inquadrature</span></div><div class="stat"><b>${scenes}</b><span>Scene girate</span></div>
-      <div class="stat" style="grid-column:span 2"><b>${fmtLong(sumDur(ts))}</b><span>Tempo girato</span></div>
+    <div class="card dsum">
+      <div class="dsh"><div class="dtot"><b>${c.all}</b><span>ciak</span></div>
+        <div class="drc"><span class="ok"><b>${c.ok}</b>buone</span><span class="hold"><b>${c.hold}</b>riserve</span><span class="ng"><b>${c.ng}</b>scarti</span></div></div>
+      <div class="bar" aria-hidden="true">${c.all ? `<i style="width:${w('ok')}%;background:var(--ok)"></i><i style="width:${w('hold')}%;background:var(--hold)"></i><i style="width:${w('ng')}%;background:var(--ng)"></i>` : ''}</div>
+      <div class="dmini"><span><b>${setups}</b> inquadrature</span><span><b>${scenes}</b> scene</span><span><b>${fmtLong(sumDur(ts))}</b> girato</span></div>
     </div>
-    ${c.all?`<div class="bar" aria-hidden="true"><i style="width:${w('ok')}%;background:var(--ok)"></i><i style="width:${w('hold')}%;background:var(--hold)"></i><i style="width:${w('ng')}%;background:var(--ng)"></i></div>`:''}
-    <button type="button" class="btn pri big" data-a="closeday" style="margin-top:14px">${d.closed ? 'Giornata chiusa · rivedi e invia di nuovo' : 'Chiudi la giornata'}</button>
-    <div class="row" style="margin-top:8px"><button type="button" class="btn" data-a="clipmatch" style="flex:1">Abbina clip</button><button type="button" class="btn" data-a="pdfday" style="flex:1">PDF</button><button type="button" class="btn" data-a="xlsx" style="flex:1">Excel</button></div>
+    <button type="button" class="btn pri big" data-a="closeday" style="margin-top:12px;width:100%">${d.closed ? 'Giornata chiusa · rivedi e invia di nuovo' : 'Chiudi la giornata'}</button>
+    <div class="card"><h3>Esporta la giornata</h3>
+      <div class="exp">
+        <button type="button" class="btn pri" data-a="editor">Report montaggio<small>PDF · file clip, buone, note</small></button>
+        <button type="button" class="btn" data-a="ale">Avid ALE<small>metadati per Media Composer</small></button>
+        <button type="button" class="btn" data-a="pdfday">Rapporto di edizione<small>PDF completo con foto</small></button>
+        <button type="button" class="btn" data-a="xlsx">Excel<small>tutti i ciak del progetto</small></button>
+      </div>
+      <button type="button" class="btn" data-a="clipmatch" style="width:100%;margin-top:8px">Abbina i nomi clip dalla card</button>
+    </div>
     <div class="card"><h3 style="margin-bottom:10px">Orari e luogo</h3>
       <div class="grid2" style="margin-bottom:10px"><label class="fld"><span>Data</span><input type="date" data-df="date" data-day="${esc(d.id)}" value="${esc(d.date)}"></label>
       <label class="fld"><span>Location</span><input data-df="location" data-day="${esc(d.id)}" value="${esc(d.location)}"></label></div>
@@ -763,6 +769,8 @@ function vProgetto() {
         <button type="button" class="btn" data-a="pdfall">PDF completo<small>tutte le giornate + foto</small></button>
         <button type="button" class="btn" data-a="xlsx">Excel<small>ciak, buone, scene, giornate</small></button>
         <button type="button" class="btn" data-a="resolve">DaVinci Resolve<small>CSV metadati, per nome clip</small></button>
+        <button type="button" class="btn" data-a="editor" data-all="1">Report montaggio<small>PDF · tutte le giornate</small></button>
+        <button type="button" class="btn" data-a="ale" data-all="1">Avid ALE<small>tutte le giornate</small></button>
       </div>
       <button type="button" class="btn" data-a="clipmatch" style="width:100%;margin-top:8px">Abbina clip dalla card (giornata ${esc(d.n)})</button>
       <button type="button" class="btn" data-a="backup" style="width:100%;margin-top:8px">Backup del progetto (.json con foto e audio)</button>
@@ -829,7 +837,7 @@ async function exportPDF(all, asBlob = false) {
       doc.setTextColor(...(col[0]===20?col:col.map(v=>Math.round(v*.78)))); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(String(v), x, y+6); doc.setFontSize(8.5);
     });
     doc.setTextColor(20);
-    const body = ts.map(t => [t.time||'', t.scene, t.shot, t.take, camLabel(t), t.card||'', clipLabel(t), t.tc||'', fmtDur(t.dur), setupLine(t), isVoid(t) ? 'A vuoto' : (t.rating?R[t.rating].l:'—') + (t.fav?' ★':''), (t.tags||[]).join(', '), (t.notes||'') + (t.audio?.length ? `${t.notes?' · ':''}[${t.audio.length} nota vocale]` : '')]);
+    const body = ts.map(t => [t.time||'', t.scene, t.shot, t.take, camLabel(t), t.card||'', clipLabel(t), t.tc||'', fmtDur(t.dur), setupLine(t), isVoid(t) ? 'A vuoto' : (t.rating?R[t.rating].l:'—') + (t.fav?' *':''), (t.tags||[]).join(', '), (t.notes||'') + (t.audio?.length ? `${t.notes?' · ':''}[${t.audio.length} nota vocale]` : '')]);
     doc.autoTable({
       startY: 60, margin:{left:M, right:M},
       head:[['Ora','Sc.','Inq.','Take','Cam','Card','Clip','TC','Durata','Setup','Valutazione','Tag','Note']],
@@ -842,7 +850,7 @@ async function exportPDF(all, asBlob = false) {
     });
     // selection
     const sel = new Map();
-    ts.filter(t => t.rating === 'ok' || t.rating === 'hold' || t.fav).forEach(t => { const k = `Sc. ${t.scene} / Inq. ${t.shot}`; if (!sel.has(k)) sel.set(k, {ok:[], hold:[]}); sel.get(k)[t.rating==='hold'?'hold':'ok'].push((t.fav?'★ ':'')+'T'+t.take+(t.cam?' ('+camLabel(t)+')':'')+(clipLabel(t)?' '+clipLabel(t):'')); });
+    ts.filter(t => t.rating === 'ok' || t.rating === 'hold' || t.fav).forEach(t => { const k = `Sc. ${t.scene} / Inq. ${t.shot}`; if (!sel.has(k)) sel.set(k, {ok:[], hold:[]}); sel.get(k)[t.rating==='hold'?'hold':'ok'].push((t.fav?'* ':'')+'T'+t.take+(t.cam?' ('+camLabel(t)+')':'')+(clipLabel(t)?' '+clipLabel(t):'')); });
     if (sel.size) {
       doc.autoTable({
         startY: doc.lastAutoTable.finalY + 7, margin:{left:M, right:M},
@@ -1110,6 +1118,74 @@ function openSlate() {
 }
 
 /* ---------- DaVinci Resolve CSV ---------- */
+/* ---------- editor's report: scene → shot → takes, circled takes first-class ---------- */
+const editorTakes = (p, all) => p.takes.filter(t => all || t.dayId === D().id);
+async function exportEditor(all) {
+  toast('Preparo il report per il montaggio…');
+  try { await loadScript('vendor/jspdf.umd.min.js'); await loadScript('vendor/jspdf.plugin.autotable.min.js'); } catch (e) { toast('Libreria PDF non disponibile'); return; }
+  const p = P(), ts = editorTakes(p, all);
+  if (!ts.length) { toast('Nessun ciak da esportare'); return; }
+  const {jsPDF} = window.jspdf, doc = new jsPDF({unit:'mm', format:'a4'}), W = 210, M = 12;
+  const circled = t => t.rating === 'ok' || t.fav, real = ts.filter(t => !isVoid(t));
+  const days = [...new Set(ts.map(t => t.dayId))].map(id => dayOf(p, id)).filter(Boolean).sort((a, b) => natCmp(a.date, b.date));
+  doc.setFillColor(17,18,20); doc.rect(0, 0, W, 26, 'F');
+  doc.setFillColor(243,241,236); for (let x = -6; x < W; x += 10) { doc.triangle(x,26, x+5,26, x+8,23.5, 'F'); doc.triangle(x,26, x+8,23.5, x+3,23.5, 'F'); }
+  doc.setTextColor(243,241,236); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('REPORT PER IL MONTAGGIO', M, 8);
+  doc.setFontSize(17); doc.text(p.title || 'Progetto', M, 17);
+  doc.setFontSize(10); doc.text(days.map(d => `G${d.n} ${fmtDate(d.date)}`).join(' · ').slice(0, 70), W - M, 17, {align:'right'});
+  doc.setTextColor(20); doc.setFontSize(8.5); doc.setFont('helvetica','normal');
+  doc.text([['Regia', p.director], ['DoP', p.dop], ['Edizione', p.supervisor], ['FPS', p.fps]].filter(x => x[1]).map(([k, v]) => `${k}: ${v}`).join('   ·   ') || ' ', M, 33);
+  const nSel = real.filter(circled).length, nShots = new Set(real.map(t => t.scene + '/' + t.shot)).size;
+  doc.setFont('helvetica','bold'); doc.text(`${new Set(real.map(t => t.scene)).size} scene · ${nShots} inquadrature · ${real.length} take · ${nSel} da montare (in verde) · * = scelta regia`, M, 38.5);
+  const body = [], scenes = [...new Set(ts.map(t => String(t.scene)))].sort(natCmp);
+  for (const sc of scenes) {
+    const info = p.scenes.find(x => String(x.num) === sc);
+    body.push([{content: `SCENA ${sc}${info ? '   ' + [info.ie, info.set, info.dn].filter(Boolean).join(' · ') : ''}`, colSpan: 7, styles:{fillColor:[17,18,20], textColor:[243,241,236], fontStyle:'bold', fontSize:9.5}}]);
+    const shots = [...new Set(ts.filter(t => String(t.scene) === sc).map(t => String(t.shot)))].sort(natCmp);
+    for (const sh of shots) {
+      const st = ts.filter(t => String(t.scene) === sc && String(t.shot) === sh).sort((a, b) => natCmp(a.take, b.take) || byTime(a, b));
+      const ref = st.find(t => !isVoid(t)) || st[0], sel = st.filter(t => !isVoid(t) && circled(t));
+      body.push([{content: `Inq. ${sh}   ${[ref.body && shortBody(ref.body), setupLine(ref)].filter(Boolean).join(' · ')}`, colSpan: 5, styles:{fillColor:[236,235,230], fontStyle:'bold'}},
+        {content: sel.length ? 'Montare: ' + sel.map(t => 'T' + t.take).join(', ') : 'Nessuna buona', colSpan: 2, styles:{fillColor:[236,235,230], fontStyle:'bold', textColor: sel.length ? [10,120,70] : [150,100,0], halign:'right'}}]);
+      for (const t of st) {
+        const files = camClips(t).map(([c, v]) => (camsOf(t).length > 1 ? c + ': ' : '') + v).join('\n') || t.card || '—';
+        const row = [isVoid(t) ? '—' : (t.fav ? '* ' : '') + 'T' + t.take, isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '—', camLabel(t), files, t.tc || '', fmtDur(t.dur),
+          [all && days.length > 1 && 'G' + (dayOf(p, t.dayId)?.n || ''), t.notes, (t.tags || []).join(', ')].filter(Boolean).join(' · ')];
+        body.push({cells: row, sel: !isVoid(t) && circled(t), voidT: isVoid(t), r: t.rating});
+      }
+    }
+  }
+  doc.autoTable({startY: 43, margin:{left:M, right:M},
+    head:[['Take','Esito','Cam','File clip','TC inizio','Durata','Note per il montaggio']],
+    body: body.map(b => Array.isArray(b) ? b : b.cells),
+    styles:{fontSize:8, cellPadding:1.6, lineColor:[220,218,212], lineWidth:.15, valign:'top'},
+    headStyles:{fillColor:[60,62,66], textColor:[243,241,236], fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:13, fontStyle:'bold'}, 1:{cellWidth:16}, 2:{cellWidth:12}, 3:{cellWidth:36, font:'courier'}, 4:{cellWidth:22, font:'courier'}, 5:{cellWidth:13}, 6:{cellWidth:'auto'}},
+    didParseCell: h => { if (h.section !== 'body') return; const b = body[h.row.index]; if (Array.isArray(b)) return;
+      if (b.sel) { h.cell.styles.fillColor = [222,245,233]; if (h.column.index < 2) h.cell.styles.textColor = [10,110,64]; }
+      else if (b.voidT || b.r === 'ng') h.cell.styles.textColor = [150,150,150];
+      else if (b.r === 'hold' && h.column.index === 1) h.cell.styles.textColor = [150,100,0]; }
+  });
+  const dn = days.filter(d => d.notes);
+  if (dn.length) { let y = doc.lastAutoTable.finalY + 8;
+    for (const d of dn) { const lines = doc.splitTextToSize(d.notes, W - 2*M); if (y + 6 + lines.length * 4 > 285) { doc.addPage(); y = 16; }
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text(`Note di giornata · G${d.n}`, M, y); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.text(lines, M, y + 5); y += 10 + lines.length * 4; } }
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Report per il montaggio · ${new Date().toLocaleString('it-IT')}`, M, 290); doc.text(`${i} / ${n}`, W - M, 290, {align:'right'}); }
+  deliver(doc.output('blob'), `${safeName(p.title)}_montaggio_${all ? 'completo' : 'G' + D().n + '_' + D().date}.pdf`);
+}
+// Avid Log Exchange: one line per camera file, Circled = Y for good takes / director's pick
+function exportALE(all) {
+  const p = P(), fps = Number(p.fps) || 25, rows = editorTakes(p, all).sort(byTime).flatMap(t => camClips(t).map(([c, clip]) => ({t, c, clip})));
+  if (!rows.length) { toast('Nessun ciak con il nome clip: compila il campo Clip'); return; }
+  const tcDur = s => { if (s == null || s === '' || isNaN(s)) return ''; const f = Math.round(s * fps), z = n => String(n).padStart(2, '0'); return `${z(Math.floor(f / fps / 3600))}:${z(Math.floor(f / fps / 60) % 60)}:${z(Math.floor(f / fps) % 60)}:${z(f % fps)}`; };
+  const clean = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+  const H = ['Name','Source File','Tape','Scene','Shot','Take','Slate','Camera','Start','Duration','Circled','Rating','Lens','Shot Size','Day','Comments'];
+  const lines = ['Heading', 'FIELD_DELIM\tTABS', 'VIDEO_FORMAT\t1080', 'AUDIO_FORMAT\t48khz', `FPS\t${fps}`, '', 'Column', H.join('\t'), '', 'Data',
+    ...rows.map(({t, c, clip}) => [clip, clip, t.card, t.scene, t.shot, t.take, slateCode(t), c, t.tc, tcDur(t.dur), t.rating === 'ok' || t.fav ? 'Y' : '',
+      isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '', t.lens, t.size, 'G' + (dayOf(p, t.dayId)?.n || ''), [t.fav && 'Scelta regia', t.notes, ...(t.tags || [])].filter(Boolean).join(' · ')].map(clean).join('\t'))];
+  deliver(new Blob([lines.join('\r\n') + '\r\n'], {type:'text/plain'}), `${safeName(p.title)}_${all ? 'completo' : 'G' + D().n}.ale`);
+}
 function exportResolve() {
   const p = P(), rows = [...p.takes].sort(byTime);
   // one metadata row per camera file: A and B clips of the same take each get their own line
@@ -1558,6 +1634,8 @@ document.addEventListener('click', async e => {
     case 'dslate': openSlate(); break;
     case 'importscript': importScript(); break;
     case 'resolve': exportResolve(); break;
+    case 'editor': exportEditor(b.dataset.all === '1'); break;
+    case 'ale': exportALE(b.dataset.all === '1'); break;
     case 'shotstyle': setShotStyle(p, b.dataset.v); if (dlg.open) closeDlg(); render(); break;
     case 'fmt': fmtDlg(); break;
     case 'camt': if (toggleCam(s, b.dataset.v)) { save(); buzz(8); vCiak(); } else toast('Almeno una camera deve girare'); break;
