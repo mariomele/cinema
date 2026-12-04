@@ -955,9 +955,45 @@ function l10nDoc(doc) { // translate every label written into the PDF
   const f = v => typeof v === 'string' ? trPdf(v) : Array.isArray(v) ? v.map(f) : v, cell = x => x && typeof x === 'object' && !Array.isArray(x) ? {...x, content: f(x.content)} : f(x);
   const text = doc.text.bind(doc), table = doc.autoTable.bind(doc);
   doc.text = (s, ...a) => text(f(s), ...a);
-  doc.autoTable = o => { for (const k of ['head','body','foot']) if (o[k]) o[k] = o[k].map(r => Array.isArray(r) ? r.map(cell) : r); return table(o); };
+  doc.autoTable = o => { o.margin = {top:14, bottom:16, ...o.margin}; for (const k of ['head','body','foot']) if (o[k]) o[k] = o[k].map(r => Array.isArray(r) ? r.map(cell) : r); return table(o); };
   return doc;
 }
+/* ---------- PDF look: dark clapper band in the rating colours, number cards, credit footer on every page ---------- */
+const PC = {ink:[17,18,20], paper:[243,241,236], line:[226,224,218], soft:[248,247,244], mute:[118,118,114], ok:[22,163,98], hold:[214,146,0], ng:[226,72,72], blue:[58,112,232], violet:[124,92,220], slate:[84,88,96]};
+const RCOL = {ok: PC.ok, hold: PC.hold, ng: PC.ng};
+const tint = (c, k = .86) => c.map(v => Math.round(v + (255 - v) * k)), deep = c => c.map(v => Math.round(v * .78));
+const PDF_TBL = {styles:{fontSize:8, cellPadding:1.8, lineColor:PC.line, lineWidth:.12, valign:'middle', textColor:[32,32,34]}, headStyles:{fillColor:PC.ink, textColor:PC.paper, fontStyle:'bold', fontSize:7.8}, alternateRowStyles:{fillColor:PC.soft}};
+function pdfBand(doc, W, kicker, title, right) {
+  const h = 26, stripes = [PC.paper, PC.ok, PC.paper, PC.hold, PC.paper, PC.ng];
+  doc.setFillColor(...PC.ink); doc.rect(0, 0, W, h, 'F');
+  let i = 0; for (let x = -6; x < W; x += 10) { doc.setFillColor(...stripes[i++ % stripes.length]); doc.triangle(x,h, x+5,h, x+8,h-2.6, 'F'); doc.triangle(x,h, x+8,h-2.6, x+3,h-2.6, 'F'); }
+  doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(...PC.ok); doc.text(kicker, 12, 8.5);
+  doc.setTextColor(...PC.paper); doc.setFontSize(18); doc.text(title || 'Progetto', 12, 17.5);
+  if (right) { doc.setFontSize(10.5); doc.setFont('helvetica','normal'); doc.text(right, W - 12, 17.5, {align:'right'}); }
+  doc.setTextColor(20);
+}
+function pdfKpi(doc, x, y, w, label, value, col) {
+  doc.setFillColor(...tint(col, .88)); doc.roundedRect(x, y, w, 14, 2, 2, 'F');
+  doc.setFillColor(...col); doc.roundedRect(x, y, 1.5, 14, .75, .75, 'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(...deep(col)); doc.text(String(value), x + 4.5, y + 7.4);
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.2); doc.setTextColor(...PC.mute); doc.text(label, x + 4.5, y + 11.8);
+  doc.setTextColor(20);
+}
+function pdfTitle(doc, x, y, text, col = PC.blue) {
+  doc.setFillColor(...col); doc.roundedRect(x, y - 3.3, 2.2, 4.2, .6, .6, 'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(...PC.ink); doc.text(text, x + 4.2, y);
+}
+function pdfFoot(doc, W, H, M, mid) {
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setDrawColor(...PC.line); doc.setLineWidth(.3); doc.line(M, H - 10, W - M, H - 10);
+    doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(...PC.ink); doc.text('Script Supervisor', M, H - 5.5);
+    const w = doc.getTextWidth('Script Supervisor'); doc.setFont('helvetica','normal'); doc.setTextColor(...PC.mute); doc.text(' · Created by Mario Mele', M + w, H - 5.5);
+    doc.text(mid, W / 2, H - 5.5, {align:'center'}); doc.text(`${i} / ${n}`, W - M, H - 5.5, {align:'right'});
+  }
+}
+// coloured bar on the left of a table row, by take rating
+const rateStrip = (doc, cell, r) => { if (!RCOL[r]) return; doc.setFillColor(...RCOL[r]); doc.rect(cell.x, cell.y, 1.3, cell.height, 'F'); };
 async function exportPDF(all, asBlob = false) {
   if (!asBlob) toast('Preparo il PDF…');
   try { await pdfLib(); } catch (e) { toast('Libreria PDF non disponibile'); return; }
@@ -969,74 +1005,67 @@ async function exportPDF(all, asBlob = false) {
     const ts = p.takes.filter(t => t.dayId === d.id).sort(byTime);
     if (all && !ts.length && days.length > 1) continue;
     if (!firstPage) doc.addPage(); firstPage = false;
-    // header band + clapper stripes
-    doc.setFillColor(17,18,20); doc.rect(0, 0, W, 24, 'F');
-    doc.setFillColor(243,241,236);
-    for (let x = -6; x < W; x += 10) { doc.triangle(x,24, x+5,24, x+8,21.5, 'F'); doc.triangle(x,24, x+8,21.5, x+3,21.5, 'F'); }
-    doc.setTextColor(243,241,236); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('RAPPORTO DI EDIZIONE', M, 8);
-    doc.setFontSize(17); doc.text(p.title || 'Progetto', M, 16.5);
-    doc.setFontSize(11); doc.text(`Giornata ${d.n} · ${fmtDate(d.date)}`, W-M, 16.5, {align:'right'});
-    doc.setTextColor(20); doc.setFontSize(8.5);
+    pdfBand(doc, W, 'RAPPORTO DI EDIZIONE', p.title, `Giornata ${d.n} · ${fmtDate(d.date)}`);
     const info = [['Cliente',p.client],['Produzione',p.production],['Regia',p.director],['DoP',p.dop],['Edizione',p.supervisor],['Camera/FPS',[p.format,p.fps&&p.fps+' fps'].filter(Boolean).join(' · ')]];
     const day = [['Location',d.location],['Convocazione',d.call],['Primo ciak',d.first],['Pausa',[d.lunchIn,d.lunchOut].filter(Boolean).join(' - ')],['Fine riprese',d.wrap]];
     const c = rateCounts(ts), setups = new Set(ts.map(t=>t.scene+'/'+t.shot)).size;
-    const kv = (arr, x, y) => arr.forEach(([k,v],i) => { doc.setFont('helvetica','bold'); doc.text(k, x, y+i*4.6); doc.setFont('helvetica','normal'); doc.text(String(v||'—'), x+24, y+i*4.6); });
-    kv(info, M, 31); kv(day, 110, 31);
-    doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
-    [['Ciak',c.all,[20,20,20]],['Buone',c.ok,R.ok.c],['Riserve',c.hold,R.hold.c],['Scarti',c.ng,R.ng.c],['Inquadrature',setups,[20,20,20]],['Girato',fmtLong(sumDur(ts)),[20,20,20]]].forEach(([k,v,col],i) => {
-      const x = 200 + (i%3)*29, y = 31 + Math.floor(i/3)*12;
-      doc.setTextColor(110); doc.setFont('helvetica','normal'); doc.text(k, x, y);
-      doc.setTextColor(...(col[0]===20?col:col.map(v=>Math.round(v*.78)))); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(String(v), x, y+6); doc.setFontSize(8.5);
-    });
+    const kv = (arr, x, y) => arr.forEach(([k,v],i) => { doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(...PC.mute); doc.text(k, x, y+i*4.7); doc.setFont('helvetica','bold'); doc.setTextColor(...PC.ink); doc.text(String(v||'—').slice(0, 44), x+25, y+i*4.7); });
+    kv(info, M, 33); kv(day, 100, 33);
+    [['Ciak',c.all,PC.blue],['Buone',c.ok,PC.ok],['Riserve',c.hold,PC.hold],['Inquadrature',setups,PC.violet],['Scarti',c.ng,PC.ng],['Girato',fmtLong(sumDur(ts)),PC.slate]]
+      .forEach(([k,v,col],i) => pdfKpi(doc, 190 + (i%3)*32.3, 30 + Math.floor(i/3)*16.5, 30, k, v, col));
     doc.setTextColor(20);
     const body = ts.map(t => [t.time||'', t.scene, t.shot, t.take, camLabel(t), t.card||'', clipLabel(t), t.tc||'', fmtDur(t.dur), setupLine(t), isVoid(t) ? 'A vuoto' : (t.rating?R[t.rating].l:'—') + (t.fav?' *':''), (t.tags||[]).join(', '), (t.notes||'') + (t.audio?.length ? `${t.notes?' · ':''}[${t.audio.length} nota vocale]` : '')]);
-    doc.autoTable({
-      startY: 60, margin:{left:M, right:M},
+    doc.autoTable({...PDF_TBL,
+      startY: 66, margin:{left:M, right:M},
       head:[['Ora','Sc.','Inq.','Take','Cam','Card','Clip','TC','Durata','Setup','Valutazione','Tag','Note']],
       body: body.length ? body : [['','','','','','','','','','','','','Nessun ciak registrato']],
-      styles:{fontSize:8, cellPadding:1.7, lineColor:[220,218,212], lineWidth:.15, valign:'middle'},
-      headStyles:{fillColor:[17,18,20], textColor:[243,241,236], fontStyle:'bold'},
-      alternateRowStyles:{fillColor:[247,246,243]},
-      columnStyles:{0:{cellWidth:11},1:{cellWidth:10,fontStyle:'bold'},2:{cellWidth:10,fontStyle:'bold'},3:{cellWidth:10,fontStyle:'bold'},4:{cellWidth:11},5:{cellWidth:14},6:{cellWidth:19},7:{cellWidth:21},8:{cellWidth:12},9:{cellWidth:36},10:{cellWidth:19,fontStyle:'bold'},11:{cellWidth:24},12:{cellWidth:'auto'}},
-      didParseCell: h => { if (h.section === 'body' && h.column.index === 10) { const k = Object.keys(R).find(k => String(h.cell.raw).startsWith(R[k].l)); if (k) { h.cell.styles.fillColor = R[k].c; h.cell.styles.textColor = [13,14,15]; } } }
+      columnStyles:{0:{cellWidth:12, cellPadding:{top:1.8, bottom:1.8, left:3, right:1}},1:{cellWidth:10,fontStyle:'bold'},2:{cellWidth:10,fontStyle:'bold'},3:{cellWidth:10,fontStyle:'bold'},4:{cellWidth:11},5:{cellWidth:14},6:{cellWidth:19},7:{cellWidth:21},8:{cellWidth:12},9:{cellWidth:36},10:{cellWidth:19,fontStyle:'bold'},11:{cellWidth:24},12:{cellWidth:'auto'}},
+      didParseCell: h => { if (h.section === 'body' && h.column.index === 10) { const r = ts[h.row.index]?.rating; if (RCOL[r]) { h.cell.styles.fillColor = tint(RCOL[r], .82); h.cell.styles.textColor = deep(RCOL[r]); } } },
+      didDrawCell: h => { if (h.section === 'body' && h.column.index === 0) rateStrip(doc, h.cell, ts[h.row.index]?.rating); }
     });
     // selection
     const sel = new Map();
     ts.filter(t => t.rating === 'ok' || t.rating === 'hold' || t.fav).forEach(t => { const k = `Sc. ${t.scene} / Inq. ${t.shot}`; if (!sel.has(k)) sel.set(k, {ok:[], hold:[]}); sel.get(k)[t.rating==='hold'?'hold':'ok'].push((t.fav?'* ':'')+'T'+t.take+(t.cam?' ('+camLabel(t)+')':'')+(clipLabel(t)?' '+clipLabel(t):'')); });
     if (sel.size) {
-      doc.autoTable({
+      doc.autoTable({...PDF_TBL,
         startY: doc.lastAutoTable.finalY + 7, margin:{left:M, right:M},
         head:[['Selezione per il montaggio','Buone','Riserve']],
         body:[...sel.keys()].sort(natCmp).map(k => [k, sel.get(k).ok.join(', '), sel.get(k).hold.join(', ')]),
-        styles:{fontSize:8.5, cellPadding:1.8, lineColor:[220,218,212], lineWidth:.15},
-        headStyles:{fillColor:[17,18,20], textColor:[243,241,236]},
-        columnStyles:{0:{cellWidth:60, fontStyle:'bold'}, 1:{textColor:[10,120,70], fontStyle:'bold'}, 2:{textColor:[150,100,0]}}
+        columnStyles:{0:{cellWidth:60, fontStyle:'bold'}, 1:{textColor:deep(PC.ok), fontStyle:'bold'}, 2:{textColor:deep(PC.hold)}},
+        didParseCell: h => { if (h.section === 'head' && h.column.index) h.cell.styles.fillColor = h.column.index === 1 ? PC.ok : PC.hold; }
       });
     }
-    { const pr = progress(p, d); doc.autoTable({
-        startY: doc.lastAutoTable.finalY + 7, margin:{left:M, right:M}, tableWidth: 150,
+    { const pr = progress(p, d), y0 = doc.lastAutoTable.finalY + 7; doc.autoTable({...PDF_TBL,
+        startY: y0, margin:{left:M, right:M}, tableWidth: 150,
         head:[['Avanzamento', ...PROG_HEAD.slice(1)]], body: pr.rows,
         foot:[[{content: ['Completate oggi: ' + (pr.doneToday.map(sc => sc.num).join(', ') || '—'), 'Parziali: ' + (pr.partial.map(sc => sc.num).join(', ') || '—')].join('   ·   '), colSpan:5}]],
-        styles:{fontSize:8.5, cellPadding:1.8, lineColor:[220,218,212], lineWidth:.15, halign:'center'},
-        headStyles:{fillColor:[17,18,20], textColor:[243,241,236]}, footStyles:{fillColor:[247,246,243], textColor:[20,20,20], fontStyle:'normal', halign:'left'},
-        columnStyles:{0:{halign:'left', fontStyle:'bold', cellWidth:40}, 2:{fontStyle:'bold'}} }); }
+        styles:{...PDF_TBL.styles, halign:'center'}, headStyles:{...PDF_TBL.headStyles, fillColor:PC.blue}, footStyles:{fillColor:tint(PC.blue, .9), textColor:[20,20,20], fontStyle:'normal', halign:'left'},
+        columnStyles:{0:{halign:'left', fontStyle:'bold', cellWidth:40}, 2:{fontStyle:'bold', textColor:deep(PC.ok)}} });
+      // scenes done, as a bar next to the table
+      const done = +pr.rows[0][3] || 0, tot = done + (+pr.rows[0][4] || 0), bx = M + 160, bw = W - M - bx;
+      if (tot) { pdfTitle(doc, bx, y0 + 4, `${done}/${tot} scene`, PC.ok);
+        doc.setFillColor(...tint(PC.ok, .85)); doc.roundedRect(bx, y0 + 8, bw, 5, 2.5, 2.5, 'F');
+        doc.setFillColor(...PC.ok); if (done) doc.roundedRect(bx, y0 + 8, Math.max(5, bw * done / tot), 5, 2.5, 2.5, 'F');
+        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...deep(PC.ok)); doc.text(`${Math.round(done / tot * 100)}%`, bx + bw, y0 + 18, {align:'right'}); doc.setTextColor(20); } }
     if (d.notes) {
-      let y = doc.lastAutoTable.finalY + 8; const lines = doc.splitTextToSize(d.notes, W - 2*M);
-      if (y + 6 + lines.length*4 > 200) { doc.addPage(); y = 16; }
-      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('Note di giornata', M, y); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.text(lines, M, y+5);
+      let y = doc.lastAutoTable.finalY + 8; const lines = doc.splitTextToSize(d.notes, W - 2*M - 6);
+      if (y + 10 + lines.length*4 > 196) { doc.addPage(); y = 16; }
+      pdfTitle(doc, M, y, 'Note di giornata', PC.violet); doc.setFillColor(...tint(PC.violet, .92)); doc.roundedRect(M, y + 2.5, W - 2*M, lines.length * 4 + 5, 2, 2, 'F');
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...PC.ink); doc.text(lines, M + 3, y + 7);
     }
     // continuity photos
     const withPh = ts.filter(t => t.photos?.length);
     if (withPh.length) {
-      doc.addPage(); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(20); doc.text(`Foto di continuity · Giornata ${d.n}`, M, 15);
-      const cw = 64, gap = 5.3; let col = 0, x = M, y = 22, rowH = 0;
+      doc.addPage(); pdfBand(doc, W, 'RAPPORTO DI EDIZIONE', `Foto di continuity · Giornata ${d.n}`, p.title);
+      const cw = 64, gap = 5.3; let col = 0, x = M, y = 33, rowH = 0;
       for (const t of withPh) for (const pid of t.photos) {
         const src = await idb.get(pid).catch(() => null); if (!src) continue;
         const [iw, ih] = await imgSize(src); const h = Math.min(cw * ih/iw, 80);
         const wImg = h * iw/ih;
-        if (y + h + 8 > 200) { doc.addPage(); y = 16; col = 0; x = M; rowH = 0; }
-        doc.addImage(src, 'JPEG', x, y, wImg, h);
-        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.text(`Sc.${t.scene} / ${t.shot} / T${t.take}${t.rating?' · '+R[t.rating].l:''}`, x, y + h + 4);
+        if (y + h + 8 > 196) { doc.addPage(); y = 16; col = 0; x = M; rowH = 0; }
+        doc.addImage(src, 'JPEG', x, y, wImg, h); doc.setDrawColor(...(RCOL[t.rating] || PC.line)); doc.setLineWidth(.6); doc.roundedRect(x, y, wImg, h, 1, 1, 'S');
+        doc.setFillColor(...(RCOL[t.rating] || PC.mute)); doc.circle(x + 1.3, y + h + 3, 1.2, 'F');
+        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...PC.ink); doc.text(`${slateCode(t)}${t.rating?' · '+R[t.rating].l:''}`, x + 3.6, y + h + 4);
         rowH = Math.max(rowH, h + 8); col++; x += cw + gap;
         if (col === 4) { col = 0; x = M; y += rowH + 2; rowH = 0; }
       }
@@ -1045,8 +1074,7 @@ async function exportPDF(all, asBlob = false) {
   if (firstPage) { toast('Nessun ciak da esportare'); return null; }
   const dayScenes = new Set(p.takes.filter(t => days.some(d => d.id === t.dayId)).map(t => String(t.scene)));
   await pdfContinuity(doc, p, [...p.scenes].sort((a,b)=>natCmp(a.num,b.num)).filter(s => all || dayScenes.has(String(s.num))), W, M);
-  const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Note di edizione · generato il ${new Date().toLocaleString(loc())}`, M, 203); doc.text(`${i} / ${n}`, W-M, 203, {align:'right'}); }
+  pdfFoot(doc, W, 210, M, `${p.title} · Note di edizione · generato il ${new Date().toLocaleString(loc())}`);
   const name = `${safeName(p.title)}_edizione_${all ? 'completo' : 'G'+D().n+'_'+D().date}.pdf`;
   if (asBlob) return {blob: doc.output('blob'), name};
   deliver(doc.output('blob'), name);
@@ -1542,50 +1570,48 @@ async function exportEditor(all) {
   const {jsPDF} = window.jspdf, doc = l10nDoc(new jsPDF({unit:'mm', format:'a4'})), W = 210, M = 12;
   const circled = t => t.rating === 'ok' || t.fav, real = ts.filter(t => !isVoid(t));
   const days = [...new Set(ts.map(t => t.dayId))].map(id => dayOf(p, id)).filter(Boolean).sort((a, b) => natCmp(a.date, b.date));
-  doc.setFillColor(17,18,20); doc.rect(0, 0, W, 26, 'F');
-  doc.setFillColor(243,241,236); for (let x = -6; x < W; x += 10) { doc.triangle(x,26, x+5,26, x+8,23.5, 'F'); doc.triangle(x,26, x+8,23.5, x+3,23.5, 'F'); }
-  doc.setTextColor(243,241,236); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('REPORT PER IL MONTAGGIO', M, 8);
-  doc.setFontSize(17); doc.text(p.title || 'Progetto', M, 17);
-  doc.setFontSize(10); doc.text(days.map(d => `G${d.n} ${fmtDate(d.date)}`).join(' · ').slice(0, 70), W - M, 17, {align:'right'});
-  doc.setTextColor(20); doc.setFontSize(8.5); doc.setFont('helvetica','normal');
+  pdfBand(doc, W, 'REPORT PER IL MONTAGGIO', p.title, days.map(d => `G${d.n} ${fmtDate(d.date)}`).join(' · ').slice(0, 60));
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...PC.mute);
   doc.text([['Regia', p.director], ['DoP', p.dop], ['Edizione', p.supervisor], ['FPS', p.fps]].filter(x => x[1]).map(([k, v]) => `${k}: ${v}`).join('   ·   ') || ' ', M, 33);
-  const nSel = real.filter(circled).length, nShots = new Set(real.map(t => t.scene + '/' + t.shot)).size;
-  doc.setFont('helvetica','bold'); doc.text(`${new Set(real.map(t => t.scene)).size} scene · ${nShots} inquadrature · ${real.length} take · ${nSel} da montare (in verde) · * = scelta regia`, M, 38.5);
+  const nSel = real.filter(circled).length, nShots = new Set(real.map(t => t.scene + '/' + t.shot)).size, kw = (W - 2*M - 9) / 4;
+  [['Scene', new Set(real.map(t => t.scene)).size, PC.blue], ['Inquadrature', nShots, PC.violet], ['Take', real.length, PC.slate], ['Da montare', nSel, PC.ok]]
+    .forEach(([k, v, col], i) => pdfKpi(doc, M + i * (kw + 3), 37, kw, k, v, col));
+  doc.setFontSize(7.5); doc.setTextColor(...PC.mute); doc.text(`* = ${trPdf('Scelta regia')}`, W - M, 56, {align:'right'}); doc.setTextColor(20);
   const body = [], scenes = [...new Set(ts.map(t => String(t.scene)))].sort(natCmp);
   for (const sc of scenes) {
     const info = p.scenes.find(x => String(x.num) === sc);
-    body.push([{content: `SCENA ${sc}${info ? '   ' + [info.ie, info.set, info.dn].filter(Boolean).join(' · ') : ''}`, colSpan: 7, styles:{fillColor:[17,18,20], textColor:[243,241,236], fontStyle:'bold', fontSize:9.5}}]);
+    body.push([{content: `SCENA ${sc}${info ? '   ' + [info.ie, info.set, info.dn].filter(Boolean).join(' · ') : ''}`, colSpan: 7, styles:{fillColor:PC.ink, textColor:PC.paper, fontStyle:'bold', fontSize:9.5}}]);
     const shots = [...new Set(ts.filter(t => String(t.scene) === sc).map(t => String(t.shot)))].sort(natCmp);
     for (const sh of shots) {
       const st = ts.filter(t => String(t.scene) === sc && String(t.shot) === sh).sort((a, b) => natCmp(a.take, b.take) || byTime(a, b));
       const ref = st.find(t => !isVoid(t)) || st[0], sel = st.filter(t => !isVoid(t) && circled(t));
-      body.push([{content: `Inq. ${sh}   ${[ref.body && shortBody(ref.body), setupLine(ref)].filter(Boolean).join(' · ')}`, colSpan: 5, styles:{fillColor:[236,235,230], fontStyle:'bold'}},
-        {content: sel.length ? 'Montare: ' + sel.map(t => 'T' + t.take).join(', ') : 'Nessuna buona', colSpan: 2, styles:{fillColor:[236,235,230], fontStyle:'bold', textColor: sel.length ? [10,120,70] : [150,100,0], halign:'right'}}]);
+      body.push([{content: `Inq. ${sh}   ${[ref.body && shortBody(ref.body), setupLine(ref)].filter(Boolean).join(' · ')}`, colSpan: 5, styles:{fillColor:tint(PC.blue, .88), textColor:deep(PC.blue), fontStyle:'bold'}},
+        {content: sel.length ? 'Montare: ' + sel.map(t => 'T' + t.take).join(', ') : 'Nessuna buona', colSpan: 2, styles:{fillColor:tint(PC.blue, .88), fontStyle:'bold', textColor: sel.length ? deep(PC.ok) : deep(PC.hold), halign:'right'}}]);
       for (const t of st) {
         const multi = camsOf(t).length > 1, files = camClips(t).map(([c, v]) => (multi ? c + ': ' : '') + [cardFor(t, c), v].filter(Boolean).join(' / ')).join('\n') || t.card || '—', tcs = camClips(t).length ? camClips(t).map(([c]) => tcFor(t, c)).join('\n') : (t.tc || '');
-        const row = [isVoid(t) ? '—' : (t.fav ? '* ' : '') + 'T' + t.take, isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '—', camLabel(t), files, tcs, fmtDur(t.dur),
+        const row = [isVoid(t) ? '—' : (t.fav ? '* ' : '') + slateCode(t), isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '—', camLabel(t), files, tcs, fmtDur(t.dur),
           [all && days.length > 1 && 'G' + (dayOf(p, t.dayId)?.n || ''), t.notes, (t.tags || []).join(', ')].filter(Boolean).join(' · ')];
         body.push({cells: row, sel: !isVoid(t) && circled(t), voidT: isVoid(t), r: t.rating});
       }
     }
   }
-  doc.autoTable({startY: 43, margin:{left:M, right:M},
+  doc.autoTable({...PDF_TBL, startY: 59, margin:{left:M, right:M}, alternateRowStyles:{},
     head:[['Take','Esito','Cam','File clip','TC inizio','Durata','Note per il montaggio']],
     body: body.map(b => Array.isArray(b) ? b : b.cells),
-    styles:{fontSize:8, cellPadding:1.6, lineColor:[220,218,212], lineWidth:.15, valign:'top'},
-    headStyles:{fillColor:[60,62,66], textColor:[243,241,236], fontStyle:'bold'},
-    columnStyles:{0:{cellWidth:13, fontStyle:'bold'}, 1:{cellWidth:16}, 2:{cellWidth:12}, 3:{cellWidth:36, font:'courier'}, 4:{cellWidth:22, font:'courier'}, 5:{cellWidth:13}, 6:{cellWidth:'auto'}},
+    styles:{...PDF_TBL.styles, cellPadding:1.6, valign:'top'},
+    columnStyles:{0:{cellWidth:19, fontStyle:'bold', cellPadding:{top:1.6, bottom:1.6, left:3, right:1}}, 1:{cellWidth:15}, 2:{cellWidth:12}, 3:{cellWidth:34, font:'courier'}, 4:{cellWidth:22, font:'courier'}, 5:{cellWidth:13}, 6:{cellWidth:'auto'}},
     didParseCell: h => { if (h.section !== 'body') return; const b = body[h.row.index]; if (Array.isArray(b)) return;
-      if (b.sel) { h.cell.styles.fillColor = [222,245,233]; if (h.column.index < 2) h.cell.styles.textColor = [10,110,64]; }
+      if (b.sel) { h.cell.styles.fillColor = tint(PC.ok, .87); if (h.column.index < 2) h.cell.styles.textColor = deep(PC.ok); }
       else if (b.voidT || b.r === 'ng') h.cell.styles.textColor = [150,150,150];
-      else if (b.r === 'hold' && h.column.index === 1) h.cell.styles.textColor = [150,100,0]; }
+      else if (b.r === 'hold' && h.column.index === 1) h.cell.styles.textColor = deep(PC.hold); },
+    didDrawCell: h => { if (h.section !== 'body' || h.column.index) return; const b = body[h.row.index]; if (!Array.isArray(b)) rateStrip(doc, h.cell, b.sel ? 'ok' : b.r); }
   });
   const dn = days.filter(d => d.notes);
   if (dn.length) { let y = doc.lastAutoTable.finalY + 8;
-    for (const d of dn) { const lines = doc.splitTextToSize(d.notes, W - 2*M); if (y + 6 + lines.length * 4 > 285) { doc.addPage(); y = 16; }
-      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text(`Note di giornata · G${d.n}`, M, y); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.text(lines, M, y + 5); y += 10 + lines.length * 4; } }
-  const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(130); doc.text(`${p.title} · Report per il montaggio · ${new Date().toLocaleString(loc())}`, M, 290); doc.text(`${i} / ${n}`, W - M, 290, {align:'right'}); }
+    for (const d of dn) { const lines = doc.splitTextToSize(d.notes, W - 2*M - 6); if (y + 10 + lines.length * 4 > 282) { doc.addPage(); y = 16; }
+      pdfTitle(doc, M, y, `Note di giornata · G${d.n}`, PC.violet); doc.setFillColor(...tint(PC.violet, .92)); doc.roundedRect(M, y + 2.5, W - 2*M, lines.length * 4 + 5, 2, 2, 'F');
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...PC.ink); doc.text(lines, M + 3, y + 7); y += 14 + lines.length * 4; } }
+  pdfFoot(doc, W, 297, M, `${p.title} · Report per il montaggio · ${new Date().toLocaleString(loc())}`);
   deliver(doc.output('blob'), `${safeName(p.title)}_montaggio_${all ? 'completo' : 'G' + D().n + '_' + D().date}.pdf`);
 }
 // Avid Log Exchange: one line per camera file, Circled = Y for good takes / director's pick
@@ -1617,18 +1643,18 @@ function exportResolve() {
 async function pdfContinuity(doc, p, scenes, W, M) {
   const sc = scenes.filter(s => (s.cont && Object.values(s.cont).some(Boolean)) || (s.photos||[]).length);
   if (!sc.length) return;
-  doc.addPage(); doc.setFillColor(17,18,20); doc.rect(0,0,W,14,'F'); doc.setTextColor(243,241,236); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text('SCHEDE DI RACCORDO', M, 9.5); doc.setTextColor(20);
-  doc.autoTable({startY: 20, margin:{left:M, right:M},
+  doc.addPage(); pdfBand(doc, W, 'SCHEDE DI RACCORDO', p.title);
+  doc.autoTable({...PDF_TBL, startY: 33, margin:{left:M, right:M},
     head:[['Sc.','Ambiente','Personaggi','Costumi','Trucco e capelli','Oggetti di scena','Scenografia','Note di raccordo']],
     body: sc.map(s => [s.num, [s.ie, s.set, s.dn].filter(Boolean).join(' · '), s.cont.cast, s.cont.costumi, s.cont.trucco, s.cont.oggetti, s.cont.scenografia, s.cont.note]),
-    styles:{fontSize:7.8, cellPadding:1.8, valign:'top', lineColor:[220,218,212], lineWidth:.15}, headStyles:{fillColor:[17,18,20], textColor:[243,241,236]},
-    columnStyles:{0:{cellWidth:10, fontStyle:'bold'}, 1:{cellWidth:30}}});
+    styles:{...PDF_TBL.styles, fontSize:7.8, valign:'top'}, headStyles:{...PDF_TBL.headStyles, fillColor:PC.violet},
+    columnStyles:{0:{cellWidth:10, fontStyle:'bold', textColor:deep(PC.violet)}, 1:{cellWidth:30}}});
   const cw = 64, gap = 5.3; let col = 0, x = M, y = doc.lastAutoTable.finalY + 8, rowH = 0;
   for (const s of sc) for (const pid of s.photos||[]) {
     const src = await idb.get(pid).catch(() => null); if (!src) continue;
     const [iw, ih] = await imgSize(src); const h = Math.min(cw*ih/iw, 80), wI = h*iw/ih;
-    if (y + h + 8 > 200) { doc.addPage(); y = 16; col = 0; x = M; rowH = 0; }
-    doc.addImage(src, 'JPEG', x, y, wI, h); doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.text(`Scena ${s.num} · raccordo`, x, y + h + 4);
+    if (y + h + 8 > 196) { doc.addPage(); y = 16; col = 0; x = M; rowH = 0; }
+    doc.addImage(src, 'JPEG', x, y, wI, h); doc.setDrawColor(...PC.violet); doc.setLineWidth(.6); doc.roundedRect(x, y, wI, h, 1, 1, 'S'); doc.setTextColor(...PC.ink); doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.text(`Scena ${s.num} · raccordo`, x, y + h + 4);
     rowH = Math.max(rowH, h + 8); col++; x += cw + gap; if (col === 4) { col = 0; x = M; y += rowH + 2; rowH = 0; }
   }
 }
