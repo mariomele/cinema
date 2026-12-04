@@ -16,17 +16,19 @@ const MOVES = ['Fisso','Panoramica','Tilt','Carrellata avanti','Carrellata indie
 const prime = (pre, fs, t) => fs.map(f => `${pre} ${f}mm ${t}`);
 const GEAR = {
   bodies: [
-    {brand:'ARRI', items:['ARRI ALEXA 35 Xtreme','ARRI ALEXA 35','ARRI ALEXA 265','ARRI ALEXA Mini LF','ARRI ALEXA LF','ARRI ALEXA Mini','ARRI ALEXA 65','ARRI ALEXA SXT','ARRI AMIRA']},
-    {brand:'RED', items:['RED V-RAPTOR [X] 8K VV','RED V-RAPTOR XL [X] 8K VV','RED V-RAPTOR XE 8K VV','RED V-RAPTOR 8K VV','RED V-RAPTOR 8K S35','RED KOMODO-X 6K','RED KOMODO 6K','RED DSMC2 MONSTRO 8K VV','RED DSMC2 HELIUM 8K S35','RED DSMC2 GEMINI 5K S35','RED DSMC2 DRAGON-X 6K S35']},
-    {brand:'Sony', items:['Sony VENICE 2','Sony VENICE','Sony BURANO','Sony FX9','Sony FX6','Sony FX5','Sony FX3','Sony FX2','Sony FX30','Sony FR7','Sony PXW-FS7 II','Sony Alpha 7S III','Sony Alpha 7 IV','Sony Alpha 7 V','Sony Alpha 1 II','Sony Alpha 7R V','Sony Alpha 9 III','Sony Alpha 6700','Sony ZV-E1']},
-    {brand:'Canon', items:['Canon EOS C400','Canon EOS C500 Mark II','Canon EOS C300 Mark III','Canon EOS C300 Mark II','Canon EOS C200','Canon EOS C80','Canon EOS C70','Canon EOS C50','Canon EOS R5 C','Canon EOS R5 Mark II','Canon EOS R5','Canon EOS R6 Mark II','Canon EOS R3','Canon XF605']},
-    {brand:'Blackmagic', items:['Blackmagic URSA Cine 12K LF','Blackmagic URSA Cine 17K 65','Blackmagic URSA Mini Pro 12K OLPF','Blackmagic URSA Mini Pro 4.6K G2','Blackmagic PYXIS 12K','Blackmagic PYXIS 6K','Blackmagic Cinema Camera 6K','Blackmagic Pocket 6K Pro','Blackmagic Pocket 6K G2','Blackmagic Pocket 4K','Blackmagic Micro Studio Camera 4K G2']},
-    {brand:'Panasonic', items:['Panasonic LUMIX S1II','Panasonic LUMIX S1H','Panasonic LUMIX S5II','Panasonic LUMIX S5IIX','Panasonic LUMIX GH7','Panasonic LUMIX GH6','Panasonic LUMIX GH5S','Panasonic LUMIX GH5','Panasonic LUMIX BS1H','Panasonic LUMIX BGH1','Panasonic AU-EVA1','Panasonic VariCam LT']},
-    {brand:'Nikon', items:['Nikon ZR','Nikon Z9','Nikon Z8','Nikon Z6III','Nikon Zf']},
-    {brand:'Fujifilm', items:['Fujifilm GFX ETERNA 55','Fujifilm GFX100 II','Fujifilm X-H2S','Fujifilm X-H2','Fujifilm X-T5']},
-    {brand:'DJI', items:['DJI Ronin 4D 8K','DJI Ronin 4D 6K','DJI Inspire 3','DJI Mavic 3 Pro','DJI Air 3','DJI Avata 2','DJI Osmo Pocket 3','DJI Osmo Action 5 Pro']},
-    {brand:'Z CAM · Kinefinity', items:['Z CAM E2-F6','Z CAM E2-S6','Z CAM E2-F8','Z CAM E2-M4','Kinefinity MAVO Edge 8K','Kinefinity MAVO Edge 6K']},
-    {brand:'Smartphone e action cam', items:['Apple iPhone 17 Pro','Apple iPhone 16 Pro','Apple iPhone 15 Pro','GoPro HERO13 Black','GoPro HERO12 Black','Insta360 X4']}
+    {brand:'ARRI', items:['ARRI ALEXA 35 Xtreme','ARRI ALEXA 35','ARRI ALEXA 265','ARRI ALEXA Mini LF','ARRI ALEXA LF','ARRI ALEXA Mini','ARRI ALEXA 65','ARRI ALEXA SXT','ARRI AMIRA','ARRI ALEXA XT','ARRI ALEXA Classic']},
+    {brand:'RED', items:['RED V-RAPTOR [X] 8K VV','RED V-RAPTOR XL [X] 8K VV','RED V-RAPTOR XE 8K VV','RED V-RAPTOR 8K VV','RED V-RAPTOR 8K S35','RED KOMODO-X 6K','RED KOMODO 6K','RED DSMC2 MONSTRO 8K VV','RED DSMC2 HELIUM 8K S35','RED DSMC2 GEMINI 5K S35','RED DSMC2 DRAGON-X 6K S35','RED WEAPON 8K VV','RED EPIC-W 8K S35','RED RAVEN 4.5K']},
+    {brand:'Sony', items:['Sony VENICE 2','Sony VENICE','Sony BURANO','Sony FX9','Sony FX6','Sony FX5','Sony FX3','Sony FX2','Sony FX30','Sony FR7','Sony PXW-FS7 II','Sony Alpha 7S III','Sony Alpha 7 IV','Sony Alpha 7 V','Sony Alpha 1 II','Sony Alpha 7R V','Sony Alpha 9 III','Sony Alpha 6700','Sony ZV-E1','Sony F65','Sony PMW-F55','Sony PXW-FS5 II','Sony Alpha 7S II','Sony Alpha 7 III','Sony Alpha 7C II','Sony Alpha 6600','Sony ZV-E10 II']},
+    {brand:'Canon', items:['Canon EOS C400','Canon EOS C500 Mark II','Canon EOS C300 Mark III','Canon EOS C300 Mark II','Canon EOS C200','Canon EOS C80','Canon EOS C70','Canon EOS C50','Canon EOS R5 C','Canon EOS R5 Mark II','Canon EOS R5','Canon EOS R6 Mark II','Canon EOS R3','Canon XF605','Canon EOS C700 FF','Canon EOS C500','Canon EOS C100 Mark II','Canon EOS R6','Canon EOS R7','Canon EOS R8','Canon EOS 5D Mark IV','Canon XF705']},
+    {brand:'Blackmagic', items:['Blackmagic URSA Cine 12K LF','Blackmagic URSA Cine 17K 65','Blackmagic URSA Mini Pro 12K OLPF','Blackmagic URSA Mini Pro 4.6K G2','Blackmagic PYXIS 12K','Blackmagic PYXIS 6K','Blackmagic Cinema Camera 6K','Blackmagic Pocket 6K Pro','Blackmagic Pocket 6K G2','Blackmagic Pocket 4K','Blackmagic Micro Studio Camera 4K G2','Blackmagic URSA Mini Pro 4.6K','Blackmagic URSA Broadcast G2','Blackmagic Pocket 6K']},
+    {brand:'Panasonic', items:['Panasonic LUMIX S1II','Panasonic LUMIX S1H','Panasonic LUMIX S5II','Panasonic LUMIX S5IIX','Panasonic LUMIX GH7','Panasonic LUMIX GH6','Panasonic LUMIX GH5S','Panasonic LUMIX GH5','Panasonic LUMIX BS1H','Panasonic LUMIX BGH1','Panasonic AU-EVA1','Panasonic VariCam LT','Panasonic VariCam 35','Panasonic AG-CX350','Panasonic LUMIX S5','Panasonic LUMIX G9II','Panasonic LUMIX GH5 II']},
+    {brand:'Nikon', items:['Nikon ZR','Nikon Z9','Nikon Z8','Nikon Z6III','Nikon Zf','Nikon Z7II','Nikon Z6II','Nikon Z5II']},
+    {brand:'Fujifilm', items:['Fujifilm GFX ETERNA 55','Fujifilm GFX100 II','Fujifilm X-H2S','Fujifilm X-H2','Fujifilm X-T5','Fujifilm GFX100S','Fujifilm X-S20','Fujifilm X-T4']},
+    {brand:'DJI', items:['DJI Ronin 4D 8K','DJI Ronin 4D 6K','DJI Inspire 3','DJI Mavic 3 Pro','DJI Air 3','DJI Avata 2','DJI Osmo Pocket 3','DJI Osmo Action 5 Pro','DJI Mavic 4 Pro','DJI Mini 4 Pro','DJI Osmo 360']},
+    {brand:'Z CAM · Kinefinity', items:['Z CAM E2-F6','Z CAM E2-S6','Z CAM E2-F8','Z CAM E2-M4','Kinefinity MAVO Edge 8K','Kinefinity MAVO Edge 6K','Kinefinity MAVO LF','Kinefinity TERRA 4K','Z CAM E2C']},
+    {brand:'Leica · Sigma', items:['Leica SL3','Leica SL2-S','Sigma fp','Sigma fp L','Sigma BF']},
+    {brand:'Alta velocità', items:['Phantom VEO 4K','Phantom Flex4K','Phantom TMX 7510','Freefly Ember S5K','Chronos 2.1-HD']},
+    {brand:'Smartphone e action cam', items:['Apple iPhone 17 Pro','Apple iPhone 16 Pro','Apple iPhone 15 Pro','GoPro HERO13 Black','GoPro HERO12 Black','Insta360 X4','Insta360 Ace Pro 2','Samsung Galaxy S25 Ultra']}
   ],
   lenses: [
     {brand:'Generiche', sets:[
@@ -46,37 +48,65 @@ const GEAR = {
       {name:'ARRI/Zeiss Master Prime (T1.3)', items:prime('Master Prime', [14,16,18,21,25,27,32,35,40,50,65,75,100,135], 'T1.3')},
       {name:'Zeiss Supreme Prime (T1.5)', items:prime('Zeiss Supreme', [18,21,25,29,35,50,65,85,100,135], 'T1.5')},
       {name:'Zeiss CP.3 (T2.1)', items:prime('Zeiss CP.3', [21,25,28,35,50,85,100,135], 'T2.1')},
-      {name:'Zeiss Nano Prime (T1.5)', items:prime('Zeiss Nano Prime', [18,24,35,50,85,100], 'T1.5')}]},
+      {name:'Zeiss Nano Prime (T1.5)', items:prime('Zeiss Nano Prime', [18,24,35,50,85,100], 'T1.5')},
+      {name:'ARRI Master Anamorphic 2x (T1.9)', items:prime('Master Anamorphic', [28,35,40,50,60,75,100,135], 'T1.9 2x')},
+      {name:'ARRI Alura zoom', items:['ARRI Alura 15.5-45mm T2.8','ARRI Alura 30-80mm T2.8','ARRI Alura 18-80mm T2.6','ARRI Alura 45-250mm T2.6']},
+      {name:'Zeiss CP.2 (T2.1)', items:prime('Zeiss CP.2', [15,18,21,25,28,35,50,85,100,135], 'T2.1')},
+      {name:'Zeiss Super Speed (T1.3)', items:prime('Zeiss Super Speed', [18,25,35,50,85], 'T1.3')},
+      {name:'Zeiss Standard Speed (T2.1)', items:prime('Zeiss Standard Speed', [16,24,32,50,85], 'T2.1')},
+      {name:'Zeiss LWZ.3', items:['Zeiss LWZ.3 21-100mm T2.9-3.9']}]},
     {brand:'Cooke', sets:[
       {name:'S4/i (T2)', items:prime('Cooke S4/i', [14,16,18,21,25,27,32,35,40,50,65,75,100,135], 'T2')},
       {name:'S7/i full frame (T2)', items:prime('Cooke S7/i', [18,21,25,27,32,35,40,50,65,75,100,135], 'T2')},
-      {name:'Panchro/i Classic (T2.2)', items:prime('Cooke Panchro/i', [18,21,25,32,40,50,65,75,100,135], 'T2.2')}]},
+      {name:'Panchro/i Classic (T2.2)', items:prime('Cooke Panchro/i', [18,21,25,32,40,50,65,75,100,135], 'T2.2')},
+      {name:'Mini S4/i (T2.8)', items:prime('Cooke Mini S4/i', [18,21,25,32,40,50,75,100,135], 'T2.8')},
+      {name:'Anamorphic/i 2x (T2.3)', items:prime('Cooke Anamorphic/i', [25,32,40,50,75,100,135], 'T2.3 2x')}]},
     {brand:'Leitz · Angénieux · Fujinon', sets:[
       {name:'Leitz Summilux-C (T1.4)', items:prime('Summilux-C', [16,18,21,25,29,35,40,50,65,75,100,135], 'T1.4')},
       {name:'Angénieux Optimo zoom', items:['Angénieux Optimo 15-40mm T2.6','Angénieux Optimo 28-76mm T2.6','Angénieux Optimo 45-120mm T2.8','Angénieux Optimo 24-290mm T2.8']},
       {name:'Angénieux EZ zoom', items:['Angénieux EZ-1 30-90mm T2','Angénieux EZ-2 15-40mm T2']},
       {name:'Fujinon Premista zoom', items:['Fujinon Premista 19-45mm T2.9','Fujinon Premista 28-100mm T2.9','Fujinon Premista 80-250mm T2.9-3.5']},
-      {name:'Fujinon MK zoom', items:['Fujinon MK 18-55mm T2.9','Fujinon MK 50-135mm T2.9']}]},
+      {name:'Fujinon MK zoom', items:['Fujinon MK 18-55mm T2.9','Fujinon MK 50-135mm T2.9']},
+      {name:'Fujinon Cabrio zoom', items:['Fujinon Cabrio 19-90mm T2.9','Fujinon Cabrio 20-120mm T3.5','Fujinon Cabrio 25-300mm T3.5-3.85']},
+      {name:'Leitz Summicron-C (T2)', items:prime('Summicron-C', [15,18,21,25,29,35,40,50,75,100,135], 'T2')},
+      {name:'Angénieux Optimo Style', items:['Angénieux Optimo Style 16-40mm T2.8','Angénieux Optimo Style 30-76mm T2.8','Angénieux Optimo Style 48-130mm T3','Angénieux Optimo Style 25-250mm T3.5']},
+      {name:'Panavision Primo (T1.9)', items:prime('Panavision Primo', ['14.5','17.5',21,27,35,40,50,75,100,150], 'T1.9')}]},
     {brand:'Canon', sets:[
       {name:'Sumire Prime', items:['Sumire 14mm T3.1','Sumire 20mm T1.5','Sumire 24mm T1.5','Sumire 35mm T1.5','Sumire 50mm T1.3','Sumire 85mm T1.3','Sumire 135mm T2.2']},
       {name:'CN-E Prime', items:['CN-E 14mm T3.1','CN-E 24mm T1.5','CN-E 35mm T1.5','CN-E 50mm T1.3','CN-E 85mm T1.3','CN-E 135mm T2.2']},
       {name:'RF zoom', items:['Canon RF 15-35mm F2.8 L','Canon RF 24-70mm F2.8 L','Canon RF 70-200mm F2.8 L','Canon RF 24-105mm F4 L','Canon RF 28-70mm F2 L']},
       {name:'RF fissi', items:['Canon RF 35mm F1.4 L VCM','Canon RF 50mm F1.2 L','Canon RF 85mm F1.2 L','Canon RF 100mm F2.8 L Macro']},
+      {name:'CN-E zoom', items:['Canon CN-E 15.5-47mm T2.8','Canon CN-E 30-105mm T2.8','Canon CN-E 18-80mm T4.4','Canon CN-E 70-200mm T4.4','Canon CN-E 30-300mm T2.95-3.7']},
+      {name:'RF altri', items:['Canon RF 24-105mm F2.8 L Z','Canon RF 10-20mm F4 L','Canon RF 14-35mm F4 L','Canon RF 100-500mm F4.5-7.1 L','Canon RF 24mm F1.4 L VCM','Canon RF 50mm F1.8','Canon RF-S 18-150mm']},
       {name:'EF', items:['Canon EF 16-35mm F2.8 L III','Canon EF 24-70mm F2.8 L II','Canon EF 70-200mm F2.8 L IS III','Canon EF 24-105mm F4 L II','Canon EF 50mm F1.2 L','Canon EF 85mm F1.4 L','Canon EF 100mm F2.8 L Macro']}]},
     {brand:'Sony', sets:[
       {name:'G Master zoom', items:['Sony FE 16-35mm F2.8 GM II','Sony FE 24-70mm F2.8 GM II','Sony FE 70-200mm F2.8 GM OSS II','Sony FE 12-24mm F2.8 GM','Sony FE 28-70mm F2 GM']},
       {name:'G Master fissi', items:['Sony FE 14mm F1.8 GM','Sony FE 24mm F1.4 GM','Sony FE 35mm F1.4 GM','Sony FE 50mm F1.2 GM','Sony FE 50mm F1.4 GM','Sony FE 85mm F1.4 GM II','Sony FE 135mm F1.8 GM']},
+      {name:'G e zoom compatti', items:['Sony FE PZ 16-35mm F4 G','Sony E PZ 18-105mm F4 G','Sony FE 24-50mm F2.8 G','Sony FE 16-25mm F2.8 G','Sony FE 40mm F2.5 G','Sony FE 35mm F1.8','Sony FE 85mm F1.8','Sony FE 70-200mm F4 G II','Sony E 16-55mm F2.8 G']},
       {name:'Cine e G', items:['Sony FE C 16-35mm T3.1 G','Sony FE PZ 28-135mm F4 G','Sony FE 20-70mm F4 G','Sony FE 24-105mm F4 G','Sony FE 20mm F1.8 G','Sony FE 90mm F2.8 Macro G']}]},
     {brand:'Sigma · Samyang · Tokina', sets:[
       {name:'Sigma Cine FF High Speed (T1.5)', items:['Sigma Cine 14mm T2', ...prime('Sigma Cine', [20,24,28,35,40,50,85,105,135], 'T1.5')]},
       {name:'Sigma Cine zoom', items:['Sigma Cine 18-35mm T2','Sigma Cine 50-100mm T2','Sigma Cine 24-35mm T2.2']},
       {name:'Sigma Art', items:['Sigma 24-70mm F2.8 DG DN Art','Sigma 28-45mm F1.8 DG DN Art','Sigma 18-35mm F1.8 Art','Sigma 35mm F1.4 DG DN Art','Sigma 50mm F1.4 DG DN Art','Sigma 85mm F1.4 DG DN Art']},
       {name:'Samyang Xeen CF (T1.5)', items:['Xeen CF 16mm T2.6', ...prime('Xeen CF', [24,35,50,85], 'T1.5')]},
-      {name:'Tokina Vista (T1.5)', items:prime('Tokina Vista', [18,25,35,50,85,105], 'T1.5')}]},
+      {name:'Tokina Vista (T1.5)', items:prime('Tokina Vista', [18,25,35,50,85,105], 'T1.5')},
+      {name:'Tokina Cinema zoom', items:['Tokina Cinema 11-20mm T2.9','Tokina Cinema 25-75mm T2.9','Tokina Cinema 50-135mm T2.9']},
+      {name:'Sigma DG DN zoom', items:['Sigma 16-28mm F2.8 DG DN','Sigma 28-70mm F2.8 DG DN','Sigma 18-50mm F2.8 DC DN','Sigma 100-400mm DG DN','Sigma 24mm F1.4 DG DN Art','Sigma 105mm F2.8 DG DN Macro Art']},
+      {name:'Samyang VDSLR / cine', items:['Samyang 14mm T3.1','Samyang 24mm T1.5','Samyang 35mm T1.5','Samyang 50mm T1.5','Samyang 85mm T1.5','Samyang 135mm T2.2','Samyang AF 35-150mm F2-2.8']},
+      {name:'Tamron', items:['Tamron 17-28mm F2.8','Tamron 28-75mm F2.8 G2','Tamron 35-150mm F2-2.8','Tamron 70-180mm F2.8 G2','Tamron 28-200mm F2.8-5.6']}]},
     {brand:'Anamorfiche', sets:[
       {name:'Atlas Orion 2x (T2)', items:prime('Atlas Orion', [25,32,40,50,65,80,100], 'T2 2x')},
       {name:'Laowa Nanomorph 1.5x S35 (T2.4)', items:prime('Laowa Nanomorph', [27,35,50,65,80], 'T2.4 1.5x')},
+      {name:'Laowa Proteus 2x', items:prime('Laowa Proteus', [28,35,45,60,85,100], 'T2 2x')},
+      {name:'DZOFilm Pavo 2x', items:prime('DZOFilm Pavo', [28,32,40,55,75,100], 'T2.1 2x')},
+      {name:'Blazar Remus 1.5x', items:prime('Blazar Remus', [33,45,65], 'T2 1.5x')},
+      {name:'Hawk V-Lite 2x', items:prime('Hawk V-Lite', [28,35,45,55,65,80,110,140], 'T2.2 2x')},
       {name:'Sirui Venus 1.6x', items:['Sirui Venus 35mm T2.9 1.6x','Sirui Venus 50mm T2.9 1.6x','Sirui Venus 75mm T2.9 1.6x']}]},
+    {brand:'Vintage', sets:[
+      {name:'Canon K35', items:['Canon K35 18mm T1.5','Canon K35 24mm T1.5','Canon K35 35mm T1.3','Canon K35 55mm T1.3','Canon K35 85mm T1.3']},
+      {name:'Cooke Speed Panchro', items:prime('Cooke Speed Panchro', [18,25,32,40,50,75], 'T2.3')},
+      {name:'Lomo e Kowa anamorfiche', items:['Lomo Roundfront 35mm 2x','Lomo Roundfront 50mm 2x','Lomo Roundfront 75mm 2x','Kowa Prominar 40mm 2x','Kowa Prominar 50mm 2x','Kowa Prominar 75mm 2x','Kowa Prominar 100mm 2x']},
+      {name:'Fotografiche', items:['Helios 44-2 58mm f/2','Nikon AI-S 50mm f/1.4','Leica Summilux-R 50mm f/1.4','Contax Zeiss 50mm f/1.4','Olympus Zuiko 50mm f/1.4']}]},
     {brand:'Laowa', sets:[
       {name:'Ranger zoom (T2.9)', items:['Laowa Ranger 16-30mm T2.9','Laowa Ranger 28-75mm T2.9','Laowa Ranger 75-180mm T2.9']},
       {name:'Probe e grandangoli', items:['Laowa 24mm T14 2x Macro Probe','Laowa 12mm f/2.8 Zero-D','Laowa 9mm f/2.8 Zero-D']}]},
@@ -122,7 +152,9 @@ const PRESETS = {
   codec: ['ARRIRAW','R3D HQ','R3D MQ','X-OCN ST','XAVC S-I','XAVC S','XAVC HS','Cinema RAW Light','XF-AVC','BRAW 3:1','BRAW 5:1','BRAW 8:1','BRAW 12:1','N-RAW','ZRAW','ProRes RAW','ProRes 4444 XQ','ProRes 4444','ProRes 422 HQ','ProRes 422','H.265 10-bit','H.264'],
   res: ['8K','6K','5.7K','4.6K','DCI 4K','UHD 4K','3.8K','2K','FHD','Open Gate'],
   aspect: ['Open Gate (OG)','2.39:1','2:1','1.85:1','16:9','3:2','4:3','1:1','4:5','9:16'],
-  filter: ['ND 0.3','ND 0.6','ND 0.9','ND 1.2','ND 1.5','ND 1.8','ND 2.1','ND variabile','IRND','Polarizzatore','Pro-Mist 1/8','Pro-Mist 1/4','Pro-Mist 1/2','Glimmerglass','Black Satin','Low Con','Diffusione']
+  filter: ['ND 0.3','ND 0.6','ND 0.9','ND 1.2','ND 1.5','ND 1.8','ND 2.1','ND 2.4','ND variabile','IRND 0.3','IRND 0.6','IRND 0.9','IRND 1.2','IRND 1.5','IRND 1.8','IRND 2.1','ND Grad 0.3 soft','ND Grad 0.6 soft','ND Grad 0.9 soft','ND Grad 0.6 hard','ND Grad 0.9 hard','Polarizzatore','Polarizzatore rotante','Hot Mirror','Clear / Optical Flat',
+    'Black Pro-Mist 1/8','Black Pro-Mist 1/4','Black Pro-Mist 1/2','Black Pro-Mist 1','Pro-Mist 1/8','Pro-Mist 1/4','Pro-Mist 1/2','Glimmerglass 1/8','Glimmerglass 1/4','Glimmerglass 1/2','Black Satin 1/8','Black Satin 1/4','Black Satin 1/2','Hollywood Black Magic 1/8','Hollywood Black Magic 1/4','Black Diffusion FX 1/4','Black Diffusion FX 1/2','Classic Soft 1/4','Soft FX 1/2','CineBloom 10%','CineBloom 20%','Fog 1/2','Diffusione',
+    'Low Con 1','Ultra Con 1','Coral 1/2','Antique Suede','85','81EF','80A','Streak blu','Streak ambra','Star 4 punte','Star 6 punte','Diottria +1/2','Diottria +1','Diottria +2','Diottria +3','Split diopter']
 };
 const RIGS = ['Cavalletto','Spalla','A mano','Easyrig','Gimbal','Steadicam','Slider','Dolly','Gru / Jib','Car mount','Drone','Sottomarino / Splash'];
 const ANGLES = ['Altezza occhi','Bassa','Alta','Dal basso','Dall’alto','Zenitale','Rasoterra','Olandese','Soggettiva'];
@@ -137,7 +169,7 @@ const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-').map
 const fmtDur = s => { if (s == null || s === '' || isNaN(s)) return ''; s = Math.round(s); return `${Math.floor(s/60)}:${pad(s%60)}`; };
 const parseDur = v => { v = String(v||'').trim(); if (!v) return null; if (v.includes(':')) { const [m,s] = v.split(':').map(Number); return (m||0)*60 + (s||0); } const n = Number(v.replace(',','.')); return isNaN(n) ? null : n; };
 const fmtClock = ms => { const t = Math.max(0, ms)/1000; return `${pad(Math.floor(t/60))}:${pad(Math.floor(t%60))}.${Math.floor((t*10)%10)}`; };
-const tcNow = (fps = 25) => { const d = new Date(), r = Math.round(Number(fps)) || 25; return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}:${pad(Math.min(r-1, Math.floor(d.getMilliseconds()/1000*r)))}`; };
+const tcNow = (fps = 25, off = 0) => { const d = new Date(Date.now() + off), r = Math.round(Number(fps)) || 25; return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}:${pad(Math.min(r-1, Math.floor(d.getMilliseconds()/1000*r)))}`; };
 const incClip = v => String(v||'').replace(/(\d+)(?!.*\d)/, m => String(Number(m)+1).padStart(m.length, '0'));
 const parseEighths = v => { v = String(v||'').trim(); if (!v) return 0; let n = 0; const w = v.match(/^(\d+)(?:\s+(\d+)\/8)?$/), f = v.match(/^(\d+)\/8$/); if (f) n = +f[1]; else if (w) n = (+w[1])*8 + (+(w[2]||0)); return n; };
 const fmtEighths = n => { const p = Math.floor(n/8), r = n%8; return (p ? p : '') + (r ? (p ? ' ' : '') + r + '/8' : (p ? '' : '0')); };
@@ -260,12 +292,19 @@ const slateCode = s => `${String(s.scene).trim()}-${String(s.shot).trim()}-${Str
 const camsOf = o => [...new Set([o.cam, ...(o.cams||[])].filter(Boolean))].sort(natCmp);
 const camLabel = o => camsOf(o).join('+');
 function toggleCam(o, v) { const c = camsOf(o), n = c.includes(v) ? c.filter(x => x !== v) : [...c, v].sort(natCmp); if (!n.length) return false; o.cams = n;
-  if (!n.includes(o.cam)) { const old = o.cam; o.xclips = o.xclips || {}; if (old && o.clip) o.xclips[old] = o.clip; o.cam = n[0]; o.clip = o.xclips[o.cam] || ''; delete o.xclips[o.cam]; }
+  if (!n.includes(o.cam)) { const old = o.cam; o.xclips = o.xclips || {}; o.xcards = o.xcards || {}; if (old && o.clip) o.xclips[old] = o.clip; if (old && o.card) o.xcards[old] = o.card; o.cam = n[0]; o.clip = o.xclips[o.cam] || ''; o.card = o.xcards[o.cam] || ''; delete o.xclips[o.cam]; delete o.xcards[o.cam]; }
   return true; }
 /* clip names per camera: o.clip is the main camera's, o.xclips holds B, C… */
 const clipFor = (o, c) => c === o.cam ? (o.clip||'') : ((o.xclips||{})[c] || '');
 function setClip(o, c, v) { if (c === o.cam) o.clip = v; else (o.xclips = o.xclips || {})[c] = v; }
 const clipOkFor = (o, c) => c === o.cam ? !!o.clipOk : !!(o.xok||{})[c];
+const camOff = (p, c) => (p.tcOff || {})[c] || 0;
+// TC of every rolling camera at one instant, each with its own sync offset
+function startTC(p, s, fps) { const now = Date.now(), at = c => tcNow(fps, camOff(p, c) + now - Date.now());
+  s.tcStart = at(s.cam); s.xtcStart = Object.fromEntries(camsOf(s).filter(c => c !== s.cam).map(c => [c, at(c)])); }
+const tcFor = (t, c) => c === t.cam ? (t.tc || '') : ((t.xtc || {})[c] || '');
+/* roll / card per camera: o.card is the main camera's, o.xcards holds B, C… */
+const cardFor = (o, c) => c === o.cam ? (o.card || '') : ((o.xcards || {})[c] || '');
 const camClips = o => camsOf(o).map(c => [c, clipFor(o, c)]).filter(x => x[1]);
 const clipLabel = (o, mark) => { const cc = camClips(o), m = c => mark ? (clipOkFor(o, c) ? ' ✓' : ' (prevista)') : ''; return cc.length > 1 ? cc.map(([c, v]) => c + ' ' + v + m(c)).join(' · ') : cc.length ? cc[0][1] + m(cc[0][0]) : ''; };
 const decClip = v => String(v||'').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, Number(m)-1)).padStart(m.length, '0'));
@@ -324,10 +363,10 @@ function vCiak() {
       <div class="cell"><label for="sTake">Take</label><input class="big" id="sTake" value="${esc(s.take)}" inputmode="numeric" autocomplete="off">
         <div class="stp"><button type="button" data-a="tk-" aria-label="Take precedente">−</button><button type="button" data-a="tk+" aria-label="Take successivo">+</button></div></div>
     </div>
-    <div class="slfmt"><button type="button" class="fmtbtn" data-a="fmt">Formato <b>${esc(SHOT_STYLES.find(x => x[0] === p.shotStyle)?.[1] || '1-A-1')}</b> ›</button><span class="camrow2"><span>Girano</span>${camChips(s)}</span></div>
+    <div class="slfmt"><span class="fmtrow"><button type="button" class="fmtbtn" data-a="fmt">Formato <b>${esc(SHOT_STYLES.find(x => x[0] === p.shotStyle)?.[1] || '1-A-1')}</b> ›</button><button type="button" class="fmtbtn" data-a="tcsync">TC <b>${Object.keys(p.tcOff||{}).length ? 'sync' : p.tcAuto ? 'telefono' : 'off'}</b> ›</button></span><span class="camrow2"><span>Girano</span>${camChips(s)}</span></div>
     <button type="button" class="camsum" data-a="setup"><span>Camera e setup ›</span><b>${esc([s.body && shortBody(s.body), s.card, s.lens, s.size, s.move, s.stop && 'T' + s.stop, s.iso && 'ISO ' + s.iso].filter(Boolean).join(' · ') || 'Modello, card, ottica, esposizione, inquadratura')}</b></button>
-    <div class="clips">${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c);
-      return `<div class="crow ${v ? '' : 'need'}"><label for="${id}">${c ? `<i>${esc(c)}</i>` : ''}Clip${c ? '' : ' in camera'}</label><div class="clipin"><button type="button" data-a="cl-" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip precedente${c ? ' cam ' + esc(c) : ''}">−</button><input id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C0001' : 'B001C001'}" autocapitalize="characters" autocomplete="off"><button type="button" data-a="cl+" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip successiva${c ? ' cam ' + esc(c) : ''}">+</button></div></div>`; }).join('')}</div>
+    <div class="clips"><div class="chead"><span>Cam</span><span>Roll</span><span>Nome file</span></div>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c), cd = main ? s.card : cardFor(s, c);
+      return `<div class="crow ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i><input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><div class="clipin"><button type="button" data-a="cl-" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip precedente${c ? ' cam ' + esc(c) : ''}">−</button><input id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C0001' : 'B001C001'}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}"><button type="button" data-a="cl+" ${main ? '' : `data-c="${esc(c)}"`} aria-label="Clip successiva${c ? ' cam ' + esc(c) : ''}">+</button></div></div>`; }).join('')}</div>
     ${s.clip ? '' : '<p class="cliphint">Scrivi il nome della prossima clip che vedi sulla camera (es. C0012): avanzerà da sola a ogni take.</p>'}
     <div class="qact">
       <button type="button" data-a="newshot"><svg viewBox="0 0 24 24"><path d="M4 7h11v10H4z"/><path d="m15 10 5-3v10l-5-3"/></svg>Nuova inq.</button>
@@ -415,11 +454,13 @@ document.addEventListener('input', e => {
   if (t.id === 'q') { S.q = t.value; save(); const pos = t.selectionStart; renderList(); const n = $('#q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} return; }
   if (t.dataset.sk) { s[t.dataset.sk] = t.value.trim(); save(); return; }
   if (t.dataset.xclip) { setClip(s, t.dataset.xclip, t.value.trim()); save(); return; }
+  if (t.dataset.xcard) { (s.xcards = s.xcards || {})[t.dataset.xcard] = t.value.trim(); save(); return; }
   if (t.dataset.pf) { P()[t.dataset.pf] = t.value; save(); if (t.dataset.pf === 'title' || t.dataset.pf === 'client') renderTop(); return; }
   if (t.dataset.df) { const d = dayOf(P(), t.dataset.day); if (d) { d[t.dataset.df] = t.value; save(); if (t.dataset.df === 'date' || t.dataset.df === 'location') renderTop(); } }
 });
 
 // clip names of the other rolling cameras, as saved on a take
+const xcardsNow = s => Object.fromEntries(camsOf(s).filter(c => c !== s.cam).map(c => [c, cardFor(s, c)]).filter(x => x[1]));
 const xclipsNow = s => Object.fromEntries(camsOf(s).filter(c => c !== s.cam).map(c => [c, clipFor(s, c)]).filter(x => x[1]));
 function advanceClips(s) { camsOf(s).forEach(c => { const v = clipFor(s, c); if (v) setClip(s, c, incClip(v)); }); }
 function setSlate(k, v) { P().slate[k] = v; save(); vCiak(); }
@@ -429,12 +470,13 @@ function saveTake(rating) {
   const start = s.recStart ? new Date(s.recStart) : new Date();
   const take = String(s.take).trim() || '1';
   const dup = p.takes.some(t => !isVoid(t) && t.dayId === d.id && String(t.scene) === String(s.scene) && String(t.shot) === String(s.shot) && String(t.take) === take);
-  const t = {id:uid(), dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take, cam:s.cam, cams:camsOf(s), card:s.card, body:s.body||'', clip:s.clip||'', xclips:xclipsNow(s), clipOk:false, tc: s.tcStart || (p.tcAuto ? tcNow(s.fps||p.fps) : ''), lens:s.lens,
+  if (!s.tcStart && p.tcAuto) startTC(p, s, s.fps || p.fps);
+  const t = {id:uid(), dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take, cam:s.cam, cams:camsOf(s), card:s.card, body:s.body||'', clip:s.clip||'', xclips:xclipsNow(s), xcards:xcardsNow(s), clipOk:false, tc:s.tcStart||'', xtc:{...(s.xtcStart||{})}, lens:s.lens,
     ...Object.fromEntries(SETUP_KEYS.map(k => [k, s[k] || ''])), fps:s.fps||p.fps,
     startAt: s.recStart || Date.now(), dur: dur ? Math.round(dur*10)/10 : null, rating, fav:false, tags:[...s.tags], notes:s.notes.trim(), photos:[], audio:[...(s.audio||[])], time:hhmm(start), created:Date.now()};
   p.takes.push(t);
   if (!d.first) d.first = t.time;
-  const prevClips = [s.clip, {...(s.xclips||{})}]; s.take = (parseInt(take) || 0) + 1; s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.notes = ''; s.tags = []; s.audio = []; advanceClips(s);
+  const prevClips = [s.clip, {...(s.xclips||{})}]; s.take = (parseInt(take) || 0) + 1; s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.xtcStart = {}; s.notes = ''; s.tags = []; s.audio = []; advanceClips(s);
   save(); buzz(rating === 'ok' ? 30 : [20,40,20]);
   vCiak();
   toast(`${dup?'Attenzione, take doppio · ':''}Sc.${t.scene}/${t.shot}/T${t.take} · ${R[rating].l}`, 'Annulla', () => {
@@ -463,7 +505,7 @@ async function editTake(id) {
       <details class="more"><summary>Ciak, clip e timecode<small>${esc([clipLabel(w)||w.card, w.tc, fmtDur(w.dur), w.time].filter(Boolean).join(' · '))}</small></summary>
         <div class="grid3">${f('scene','Scena')}${f('shot','Inquadratura')}${f('take','Take','inputmode="numeric"')}</div>
         <div class="grid3" style="margin-top:10px">${f('clip', camsOf(w).length > 1 ? 'Clip cam ' + esc(w.cam) : 'Clip')}${f('tc','Timecode','placeholder="01:02:03:04" inputmode="numeric"')}${f('dur','Durata','placeholder="0:45" inputmode="numeric"')}</div>
-        ${camsOf(w).length > 1 ? `<div class="grid3" style="margin-top:10px">${camsOf(w).filter(c => c !== w.cam).map(c => `<label class="fld"><span>Clip cam ${esc(c)}</span><input name="xclip_${esc(c)}" value="${esc(clipFor(w, c))}" autocapitalize="characters"></label>`).join('')}</div>` : ''}
+        ${camsOf(w).length > 1 ? `<div class="grid3" style="margin-top:10px">${camsOf(w).filter(c => c !== w.cam).map(c => `<label class="fld"><span>Roll cam ${esc(c)}</span><input name="xcard_${esc(c)}" value="${esc(cardFor(w, c))}" autocapitalize="characters"></label><label class="fld"><span>Clip cam ${esc(c)}</span><input name="xclip_${esc(c)}" value="${esc(clipFor(w, c))}" autocapitalize="characters"></label><label class="fld"><span>TC cam ${esc(c)}</span><input name="xtc_${esc(c)}" value="${esc(tcFor(w, c))}"></label>`).join('')}</div>` : ''}
         <div class="grid2" style="margin-top:10px">${f('time','Ora','type="time"')}<label class="fld"><span>Giornata</span><select name="dayId">${p.days.map(d=>`<option value="${esc(d.id)}" ${d.id===w.dayId?'selected':''}>G${esc(d.n)} · ${esc(fmtDate(d.date))}</option>`).join('')}</select></label></div>
       </details>
       <div class="dact"><button type="button" class="linkdel" data-a="del">Elimina ciak…</button><button type="button" class="btn pri" data-a="ok">Salva</button></div>`, onClick);
@@ -471,7 +513,9 @@ async function editTake(id) {
     $('#phIn').onchange = $('#phAl').onchange = async e => { const n = await addFiles(e.target.files, pid => w.photos.push(pid), collect); if (n) draw(); };
   };
   const collect = () => { const fd = new FormData(dform); for (const k of ['scene','shot','take','cam','card','clip','tc','lens','time','notes','dayId',...SETUP_KEYS]) if (fd.has(k)) w[k] = String(fd.get(k)).trim(); if (fd.has('dur')) w.dur = parseDur(fd.get('dur'));
-    for (const [k, v] of fd) if (k.startsWith('xclip_')) { const c = k.slice(6), nv = String(v).trim(); if (nv !== clipFor(t, c) && w.xok) delete w.xok[c]; setClip(w, c, nv); } };
+    for (const [k, v] of fd) if (k.startsWith('xclip_')) { const c = k.slice(6), nv = String(v).trim(); if (nv !== clipFor(t, c) && w.xok) delete w.xok[c]; setClip(w, c, nv); }
+      else if (k.startsWith('xcard_')) (w.xcards = w.xcards || {})[k.slice(6)] = String(v).trim();
+      else if (k.startsWith('xtc_')) (w.xtc = w.xtc || {})[k.slice(4)] = String(v).trim(); };
   const onClick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') closeDlg();
@@ -778,7 +822,7 @@ function vProgetto() {
     <div class="card"><h3 style="margin-bottom:6px">Sul set</h3>
       <div class="tog"><div><b>Formato ciak</b><span>Come si chiamano le inquadrature. Si cambia anche dalla lavagna, in qualsiasi momento.</span></div></div>
       <div class="seg" style="margin-bottom:8px">${SHOT_STYLES.map(([k, code, l]) => `<button type="button" class="${p.shotStyle===k?'on':''}" data-a="shotstyle" data-v="${k}">${code}</button>`).join('')}</div>
-      <div class="tog"><div><b>Timecode automatico</b><span>Al Motore registra l’ora del telefono come TC (HH:MM:SS:FF). Spegnilo se il TC delle camere non è in time-of-day.</span></div><button type="button" class="sw ${p.tcAuto?'on':''}" data-a="tcauto" aria-pressed="${!!p.tcAuto}" aria-label="Timecode automatico"></button></div>
+      <div class="tog"><div><b>Timecode automatico</b><span>Al Motore registra il TC di ogni camera: ora del telefono, oppure allineato alla camera con Sincronizza. Spegnilo per scriverlo a mano.</span><button type="button" class="linkbtn" data-a="tcsync">Sincronizza con le camere ›</button></div><button type="button" class="sw ${p.tcAuto?'on':''}" data-a="tcauto" aria-pressed="${!!p.tcAuto}" aria-label="Timecode automatico"></button></div>
     </div>
     <div class="card"><div class="lhead"><h3>Cestino</h3><span class="n">${p.trash.length} ${p.trash.length===1?'ciak':'ciak'}</span></div>
       ${p.trash.length ? `<div class="plist">${[...p.trash].sort((x,y)=>y.deletedAt-x.deletedAt).map(t => `<div class="pi"><div class="t"><b>Sc. ${esc(t.scene)} / ${esc(t.shot)} / T${esc(t.take)}${t.rating?' · '+R[t.rating].l:''}</b>
@@ -898,7 +942,7 @@ async function exportXLSX() {
   try { await loadScript('vendor/xlsx.full.min.js'); } catch (e) { toast('Libreria Excel non disponibile'); return; }
   const p = P(), X = window.XLSX, wb = X.utils.book_new();
   const sorted = [...p.takes].sort((a,b) => natCmp(dayOf(p,a.dayId)?.date||'', dayOf(p,b.dayId)?.date||'') || byTime(a,b));
-  const row = t => { const d = dayOf(p, t.dayId) || {}; return {'Giornata':d.n, 'Data':d.date, 'Ora':t.time, 'Scena':t.scene, 'Inquadratura':t.shot, 'Take':isNaN(+t.take)?t.take:+t.take, 'Camera':camLabel(t), 'Modello camera':t.body||'', 'Card/Roll':t.card, 'Clip':clipLabel(t), 'Timecode':t.tc, 'Durata':fmtDur(t.dur), 'Durata (s)':t.dur ?? '', 'Obiettivo':t.lens, 'Tipo':t.size||'', 'Movimento':t.move||'', 'Diaframma':t.stop||'', 'ISO':t.iso||'', 'Otturatore':t.shutter||'', 'WB':t.wb||'', 'FPS':t.fps||'', 'ND interno':t.nd||'', 'Filtri':t.filter||'', 'Supporto':t.rig||'', 'Angolazione':t.angle||'', 'Profilo':t.look||'', 'Codec':t.codec||'', 'Risoluzione':t.res||'', 'Formato':t.aspect||'', 'Audio':t.sound||'', 'Valutazione':isVoid(t)?'Clip a vuoto':t.rating?R[t.rating].l:'', 'Scelta regia':t.fav?'★':'', 'Tag':(t.tags||[]).join(', '), 'Note':t.notes, 'Foto':t.photos?.length||0}; };
+  const row = t => { const d = dayOf(p, t.dayId) || {}; return {'Giornata':d.n, 'Data':d.date, 'Ora':t.time, 'Scena':t.scene, 'Inquadratura':t.shot, 'Take':isNaN(+t.take)?t.take:+t.take, 'Camera':camLabel(t), 'Modello camera':t.body||'', 'Card/Roll':camsOf(t).length > 1 ? camsOf(t).map(c => c + ' ' + cardFor(t, c)).join(' · ') : t.card, 'Clip':clipLabel(t), 'Timecode':t.tc, 'Durata':fmtDur(t.dur), 'Durata (s)':t.dur ?? '', 'Obiettivo':t.lens, 'Tipo':t.size||'', 'Movimento':t.move||'', 'Diaframma':t.stop||'', 'ISO':t.iso||'', 'Otturatore':t.shutter||'', 'WB':t.wb||'', 'FPS':t.fps||'', 'ND interno':t.nd||'', 'Filtri':t.filter||'', 'Supporto':t.rig||'', 'Angolazione':t.angle||'', 'Profilo':t.look||'', 'Codec':t.codec||'', 'Risoluzione':t.res||'', 'Formato':t.aspect||'', 'Audio':t.sound||'', 'Valutazione':isVoid(t)?'Clip a vuoto':t.rating?R[t.rating].l:'', 'Scelta regia':t.fav?'★':'', 'Tag':(t.tags||[]).join(', '), 'Note':t.notes, 'Foto':t.photos?.length||0}; };
   const add = (rows, name, widths) => { const ws = X.utils.json_to_sheet(rows.length ? rows : [{}]); if (widths) ws['!cols'] = widths.map(w => ({wch:w})); if (rows.length) ws['!autofilter'] = {ref: ws['!ref']}; X.utils.book_append_sheet(wb, ws, name); };
   const cw = [9,11,7,7,12,6,8,22,10,12,13,8,10,22,14,12,9,7,10,7,6,12,10,12,12,12,18,10,8,11,12,7,24,48,6];
   add(sorted.map(row), 'Ciak', cw);
@@ -1014,12 +1058,13 @@ function pickField(o, k, back, live) {
         + `<div class="psec">Catalogo · cerca sopra o apri una marca</div>${cat}`;
     }
     const h = bodyHints(o.body)[k] || [], all = (camOptions(k, o) || []).filter(Boolean);
+    if (multi && q) { const vs = all.filter(v => v.toLowerCase().includes(q)); return vs.length ? sec(vs.length + ' risultati', vs) : `<p class="note">Nessun filtro così: premi Aggiungi per scriverlo.</p>`; }
     const hv = h.filter(v => !cur().includes(v)), rv = recent().filter(v => !hv.includes(v));
     const rest = [...new Set([...cur(), ...all])].filter(v => cur().includes(v) || (!hv.includes(v) && !rv.includes(v)));
     return sec((k === 'iso' ? 'ISO nativo · ' : 'Per ') + shortBody(o.body || ''), hv) + sec('Usati di recente', rv) + sec(hv.length || rv.length ? 'Tutti' : '', rest);
   };
   openDlg(`<div class="dh"><button type="button" class="x" data-a="back" aria-label="Indietro">‹</button><h2 style="flex:1">${esc(label)}</h2>${next ? `<button type="button" class="btn sm" data-a="nextf">${esc(CAM_LABEL[next])} ›</button>` : ''}</div>
-    <div class="pickin"><input name="v" value="${multi || gear ? '' : esc(o[k]||'')}" placeholder="${gear ? 'Cerca o scrivi: es. ' + (k === 'lens' ? 'zeiss 50, 24-70, signature' : 'fx6, alexa, komodo') : multi ? 'Aggiungi un filtro' : 'Scrivi ' + esc(label.toLowerCase())}" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="button" class="btn pri" data-a="use">${multi ? 'Aggiungi' : 'Usa'}</button></div>
+    <div class="pickin"><input name="v" value="${multi || gear ? '' : esc(o[k]||'')}" placeholder="${gear ? 'Cerca o scrivi: es. ' + (k === 'lens' ? 'zeiss 50, 24-70, signature' : 'fx6, alexa, komodo') : multi ? 'Cerca o scrivi: es. mist, irnd, 1/4' : 'Scrivi ' + esc(label.toLowerCase())}" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button type="button" class="btn pri" data-a="use">${multi ? 'Aggiungi' : 'Usa'}</button></div>
     <div id="pres">${results('')}</div>
     ${gear ? `<p class="note"><button type="button" class="linkbtn" data-a="gear">Gestisci ${k === 'lens' ? 'le tue ottiche' : 'le tue camere'} ›</button></p>` : ''}
     <div class="dact"><button type="button" class="btn" data-a="none">Nessun valore</button><button type="button" class="btn pri" data-a="back">Fatto</button></div>`,
@@ -1037,7 +1082,7 @@ function pickField(o, k, back, live) {
   });
   const inp = dform.querySelector('[name=v]');
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dform.querySelector('[data-a=use]').click(); } });
-  if (gear) inp.addEventListener('input', () => { $('#pres').innerHTML = results(inp.value); });
+  if (gear || multi) inp.addEventListener('input', () => { $('#pres').innerHTML = results(inp.value); });
 }
 function gearMgr(tab = 'lenses', back = () => camSheet()) {
   S.lenses = S.lenses || []; S.bodies = S.bodies || [];
@@ -1077,6 +1122,44 @@ function gearMgr(tab = 'lenses', back = () => camSheet()) {
   dform.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.name === 'custom') { e.preventDefault(); dform.querySelector('[data-a=addl]').click(); } });
 }
 
+/* ---------- timecode sync: per-camera offset from the phone clock (jam by eye) ---------- */
+let tcLiveT = null;
+const parseTC = (v, fps) => { const d = String(v||'').replace(/\D/g, ''); if (d.length !== 6 && d.length !== 8) return null;
+  const [h, m, s, f = 0] = d.match(/\d\d/g).map(Number); if (h > 23 || m > 59 || s > 59 || f >= fps) return null; return ((h*60 + m)*60 + s)*1000 + f*1000/fps; };
+const todMs = t => { const d = new Date(t); return ((d.getHours()*60 + d.getMinutes())*60 + d.getSeconds())*1000 + d.getMilliseconds(); };
+const fmtOff = (ms, fps) => { if (!ms) return 'come l’ora del telefono'; const a = Math.abs(ms), f = Math.round(a*fps/1000), z = n => String(n).padStart(2, '0');
+  return `${ms < 0 ? '−' : '+'}${z(Math.floor(f/fps/3600))}:${z(Math.floor(f/fps/60)%60)}:${z(Math.floor(f/fps)%60)}:${z(f%fps)} rispetto al telefono`; };
+function tcDlg(cam) {
+  const p = P(), s = p.slate, fps = Math.round(Number(s.fps || p.fps)) || 25; p.tcOff = p.tcOff || {}; p.tcAt = p.tcAt || {};
+  cam = cam || s.cam || 'A';
+  const ahead = () => tcNow(fps, camOff(p, cam) + 10000).slice(0, 8) + ':00';
+  clearInterval(tcLiveT);
+  openDlg(`<div class="dh"><h2>Sincronizza il timecode</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <div class="dtags" style="margin-bottom:12px">${(camsOf(s).length ? [...new Set([...camsOf(s), ...Object.keys(p.tcOff)])].sort(natCmp) : ['A']).map(c => `<button type="button" class="chip camc ${c === cam ? 'on' : ''}" data-a="tcc" data-v="${esc(c)}">Cam ${esc(c)}</button>`).join('')}</div>
+    <div class="tclive"><span>TC dell’app per cam ${esc(cam)}</span><b id="tcLive">${tcNow(fps, camOff(p, cam))}</b><small>${esc(fmtOff(camOff(p, cam), fps))}${p.tcAt[cam] ? ' · sincronizzato alle ' + new Date(p.tcAt[cam]).toTimeString().slice(0, 5) : ''}</small></div>
+    <h3 style="margin:16px 0 6px">Allinea alla camera</h3>
+    <p class="note" style="margin:0 0 8px">1. Scrivi un TC <b>qualche secondo avanti</b> rispetto al display della camera. 2. Tocca il pulsante nell’istante in cui la camera ci arriva.</p>
+    <div class="pickin"><input name="tcv" value="${ahead()}" inputmode="numeric" autocomplete="off" style="font-family:ui-monospace,Menlo,monospace;font-size:20px;text-align:center"></div>
+    <button type="button" class="btn pri big tcgo" data-a="tcgo">Ora! La camera segna questo TC</button>
+    <h3 style="margin:16px 0 6px">Ritocca a occhio</h3>
+    <p class="note" style="margin:0 0 8px">Confronta il TC qui sopra con il display della camera e correggi.</p>
+    <div class="tcn">${[[-1000,'−1 s'],[-1000/fps,'−1 fr'],[1000/fps,'+1 fr'],[1000,'+1 s']].map(([d, l]) => `<button type="button" class="btn" data-a="tcn" data-d="${d}">${l}</button>`).join('')}</div>
+    <div class="dact"><button type="button" class="btn" data-a="tc0">Usa l’ora del telefono</button>${camsOf(s).length > 1 ? `<button type="button" class="btn" data-a="tcall">Copia su tutte le camere</button>` : ''}<button type="button" class="btn pri" data-a="close">Fatto</button></div>
+    <p class="note">Precisione: qualche fotogramma, quanto il tuo dito e l’orologio del telefono. Ricontrolla ogni qualche ora: le camere derivano.</p>`,
+  e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, again = () => tcDlg(cam);
+    const set = off => { off = ((off % 864e5) + 864e5 + 432e5) % 864e5 - 432e5; p.tcOff[cam] = Math.round(off); p.tcAt[cam] = Date.now(); p.tcAuto = true; save(); };
+    if (a === 'close') { clearInterval(tcLiveT); closeDlg(); render(); }
+    if (a === 'tcc') { cam = b.dataset.v; again(); }
+    if (a === 'tcgo') { const now = Date.now(), T = parseTC(new FormData(dform).get('tcv'), fps); if (T == null) { toast('Scrivi il TC come HH:MM:SS o HH:MM:SS:FF'); return; }
+      set(T - todMs(now)); buzz(30); toast(`Cam ${cam} sincronizzata`); again(); }
+    if (a === 'tcn') { set(camOff(p, cam) + Number(b.dataset.d)); again(); }
+    if (a === 'tc0') { delete p.tcOff[cam]; delete p.tcAt[cam]; save(); again(); }
+    if (a === 'tcall') { camsOf(s).forEach(c => { p.tcOff[c] = camOff(p, cam); p.tcAt[c] = p.tcAt[cam] || Date.now(); }); save(); toast('Stesso TC su ' + camLabel(s)); again(); }
+  });
+  tcLiveT = setInterval(() => { const el = $('#tcLive'); if (el) el.textContent = tcNow(fps, camOff(p, cam)); else clearInterval(tcLiveT); }, 1000/fps);
+  dlg.addEventListener('close', () => clearInterval(tcLiveT), {once:true});
+}
+
 /* ---------- digital slate ---------- */
 let wakeLock = null, slateT = null, actx = null;
 async function setWake(on) {
@@ -1095,7 +1178,7 @@ function openSlate() {
   el.innerHTML = `<div class="dclap" aria-hidden="true"></div>
     <div class="dbody" data-a="clap">
       <div class="drow3"><div><span>SCENA</span><b>${esc(s.scene)}</b></div><div><span>INQ.</span><b>${esc(s.shot)}</b></div><div><span>TAKE</span><b>${esc(s.take)}</b></div></div>
-      <div class="dtc" id="dtc">${tcNow(fps)}</div>
+      <div class="dtc" id="dtc">${tcNow(fps, camOff(p, s.cam))}</div>
       <div class="dinfo">${cells.map(([k,v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}${s.recStart?'':''}</div>
       <div class="dhint">Tocca per battere il ciak · lampo + bip per la sincronizzazione</div>
     </div>
@@ -1103,7 +1186,7 @@ function openSlate() {
   document.body.appendChild(el); document.body.style.overflow = 'hidden';
   try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{}); } catch (e) {}
   setWake(true);
-  slateT = setInterval(() => { const t = $('#dtc'); if (t) t.textContent = tcNow(fps); }, 1000/Number(fps));
+  slateT = setInterval(() => { const t = $('#dtc'); if (t) t.textContent = tcNow(fps, camOff(p, s.cam)); }, 1000/Number(fps));
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-a]')?.dataset.a;
     if (a === 'dclose') { clearInterval(slateT); el.remove(); document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(()=>{}); if (!S.wake) setWake(false); vCiak(); return; }
@@ -1111,7 +1194,7 @@ function openSlate() {
     if (a === 'mos') { el.classList.toggle('mos'); return; }
     if (a === 'clap') {
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); if (!el.classList.contains('mos')) beep(); buzz(60);
-      if (!s.recStart) { s.recStart = Date.now(); s.lastDur = 0; s.tcStart = tcNow(fps); save(); }
+      if (!s.recStart) { s.recStart = Date.now(); s.lastDur = 0; startTC(p, s, fps); save(); }
       $('#dtc').dataset.mark = s.tcStart;
     }
   });
@@ -1148,8 +1231,8 @@ async function exportEditor(all) {
       body.push([{content: `Inq. ${sh}   ${[ref.body && shortBody(ref.body), setupLine(ref)].filter(Boolean).join(' · ')}`, colSpan: 5, styles:{fillColor:[236,235,230], fontStyle:'bold'}},
         {content: sel.length ? 'Montare: ' + sel.map(t => 'T' + t.take).join(', ') : 'Nessuna buona', colSpan: 2, styles:{fillColor:[236,235,230], fontStyle:'bold', textColor: sel.length ? [10,120,70] : [150,100,0], halign:'right'}}]);
       for (const t of st) {
-        const files = camClips(t).map(([c, v]) => (camsOf(t).length > 1 ? c + ': ' : '') + v).join('\n') || t.card || '—';
-        const row = [isVoid(t) ? '—' : (t.fav ? '* ' : '') + 'T' + t.take, isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '—', camLabel(t), files, t.tc || '', fmtDur(t.dur),
+        const multi = camsOf(t).length > 1, files = camClips(t).map(([c, v]) => (multi ? c + ': ' : '') + [cardFor(t, c), v].filter(Boolean).join(' / ')).join('\n') || t.card || '—', tcs = camClips(t).length ? camClips(t).map(([c]) => tcFor(t, c)).join('\n') : (t.tc || '');
+        const row = [isVoid(t) ? '—' : (t.fav ? '* ' : '') + 'T' + t.take, isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '—', camLabel(t), files, tcs, fmtDur(t.dur),
           [all && days.length > 1 && 'G' + (dayOf(p, t.dayId)?.n || ''), t.notes, (t.tags || []).join(', ')].filter(Boolean).join(' · ')];
         body.push({cells: row, sel: !isVoid(t) && circled(t), voidT: isVoid(t), r: t.rating});
       }
@@ -1182,14 +1265,14 @@ function exportALE(all) {
   const clean = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
   const H = ['Name','Source File','Tape','Scene','Shot','Take','Slate','Camera','Start','Duration','Circled','Rating','Lens','Shot Size','Day','Comments'];
   const lines = ['Heading', 'FIELD_DELIM\tTABS', 'VIDEO_FORMAT\t1080', 'AUDIO_FORMAT\t48khz', `FPS\t${fps}`, '', 'Column', H.join('\t'), '', 'Data',
-    ...rows.map(({t, c, clip}) => [clip, clip, t.card, t.scene, t.shot, t.take, slateCode(t), c, t.tc, tcDur(t.dur), t.rating === 'ok' || t.fav ? 'Y' : '',
+    ...rows.map(({t, c, clip}) => [clip, clip, cardFor(t, c), t.scene, t.shot, t.take, slateCode(t), c, tcFor(t, c) || t.tc, tcDur(t.dur), t.rating === 'ok' || t.fav ? 'Y' : '',
       isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '', t.lens, t.size, 'G' + (dayOf(p, t.dayId)?.n || ''), [t.fav && 'Scelta regia', t.notes, ...(t.tags || [])].filter(Boolean).join(' · ')].map(clean).join('\t'))];
   deliver(new Blob([lines.join('\r\n') + '\r\n'], {type:'text/plain'}), `${safeName(p.title)}_${all ? 'completo' : 'G' + D().n}.ale`);
 }
 function exportResolve() {
   const p = P(), rows = [...p.takes].sort(byTime);
   // one metadata row per camera file: A and B clips of the same take each get their own line
-  const withClip = rows.flatMap(t => camClips(t).map(([c, clip]) => ({...t, clip, cam:c, cams:[c]})));
+  const withClip = rows.flatMap(t => camClips(t).map(([c, clip]) => ({...t, clip, cam:c, cams:[c], card:cardFor(t, c)})));
   if (!withClip.length) { toast('Nessun ciak con il nome clip: compila il campo Clip'); return; }
   const H = ['File Name','Scene','Shot','Take','Camera #','Roll Card #','Good Take','Shot Type','Camera Motion','Lens Type','Camera FPS','ISO','Shutter','White Point (Kelvin)','Keywords','Description','Comments'];
   const q = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
@@ -1604,7 +1687,7 @@ document.addEventListener('click', async e => {
     case 'newshot': s.shot = nextShot(s.shot); s.take = 1; save(); vCiak(); toast(`Nuova inquadratura ${s.shot}`); break;
     case 'rec':
       if (s.recStart) { s.lastDur = (Date.now() - s.recStart)/1000; s.recStart = null; buzz(15); }
-      else { s.recStart = Date.now(); s.lastDur = 0; s.tcStart = p.tcAuto ? tcNow(s.fps || p.fps) : ''; buzz(40); }
+      else { s.recStart = Date.now(); s.lastDur = 0; if (p.tcAuto) startTC(p, s, s.fps || p.fps); else { s.tcStart = ''; s.xtcStart = {}; } buzz(40); }
       save(); vCiak(); break;
     case 'stag': { const t = b.dataset.t; s.tags = s.tags.includes(t) ? s.tags.filter(x => x !== t) : [...s.tags, t]; save(); b.classList.toggle('on'); break; }
     case 'save': saveTake(b.dataset.r); break;
@@ -1623,9 +1706,9 @@ document.addEventListener('click', async e => {
     case 'newcard': newCardDlg(); break;
     case 'void': {
       const d = D(), now = Date.now(), start = s.recStart || now, dur = s.recStart ? Math.round((now - s.recStart)/100)/10 : null;
-      const t = {id:uid(), kind:'void', dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take:'', cam:s.cam, cams:camsOf(s), card:s.card, body:s.body||'', clip:s.clip||'', xclips:xclipsNow(s), clipOk:false, tc:s.tcStart || '', lens:s.lens,
+      const t = {id:uid(), kind:'void', dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take:'', cam:s.cam, cams:camsOf(s), card:s.card, body:s.body||'', clip:s.clip||'', xclips:xclipsNow(s), xcards:xcardsNow(s), clipOk:false, tc:s.tcStart || '', xtc:{...(s.xtcStart||{})}, lens:s.lens,
         startAt:start, dur, rating:null, fav:false, tags:[], notes:'', photos:[], audio:[], time:hhmm(new Date(start)), created:now};
-      const prevClips = [s.clip, {...(s.xclips||{})}]; p.takes.push(t); advanceClips(s); s.recStart = null; s.lastDur = 0; s.tcStart = ''; save(); buzz([15,30,15]); vCiak();
+      const prevClips = [s.clip, {...(s.xclips||{})}]; p.takes.push(t); advanceClips(s); s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.xtcStart = {}; save(); buzz([15,30,15]); vCiak();
       toast(`Clip a vuoto${t.clip ? ' ' + t.clip : ''} registrata`, 'Annulla', () => { p.takes = p.takes.filter(x => x !== t); [s.clip, s.xclips] = prevClips; save(); vCiak(); });
       break; }
     case 'mrec': memoToggle(b, m => { if (m) { s.audio = [...(s.audio||[]), m]; save(); toast('Nota vocale allegata al prossimo ciak'); } vCiak(); }); break;
@@ -1640,6 +1723,7 @@ document.addEventListener('click', async e => {
     case 'fmt': fmtDlg(); break;
     case 'camt': if (toggleCam(s, b.dataset.v)) { save(); buzz(8); vCiak(); } else toast('Almeno una camera deve girare'); break;
     case 'tcauto': p.tcAuto = !p.tcAuto; save(); vProgetto(); break;
+    case 'tcsync': tcDlg(); break;
     case 'wake': S.wake = !S.wake; save(); setWake(S.wake); render(); break;
     case 'addscene': editScene(null); break;
     case 'editscene': editScene(b.dataset.id); break;

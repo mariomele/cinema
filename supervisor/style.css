@@ -625,3 +625,18 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 @media (min-width:600px){.rpick button{width:36px}.take .fav{width:36px}}
 .tclip{white-space:normal;word-break:break-word}
 @media (max-width:520px){.exp{grid-template-columns:repeat(2,minmax(0,1fr))}.exp .btn{padding:10px 12px}}
+/* v26 per-camera roll + file name, TC sync */
+.chead{display:grid;grid-template-columns:30px 74px 1fr;gap:8px;padding:0 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a3a8ae}
+.crow{display:grid;grid-template-columns:30px 74px minmax(0,1fr);gap:8px;padding:5px}
+.crow .cb{font:700 17px/1 var(--cond);font-style:normal;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:#f3f1ec;color:#121315;margin-left:2px}
+.croll{width:100%;background:#121416;border:1px solid #33373c;border-radius:9px;color:#f3f1ec;font:700 15px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;padding:8px 2px;min-height:40px}
+.crow .clipin input{flex:1;width:auto;min-width:0}
+.crow.need .clipin input{border-color:rgba(242,182,50,.7)}
+.fmtrow{display:flex;gap:6px;flex-wrap:wrap}
+.tclive{background:#121416;color:#f3f1ec;border-radius:14px;padding:14px;text-align:center}
+.tclive span{display:block;font-size:12px;font-weight:700;color:#a3a8ae;text-transform:uppercase;letter-spacing:.06em}
+.tclive b{display:block;font:700 clamp(40px,12vw,56px)/1.05 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;margin:4px 0}
+.tclive small{font-size:13px;color:#a3a8ae}
+.tcgo{width:100%;margin-top:8px;min-height:56px}
+.tcn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tclive b{font-size:clamp(30px,10vw,52px);letter-spacing:-.02em}.tcn .btn{padding:0 6px}
