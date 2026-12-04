@@ -418,7 +418,7 @@ function quickRow(s) {
 const shortLens = v => String(v).replace(/^(ZEISS|Zeiss|ARRI|Cooke|Canon|Sony|Sigma|Angénieux|Leitz|Atlas|DZOFilm|Laowa|Tokina|Fujinon|Panavision|Samyang|Xeen|Schneider|Hawk|Kowa|Lomo|Viltrox)\s+/, ''); // brand off: the chip stays short
 function nextLabel() { const s = P().slate; return `Sc. ${s.scene} · Inq. ${s.shot} · Take ${s.take}`; }
 
-function vCiak() {
+function vCiak() { mkMeta();
   const p = P(), s = p.slate, live = !!s.recStart, d = D();
   const last = p.takes.filter(t => t.dayId === d.id && !isVoid(t)).sort(byTime).pop();
   const tcSt = ltcOut ? 'LTC ●' : Object.keys(p.tcOff||{}).length ? 'sync' : p.tcAuto ? 'ora del giorno' : 'off';
@@ -558,6 +558,32 @@ const xcardsNow = s => Object.fromEntries(camsOf(s).filter(c => c !== s.cam).map
 const xclipsNow = s => Object.fromEntries(camsOf(s).filter(c => c !== s.cam).map(c => [c, clipFor(s, c)]).filter(x => x[1]));
 function advanceClips(s) { camsOf(s).forEach(c => { const v = clipFor(s, c); if (v) setClip(s, c, incClip(v)); }); }
 function setSlate(k, v) { P().slate[k] = v; save(); vCiak(); }
+/* lock-screen marker: a silent audio loop makes iOS/Android show media controls; the three buttons rate the take */
+let lockMk = null;
+const MK_ACTS = ['play', 'pause', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward'];
+function silentWav(sec = 2, rate = 8000) {
+  const n = sec * rate, b = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b], {type: 'audio/wav'}));
+}
+function mkMeta() {
+  if (!lockMk || !S.cur) return; const s = P().slate;
+  navigator.mediaSession.metadata = new MediaMetadata({title: `Sc. ${s.scene} · ${s.shot} · T${s.take}`, artist: '⏮ Scarto   ⏯ Buona   ⏭ Riserva', album: P().title,
+    artwork: [{src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png'}]});
+  navigator.mediaSession.playbackState = 'playing';
+}
+async function setLockMk(on) {
+  if (!('mediaSession' in navigator)) { toast('Questo browser non mostra i comandi sullo schermo bloccato'); return; }
+  if (!on) { lockMk?.pause(); lockMk = null; MK_ACTS.forEach(a => { try { navigator.mediaSession.setActionHandler(a, null); } catch (e) {} }); navigator.mediaSession.metadata = null; return; }
+  lockMk = new Audio(silentWav()); lockMk.loop = true;
+  try { await lockMk.play(); } catch (e) { lockMk = null; toast('Non riesco ad attivare l’audio: riprova'); return; }
+  const rate = r => () => { if (S.view !== 'project' || !S.cur) return; saveTake(r); lockMk.play().catch(() => {}); mkMeta(); };
+  const h = {play: rate('ok'), pause: rate('ok'), previoustrack: rate('ng'), nexttrack: rate('hold'), seekbackward: null, seekforward: null};
+  MK_ACTS.forEach(a => { try { navigator.mediaSession.setActionHandler(a, h[a]); } catch (e) {} });
+  mkMeta(); toast('Marker attivo: blocca il telefono e usa ⏮ ⏯ ⏭');
+}
 function saveTake(rating) {
   const p = P(), s = p.slate, d = D();
   let dur = s.recStart ? (Date.now() - s.recStart)/1000 : (s.lastDur || null);
@@ -969,6 +995,7 @@ function vProgetto() {
       <div class="tog"><div><b>Formato ciak</b><span>Come si chiamano le inquadrature. Si cambia anche dalla lavagna, in qualsiasi momento.</span></div></div>
       <div class="seg" style="margin-bottom:8px">${SHOT_STYLES.map(([k, code, l]) => `<button type="button" class="${p.shotStyle===k?'on':''}" data-a="shotstyle" data-v="${k}">${code}</button>`).join('')}</div>
       <div class="tog"><div><b>Timecode automatico</b><span>Al Motore registra il TC di ogni camera: ora del telefono, oppure allineato alla camera con Sincronizza. Spegnilo per scriverlo a mano.</span><button type="button" class="linkbtn" data-a="tcsync">Sincronizza con le camere ›</button></div><button type="button" class="sw ${p.tcAuto?'on':''}" data-a="tcauto" aria-pressed="${!!p.tcAuto}" aria-label="Timecode automatico"></button></div>
+      <div class="tog"><div><b>Marker sullo schermo bloccato</b><span>Con il telefono in stand-by usi i comandi musicali: ⏮ Scarto · ⏯ Buona · ⏭ Riserva. Ogni tasto salva il ciak e passa al take dopo. Resta attivo finché l’app è aperta.</span></div><button type="button" class="sw ${lockMk?'on':''}" data-a="lockmk" aria-pressed="${!!lockMk}" aria-label="Marker sullo schermo bloccato"></button></div>
     </div>
     <div class="card"><div class="lhead"><h3>Cestino</h3><span class="n">${p.trash.length} ${p.trash.length===1?'ciak':'ciak'}</span></div>
       ${p.trash.length ? `<div class="plist">${[...p.trash].sort((x,y)=>y.deletedAt-x.deletedAt).map(t => `<div class="pi"><div class="t"><b>Sc. ${esc(t.scene)} / ${esc(t.shot)} / T${esc(t.take)}${t.rating?' · '+R[t.rating].l:''}</b>
@@ -1200,9 +1227,8 @@ function camSheet(o = P().slate, opt = {}) {
   const strip = k => { const vs = camOptions(k, o); return o[k] && !vs.includes(o[k]) ? [o[k], ...vs] : vs; };
   const tile = ([k, l]) => PAGE_KEYS.includes(k)
     ? `<button type="button" class="cfield" ${o[k] ? "" : "data-nil"} data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b></button>`
-    : `<div class="cfield cin" data-k="${k}" ${o[k] ? "" : "data-nil"}><div class="cfh"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b>
-        <button type="button" class="cmore" data-a="pick" data-k="${k}" aria-label="Scrivi a mano">✎</button></div>
-        <div class="dtags cstrip">${strip(k).map(v => `<button type="button" class="chip ${v === o[k] ? 'on' : ''}" data-a="cset" data-k="${k}" data-v="${esc(v)}">${esc(camFmt(k, v))}</button>`).join('')}</div></div>`;
+    : `<div class="cfield cdl" data-k="${k}"><span>${esc(l)}</span><div class="cdial" data-k="${k}"><i class="sp"></i>${['', ...strip(k)].map(v => `<div class="di" data-v="${esc(v)}">${esc(v ? camFmt(k, v) : '—')}</div>`).join('')}<i class="sp"></i></div>
+        <button type="button" class="cmore" data-a="pick" data-k="${k}" aria-label="Scrivi a mano">✎</button></div>`;
   openDlg(`<div class="dhead slim"><div class="dh"><h2>${esc(opt.title || 'Camera e setup')}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
       <p class="csum">${esc(camSummary(o) || 'Scorri e tocca un valore')}</p></div>
     ${CAM_GROUPS.map(([g, fs], i) => `<h3 class="cgh">${esc(g)}</h3>${i ? '' : `<div class="wlab2">Camere che girano · tocca per aggiungere B, C…</div><div class="dtags camsel">${camChips(o, 'camtd')}</div>`}<div class="clist">${fs.map(tile).join('')}</div>`).join('')}
@@ -1213,10 +1239,6 @@ function camSheet(o = P().slate, opt = {}) {
   async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') { if (opt.back) opt.back(); else { closeDlg(); vCiak(); } return; }
     if (a === 'pick') { pickField(o, b.dataset.k, again, live); return; }
-    if (a === 'cset') { const k = b.dataset.k, v = o[k] === b.dataset.v ? '' : b.dataset.v, row = b.closest('.cin');
-      o[k] = v; pushRecent(k, v); if (live) save(); buzz(8);
-      row.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === v)); row.querySelector('.cfh b').textContent = camFmt(k, v) || '—';
-      row.toggleAttribute('data-nil', !v); dform.querySelector('.csum').textContent = camSummary(o) || 'Scorri e tocca un valore'; return; }
     if (a === 'all') { opt.setAll(b.checked); return; }
     // own action name: the sheet re-renders before the click reaches the page-level handler
     if (a === 'camtd') { if (toggleCam(o, b.dataset.v)) { if (live) save(); buzz(8); again(); } else toast('Almeno una camera deve girare'); return; }
@@ -1226,7 +1248,8 @@ function camSheet(o = P().slate, opt = {}) {
       CAM_GROUPS.flatMap(g => g[1]).forEach(([k]) => { if (k !== 'cam' && k !== 'card') o[k] = ''; }); if (live) save(); again(); }
   });
   dform.onsubmit = e => e.preventDefault();
-  dform.querySelectorAll('.cstrip .on').forEach(c => c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2);
+  dform.querySelectorAll('.cdial').forEach(el => dial(el, o[el.dataset.k] || '', v => { const k = el.dataset.k; o[k] = v; pushRecent(k, v); if (live) save();
+    dform.querySelector('.csum').textContent = camSummary(o) || 'Scorri e tocca un valore'; }));
   if (live) dlg.addEventListener('close', () => { if (S.view === 'project' && S.tab === 'ciak') vCiak(); }, {once:true});
 }
 const FIELD_ORDER = CAM_GROUPS.flatMap(g => g[1].map(f => f[0]));
@@ -1238,6 +1261,17 @@ const CATALOG = {
 const pushRecent = (k, v) => { if (!v) return; S.recent = S.recent || {}; const r = (S.recent[k] || []).filter(x => x !== v); r.unshift(v); S.recent[k] = r.slice(0, 8); };
 /* ---------- scroll wheels (iOS-style picker): the row under the centre band is the choice ---------- */
 const WH = 44;
+// sideways dial: the value under the centre is picked when scrolling stops
+function dial(el, sel, onPick) {
+  const items = [...el.querySelectorAll('.di')], mid = x => x.offsetLeft + x.offsetWidth / 2;
+  let cur = items.find(x => x.dataset.v === sel) || items[0], t = 0;
+  const mark = () => items.forEach(x => x.classList.toggle('on', x === cur));
+  el.scrollLeft = mid(cur) - el.clientWidth / 2; mark();
+  el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => {
+    const c = el.scrollLeft + el.clientWidth / 2, x = items.reduce((a, b) => Math.abs(mid(b) - c) < Math.abs(mid(a) - c) ? b : a);
+    if (x === cur) return; cur = x; mark(); buzz(4); onPick(x.dataset.v); }, 110); }, {passive:true});
+  el.addEventListener('click', e => { const x = e.target.closest('.di'); if (x) el.scrollTo({left: mid(x) - el.clientWidth / 2, behavior:'smooth'}); });
+}
 function wheel(el, items, sel, fmt, onPick, cls) {
   let cur = -1, t = 0;
   const draw = (list, s) => { items = list; el.innerHTML = list.map((v, i) => `<div class="wi ${cls ? cls(v) : ''}" data-i="${i}">${esc(fmt(v))}</div>`).join('');
@@ -2170,6 +2204,7 @@ document.addEventListener('click', async e => {
     case 'camt': if (toggleCam(s, b.dataset.v)) { save(); buzz(8); vCiak(); } else toast('Almeno una camera deve girare'); break;
     case 'tcauto': p.tcAuto = !p.tcAuto; save(); vProgetto(); break;
     case 'tcsync': tcDlg(); break;
+    case 'lockmk': await setLockMk(!lockMk); render(); break;
     case 'wake': S.wake = !S.wake; save(); setWake(S.wake); render(); break;
     case 'addscene': editScene(null); break;
     case 'editscene': editScene(b.dataset.id); break;

@@ -755,11 +755,14 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .cgear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
 .cgear .btn{padding-left:4px;padding-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (hover:hover){.cfield:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}}
-.cin{display:block;padding:10px 0 12px}
-.cfh{display:flex;align-items:center;gap:12px;padding:0 6px 0 14px}
-.cfh b::after{content:none}
+.cdl{gap:8px;padding:2px 6px 2px 14px}
+.cdl>span{flex:0 0 40%;line-height:1.2}
+.cdial{position:relative;flex:1;min-width:0;height:42px;display:flex;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.cdial::-webkit-scrollbar{display:none}
+.cdial .sp{flex:0 0 50%;height:1px}
+.di{flex:none;scroll-snap-align:center;padding:0 9px;font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer}
+.di{line-height:30px;border-radius:8px}
+.di.on{color:var(--ink);font-weight:800;font-size:16px;background:var(--s2)}
 .cmore{flex:none;width:34px;height:34px;border-radius:10px;color:var(--mute);font-size:15px}
 .cmore:active{background:var(--s2)}
-.cstrip{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px 14px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding:0 14px}
-.cstrip::-webkit-scrollbar{display:none}
-.cstrip .chip{min-height:36px;padding:7px 12px;font-variant-numeric:tabular-nums}
