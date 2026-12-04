@@ -151,7 +151,8 @@ const PRESETS = {
   look: ['S-Log3','S-Cinetone','HLG','Rec.709','LogC4','LogC3','Log3G10','C-Log2','C-Log3','Canon 709','BMD Film Gen5','V-Log','N-Log','F-Log2','F-Log','D-Log','D-Log M','Apple Log','Z-Log2','KineLOG3','GP-Log'],
   codec: ['ARRIRAW','R3D HQ','R3D MQ','X-OCN ST','XAVC S-I','XAVC S','XAVC HS','Cinema RAW Light','XF-AVC','BRAW 3:1','BRAW 5:1','BRAW 8:1','BRAW 12:1','N-RAW','ZRAW','ProRes RAW','ProRes 4444 XQ','ProRes 4444','ProRes 422 HQ','ProRes 422','H.265 10-bit','H.264'],
   res: ['8K','6K','5.7K','4.6K','DCI 4K','UHD 4K','3.8K','2K','FHD','Open Gate'],
-  aspect: ['Open Gate (OG)','2.39:1','2:1','1.85:1','16:9','3:2','4:3','1:1','4:5','9:16'],
+  aspect: ['16:9','9:16','Open Gate (OG)','Open Gate 3:2','17:9 (DCI)','2.39:1','2.40:1','2.35:1','2.76:1','2.20:1','2:1','1.90:1','1.85:1','1.66:1','1.43:1 (IMAX)','4:3','3:2','5:4','6:5','1:1','4:5','3:4','2:3',
+    'Anamorfico 2x','Anamorfico 1.8x','Anamorfico 1.65x','Anamorfico 1.5x','Anamorfico 1.33x','Anamorfico 1.25x','Super 35','Full frame','Large format','Super 16'],
   filter: ['ND 0.3','ND 0.6','ND 0.9','ND 1.2','ND 1.5','ND 1.8','ND 2.1','ND 2.4','ND variabile','IRND 0.3','IRND 0.6','IRND 0.9','IRND 1.2','IRND 1.5','IRND 1.8','IRND 2.1','ND Grad 0.3 soft','ND Grad 0.6 soft','ND Grad 0.9 soft','ND Grad 0.6 hard','ND Grad 0.9 hard','Polarizzatore','Polarizzatore rotante','Hot Mirror','Clear / Optical Flat',
     'Black Pro-Mist 1/8','Black Pro-Mist 1/4','Black Pro-Mist 1/2','Black Pro-Mist 1','Pro-Mist 1/8','Pro-Mist 1/4','Pro-Mist 1/2','Glimmerglass 1/8','Glimmerglass 1/4','Glimmerglass 1/2','Black Satin 1/8','Black Satin 1/4','Black Satin 1/2','Hollywood Black Magic 1/8','Hollywood Black Magic 1/4','Black Diffusion FX 1/4','Black Diffusion FX 1/2','Classic Soft 1/4','Soft FX 1/2','CineBloom 10%','CineBloom 20%','Fog 1/2','Diffusione',
     'Low Con 1','Ultra Con 1','Coral 1/2','Antique Suede','85','81EF','80A','Streak blu','Streak ambra','Star 4 punte','Star 6 punte','Diottria +1/2','Diottria +1','Diottria +2','Diottria +3','Split diopter']
@@ -1150,8 +1151,8 @@ const shortBody = v => String(v).replace(/^(ARRI|RED|Sony|Canon|Blackmagic|Panas
 const CAM_GROUPS = [
   ['Camera', [['card','Card'],['body','Modello'],['lens','Ottica']]],
   ['Esposizione', [['stop','Diaframma'],['iso','ISO'],['shutter','Otturatore'],['wb','WB'],['fps','FPS'],['nd','ND interno'],['filter','Filtri']]],
-  ['Inquadratura', [['size','Tipo'],['move','Movimento'],['rig','Supporto'],['angle','Angolazione']]],
-  ['Formato e audio', [['look','Profilo'],['codec','Codec'],['res','Risoluzione'],['aspect','Formato'],['sound','Audio (file / roll)']]]
+  ['Inquadratura', [['aspect','Formato di ripresa'],['size','Tipo'],['move','Movimento'],['rig','Supporto'],['angle','Angolazione']]],
+  ['Formato e audio', [['look','Profilo'],['codec','Codec'],['res','Risoluzione'],['sound','Audio (file / roll)']]]
 ];
 const CAM_LABEL = Object.fromEntries(CAM_GROUPS.flatMap(g => g[1]));
 CAM_LABEL.cam = 'Camera';
