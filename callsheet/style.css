@@ -93,10 +93,10 @@ button:disabled{opacity:.35;cursor:default}
 .more .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;gap:4px;min-width:190px;padding:6px;background:var(--s1);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0008}
 .more .menu button{text-align:left;background:none;border-color:transparent}
 .more .menu button:hover{background:var(--s2)}
-.intro{max-width:1000px;margin:0 auto 22px;padding:22px 22px 20px;border-radius:20px;background:radial-gradient(120% 140% at 100% 0,#e8513a40,transparent 60%),var(--s1);border:1px solid var(--line)}
+.intro{max-width:1000px;margin:0 auto 22px;padding:22px 22px 20px;border-radius:20px;background:var(--s1);border:1px solid var(--line)}
 .intro .kick{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#f4a53a}
 .intro h2{font:700 clamp(30px,5vw,44px)/.95 BC,"Arial Narrow",sans-serif;margin:0 0 10px;max-width:16ch}
-.intro p:last-child{margin:0;max-width:68ch;color:#c9c6bf;font-size:15px;line-height:1.5}
+.intro p:last-child{margin:0;max-width:60ch;color:#c9c6bf;font-size:15px;line-height:1.5}
 dialog{width:min(560px,calc(100% - 28px));max-height:calc(100% - 40px);background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px}
 dialog::backdrop{background:#000a}
 dialog h2{font:700 28px/1 BC,"Arial Narrow",sans-serif;margin:0 0 8px}
@@ -126,3 +126,23 @@ dialog textarea{width:100%;background:var(--bg);border:1px solid var(--line);bor
 .rcp i{display:none;font-style:normal;color:#8fd3ae;font-weight:700}
 .rcp li.done{border-color:#2f6f4f}
 .rcp li.done i{display:inline}
+::placeholder{color:var(--mute);opacity:1}
+#form .ex{border-color:#f4a53a;background:#f4a53a12}
+#np_days{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.warnl{margin:0 0 10px;color:#f4a53a}.warnl button{background:#f4a53a1a;border-color:#f4a53a66;color:#f4c27a;width:100%;text-align:left}
+summary .scall{flex:none;width:auto!important;padding:3px 6px!important;border-radius:8px;font-variant-numeric:tabular-nums}
+@media (min-width:601px){.more .mob{display:none}}
+@media (max-width:600px){
+  .btns .desk{display:none}
+  body[data-screen=edit] .btns[data-on=edit]{position:fixed;z-index:6;left:0;right:0;bottom:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+  body[data-screen=edit] .btns[data-on=edit]>*{flex:none}
+  body[data-screen=edit] .btns[data-on=edit]>button,body[data-screen=edit] .more summary{padding:7px 9px}
+  body[data-screen=edit] .hist button{padding:7px 8px}
+  body[data-screen=edit] .btns[data-on=edit] .pri{order:-1}
+  body[data-screen=edit] #form,body[data-screen=edit] .pv{padding-bottom:76px}
+  body[data-screen=edit] #toast{bottom:76px}
+  .more{position:static}
+  .more .menu{position:fixed;top:auto;right:10px;bottom:64px}
+  .mrow{grid-template-columns:1fr 1fr}
+  .mrow button{grid-column:2;justify-self:end}
+}

@@ -102,6 +102,46 @@ function example() {
   };
 }
 
+const nextDay = iso => { const t = new Date((iso || tomorrow()) + 'T12:00'); t.setDate(t.getDate() + 1); return t.toLocaleDateString('sv'); };
+const tomorrow = () => { const t = new Date(); t.setDate(t.getDate() + 1); return t.toLocaleDateString('sv'); }; // AAAA-MM-GG, ora locale
+// nuovo progetto: la struttura dell'esempio (una giornata, fasce, figure) senza i suoi testi, che restano come suggerimenti grigi nei campi
+function blank() {
+  const d = example(), x = d.days[1];
+  Object.assign(d.meta, {title:'', kicker:'', subtitle:'', header:'', footer:'', producer:''});
+  d.where = {city:'', pins:[{letter:'A', label:'', name:'', url:''}]};
+  d.brief = [];
+  Object.assign(d.story, {kicker:'', title:'', setting:'', beats:[], characters:[]});
+  d.script.text = '';
+  Object.assign(d.set, {kicker:'', title:'', caption:'', cards:[], clientTitle:'', clientText:'', links:[], logCards:[], pins:[]});
+  Object.assign(x, {label:d.days[0].label, date:tomorrow(), tag:'', title:'', subtitle:'', callNote:'', shots:[], notes:[]});
+  x.crew.forEach(c => c.who = '');
+  d.days = [x];
+  return d;
+}
+// testi d'esempio rimasti in un foglio: quelli che il nuovo progetto lascia vuoti, nella lingua del foglio
+const STRUCT = /^(label|kind|dept|role|call|from|to|date|start|end|letter|lang|accent2?|version|n|k|producer|header|time|scene|shot|type|url|photo|tel|email)$/;
+const leaves = (o, f, p = '') => { for (const [k, v] of Object.entries(o || {})) { const q = p ? p + '.' + k : k; v && typeof v === 'object' ? leaves(v, f, q) : f(q, k, v); } };
+const exCache = {};
+function exText(d) {
+  const lg = d.meta.lang || 'it';
+  if (exCache[lg]) return exCache[lg];
+  const keep = new Set(), s = new Set(), dict = sheetDict(d);
+  leaves(blank(), (p, k, v) => keep.add(v));
+  leaves(example(), (p, k, v) => { if (typeof v === 'string' && v.length > 2 && !STRUCT.test(k) && !keep.has(v)) s.add(v).add(trWith(dict, v)); });
+  return exCache[lg] = s;
+}
+const isEx = (d, k, v) => typeof v === 'string' && !STRUCT.test(k) && (v.includes('…') || exText(d).has(v.trim()));
+const EX = example();
+const hint = p => { const v = p.split('.').reduce((a, k) => Array.isArray(a) ? a[k] ?? a[0] : a?.[k], EX); return typeof v === 'string' ? v : ''; };
+
+// nome del posto da un link lungo di Google Maps (/place/Nome/… oppure ?q= / ?query=); i link corti maps.app.goo.gl non lo contengono
+function mapsName(u) {
+  try {
+    const x = new URL(String(u).trim()), m = x.pathname.match(/\/place\/([^/]+)/);
+    const n = m ? m[1] : x.searchParams.get('q') || x.searchParams.get('query') || '';
+    return /google\.|goo\.gl/.test(x.hostname) ? decodeURIComponent(n.replace(/\+/g, ' ')).trim() : '';
+  } catch (e) { return ''; }
+}
 // ---------- schema dell'editor ----------
 const tel = t => esc(String(t || '').replace(/[^\d+]/g, ''));
 const contact = c => [c.tel && `<a href="tel:${tel(c.tel)}">${esc(c.tel)}</a>`, c.email && /^[^\s@<>"]+@[^\s@<>"]+$/.test(c.email) && `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`].filter(Boolean).join(' · ');
@@ -204,8 +244,10 @@ function timeline(x) {
   const pos = t => ((mins(t) - lo * 60) / span * 100).toFixed(2) + '%';
   let h = '';
   for (let i = lo; i <= hi; i++) h += `<span class="tk" style="left:${((i - lo) / (hi - lo) * 100).toFixed(2)}%"><span>${String(i).padStart(2, '0')}</span></span>`;
-  h += x.blocks.map(b => `<span class="bk ${KINDS[b.kind] ? b.kind : 'work'}" style="left:${pos(b.from)};width:calc(${pos(b.to)} - ${pos(b.from)})">${esc(b.label)}</span>`).join('');
-  return `<div class="tl">${h}</div>`;
+  const k = b => KINDS[b.kind] ? b.kind : 'work';
+  h += x.blocks.map(b => `<span class="bk ${k(b)}" style="left:${pos(b.from)};width:calc(${pos(b.to)} - ${pos(b.from)})" title="${esc(b.label)}"></span>`).join('');
+  // la barra dà la forma della giornata, l'elenco sotto la rende leggibile
+  return `<div class="tl">${h}</div><ul class="slots">${[...x.blocks].sort((a, b) => mins(a.from) - mins(b.from)).map(b => `<li><span class="bk ${k(b)}"></span><b>${esc(b.from)} – ${esc(b.to)}</b>${esc(b.label)}</li>`).join('')}</ul>`;
 }
 
 function dayPage(x, i) {
@@ -232,15 +274,16 @@ function setPage(d) {
 }
 
 let CSS = '';
+const has = o => Object.entries(o).some(([k, v]) => k !== 'show' && (Array.isArray(v) ? v.length : typeof v === 'string' && v.trim())); // pagina con qualcosa dentro
 const useSheet = d => { const lg = LOCALE[d.meta.lang] ? d.meta.lang : 'it'; SL = LOCALE[lg]; SD = sheetDict(d); return lg; };
 function buildHTML(d, fonts) {
   const lg = useSheet(d);
   const pages = [{...cover(d), k:'cover'}];
-  if (d.story.show) pages.push({...story(d), k:'story'});
+  if (d.story.show && has(d.story)) pages.push({...story(d), k:'story'});
   if (d.script?.show && d.script.text) pages.push({...scriptPage(d), k:'script'});
   d.days.forEach((x, i) => pages.push({...dayPage(x, i), k:'day'}));
-  if (d.set.show) pages.push({...setPage(d), k:'set'});
-  const body = pages.map((p, i) => `<section class="pg${p.dark ? ' dark' : ''}" data-k="${p.k}"><header class="tp">${logo(d.meta.producer)}<span>${esc(d.meta.header)} · ${i + 1}/${pages.length}</span></header>${p.h}</section>`).join('\n');
+  if (d.set.show && has(d.set)) pages.push({...setPage(d), k:'set'});
+  const body = pages.map((p, i) => `<section class="pg${p.dark ? ' dark' : ''}" data-k="${p.k}"><header class="tp">${logo(d.meta.producer)}<span>${[esc(d.meta.header), `${i + 1}/${pages.length}`].filter(Boolean).join(' · ')}</span></header>${p.h}</section>`).join('\n');
   return `<!DOCTYPE html><html lang="${lg}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.meta.title)} – Call Sheet</title>
 <style>${fonts}${CSS}</style></head><body style="--a:${col(d.meta.accent,'#e8513a')};--b:${col(d.meta.accent2,'#f4a53a')}">${body}</body></html>`;
 }
@@ -261,20 +304,22 @@ function field(f, base) {
   const [k, label, t = 'text', a, def, titleKey] = f, p = base ? base + '.' + k : k, v = get(D(), p);
   if (t === 'list') {
     const items = v.map((it, i) => {
-      const ip = p + '.' + i, sum = esc(it[titleKey] || '') || `#${i + 1}`; // dato dell'utente: non si traduce
+      const ip = p + '.' + i, crew = p.endsWith('.crew'), sum = esc(crew ? [it.role, it.who].filter(Boolean).join(' · ') : it[titleKey] || '') || `#${i + 1}`; // dato dell'utente: non si traduce
+      const call = crew ? `<input type="time" class="scall" data-p="${ip}.call" value="${esc(it.call)}" aria-label="Call">` : '';
       const inner = a.map(sf => field(sf, ip)).join('');
-      return `<details data-o="${ip}"${open.has(ip) ? ' open' : ''}><summary><span class="notr">${sum}</span><span class="ops"><button data-act="up" data-p="${p}" data-i="${i}" title="Sposta su" aria-label="Sposta su">↑</button><button data-act="dup" data-p="${p}" data-i="${i}" title="Duplica" aria-label="Duplica">⧉</button><button data-act="del" data-p="${p}" data-i="${i}" title="Elimina" aria-label="Elimina">✕</button></span></summary><div class="in">${inner}</div></details>`;
+      return `<details data-o="${ip}"${open.has(ip) ? ' open' : ''}><summary><span class="notr">${sum}</span>${call}<span class="ops"><button data-act="up" data-p="${p}" data-i="${i}" title="Sposta su" aria-label="Sposta su">↑</button><button data-act="down" data-p="${p}" data-i="${i}" title="Sposta giù" aria-label="Sposta giù">↓</button><button data-act="dup" data-p="${p}" data-i="${i}" title="Duplica" aria-label="Duplica">⧉</button><button data-act="del" data-p="${p}" data-i="${i}" title="Elimina" aria-label="Elimina">✕</button></span></summary><div class="in">${inner}</div></details>`;
     }).join('');
-    return `<fieldset class="list"><legend>${esc(label)}</legend>${items}<button class="add" data-act="add" data-p="${p}">+ Aggiungi</button></fieldset>`;
+    return `<fieldset class="list"><legend>${esc(label)}</legend>${items}<button class="add" data-act="add" data-p="${p}">+ Aggiungi</button>${p === 'set.pins' ? `<div class="dbtns start">${[['H', 'Alloggio'], ['R', 'Ristorante'], ['P', 'Parcheggio']].map(([l, t]) => `<button data-act="addpin" data-p="${p}" data-l="${l}" data-t="${t}">+ ${t}</button>`).join('')}</div>` : ''}${p.endsWith('.crew') ? `<div class="dbtns start"><button data-act="paste" data-p="${p}">Incolla un elenco</button><button data-act="shift" data-p="${p}">Sposta tutte le call</button></div>` : ''}</fieldset>`;
   }
   const id = 'f_' + p.replace(/\./g, '_');
   if (t === 'check') return `<label class="ck"><input type="checkbox" data-p="${p}" ${v ? 'checked' : ''}> ${esc(label)}</label>`;
-  if (t === 'script') return `<label for="${id}">${esc(label)}</label><textarea id="${id}" data-p="${p}" rows="16" class="mono">${esc(v)}</textarea>`;
-  if (t === 'area') return `<label for="${id}">${esc(label)}</label><textarea id="${id}" data-p="${p}" rows="3">${esc(v)}</textarea>`;
+  const ph = hint(p) ? ` placeholder="${esc(hint(p))}"` : '', ex = isEx(D(), k, v) ? ' ex' : ''; // suggerimento grigio dall'esempio; «ex» = testo d'esempio rimasto
+  if (t === 'script') return `<label for="${id}">${esc(label)}</label><textarea id="${id}" data-p="${p}" rows="16" class="mono${ex}"${ph}>${esc(v)}</textarea>`;
+  if (t === 'area') return `<label for="${id}">${esc(label)}</label><textarea id="${id}" data-p="${p}" rows="3" class="${ex}"${ph}>${esc(v)}</textarea>`;
   if (t === 'sel') return `<label for="${id}">${esc(label)}</label><select id="${id}" data-p="${p}">${Object.entries(a).map(([o, n]) => `<option value="${o}"${o === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   if (t === 'img') return `<label for="${id}">${esc(label)}</label><div class="img">${v ? `<img src="${esc(v)}" alt=""><button data-act="noimg" data-p="${p}">Togli foto</button>` : ''}<input id="${id}" type="file" accept="image/*" data-img="${p}"></div>`;
   const type = {num:'number', color:'color', date:'date', time:'time', tel:'tel', email:'email'}[t] || 'text';
-  return `<label for="${id}">${esc(label)}</label><input id="${id}" type="${type}" data-p="${p}" value="${esc(v ?? '')}"${t === 'num' ? ' data-num' : ''}${LISTS[t] ? ` list="${LISTS[t]}" autocomplete="off"` : ''}>`;
+  return `<label for="${id}">${esc(label)}</label><input id="${id}" type="${type}" data-p="${p}" value="${esc(v ?? '')}"${type === 'text' || type === 'tel' || type === 'email' ? ph + ` class="${ex}"` : ''}${t === 'num' ? ' data-num' : ''}${LISTS[t] ? ` list="${LISTS[t]}" autocomplete="off"` : ''}>`;
 }
 
 const LISTS = {role:'roles', person:'people', place:'places'};
@@ -286,8 +331,9 @@ function renderForm() {
   const n = SCHEMA.length, [g, fs] = SCHEMA[step];
   $('#form').innerHTML = `<nav class="steps" aria-label="Passaggi">${SCHEMA.map(([t], i) => `<button data-step="${i}"${i === step ? ' aria-current="step"' : ''}><span>${i + 1}</span>${esc(t)}</button>`).join('')}</nav>
   <section><h2><span>${step + 1}.</span> ${esc(g)}</h2>${fs.map(f => field(f)).join('')}</section>
-  <div class="stepnav"><button data-step="${step - 1}"${step ? '' : ' disabled'}>← Indietro</button><span>${step + 1} / ${n}</span>${step < n - 1 ? `<button class="pri" data-step="${step + 1}">Avanti: ${esc(SCHEMA[step + 1][0])} →</button>` : `<button class="pri" data-bar="pdf">Crea PDF</button>`}</div>`;
+  <div class="stepnav"><button data-step="${step - 1}"${step ? '' : ' disabled'}>← Indietro</button><span>${step + 1} / ${n}</span>${step < n - 1 ? `<button class="pri" data-step="${step + 1}">Avanti: ${esc(SCHEMA[step + 1][0])} →</button>` : `<button class="pri" data-bar="send">Invia a tutti</button>`}</div>`;
   $('#form').scrollTop = sc;
+  $('.steps [aria-current]')?.scrollIntoView({inline:'center', block:'nearest'}); // il passo attivo resta visibile nella barra dei passi
   $('#sheets').innerHTML = versions(D().pid).map(([id, d]) => `<option value="${id}"${id === st.cur ? ' selected' : ''}>v${esc(d.meta.version)} · ${when(d.upd)}</option>`).join('');
   $('#ttl').textContent = D().meta.title || tr('Senza titolo');
   badge();
@@ -323,6 +369,9 @@ $('#form').addEventListener('input', e => {
   if (!p) return;
   snap();
   set(D(), p, el.type === 'checkbox' ? el.checked : el.dataset.num !== undefined ? Number(el.value) : el.value);
+  const pl = /pins\.\d+\.url$/.test(p) && mapsName(el.value), row = pl && get(D(), p.replace(/\.url$/, ''));
+  if (pl && !row.name) { row.name = pl; changed(true); return; } // link di Maps incollato: il nome del posto si compila da solo
+  el.classList.toggle('ex', isEx(D(), p.split('.').pop(), el.value));
   const hit = p.endsWith('.role') && p.includes('.crew.') && ROLES.find(([n]) => [n, tr(n)].some(x => x.toLowerCase() === el.value.trim().toLowerCase()));
   if (hit) set(D(), p.replace(/role$/, 'dept'), hit[1]);
   changed(!!hit || recall(p, el.value));
@@ -341,6 +390,16 @@ $('#form').addEventListener('click', e => {
   if (b.dataset.act === 'del') arr.splice(i, 1);
   if (b.dataset.act === 'dup') arr.splice(i + 1, 0, structuredClone(arr[i]));
   if (b.dataset.act === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+  if (b.dataset.act === 'addpin') { arr.push({letter:b.dataset.l, label:T(b.dataset.t), name:'', url:''}); open.add(p + '.' + (arr.length - 1)); }
+  if (b.dataset.act === 'down' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+  if (b.dataset.act === 'paste') return dialog(`<h2>Incolla un elenco</h2><p class="hint">Una persona per riga, copiata da un foglio di calcolo, da WhatsApp o da un'email. In qualsiasi ordine: figura, nome, telefono, email, orario di call, separati da virgola, punto e virgola o tabulazione.</p>
+    <textarea id="pastet" rows="10" placeholder="Gaffer, Marco Bianchi, 333 1234567, 07:30"></textarea><div class="dbtns"><button value="x">Chiudi</button><button type="button" class="pri" data-bar="pastego" data-p="${p}">Aggiungi i convocati</button></div>`);
+  if (b.dataset.act === 'shift') {
+    const n = parseInt(prompt(tr('Di quanti minuti spostare tutte le call di questa giornata? Esempio: 30 per posticipare, -15 per anticipare.')), 10);
+    if (!n) return;
+    arr.forEach(c => { if (c.call) { const m = ((mins(c.call) + n) % 1440 + 1440) % 1440; c.call = String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } });
+    toast(tr(`Call spostate di ${n} minuti`));
+  }
   if (b.dataset.act === 'noimg') set(D(), p, '');
   changed(true);
 });
@@ -382,7 +441,7 @@ function listDefault(p) {
   SCHEMA.forEach(([, fs]) => walk(fs, ''));
   const hit = all.find(([k]) => k === p.replace(/\.\d+/g, ''));
   if (hit?.[0] === 'days.shots') { const last = get(D(), p).at(-1); return {...hit[1], time:last?.time || hit[1].time, scene:last?.scene || ''}; }
-  if (hit?.[0] === 'days') { const last = D().days.at(-1); return last ? {...structuredClone(last), label:trWith(sheetDict(D()), 'Giorno ' + String(D().days.length + 1).padStart(2, '0'))} : example().days[0]; }
+  if (hit?.[0] === 'days') { const last = D().days.at(-1); return last ? {...structuredClone(last), date:nextDay(last.date), hl:false, label:trWith(sheetDict(D()), 'Giorno ' + String(D().days.length + 1).padStart(2, '0'))} : example().days[0]; }
   return hit[1];
 }
 $('#form').addEventListener('change', e => {
@@ -461,12 +520,14 @@ $('#mem').addEventListener('click', e => {
 
 const acts = {
   back: () => document.body.dataset.screen === 'home' ? location.href = '../' : go('home'),
-  newp: () => {
-    const id = newId(), d = localize(example());
-    d.meta.lang = LANG; d.pid = id; d.upd = Date.now();
-    d.days.forEach((x, i) => x.date = new Date(Date.now() + (i + 7) * 864e5).toISOString().slice(0, 10)); // la settimana prossima
-    st.sheets[id] = d; use(id); save(); step = 0; go('edit');
-  },
+  newp: () => dialog(`<h2>Nuovo progetto</h2><p class="hint">Il resto lo compili passo per passo: i campi mostrano in grigio un esempio di cosa scrivere.</p>
+    <label for="np_t">Titolo</label><input id="np_t" required autofocus autocomplete="off" placeholder="${esc(tr('Titolo progetto'))}">
+    <label for="np_d">Giorni di riprese (anche non consecutivi)</label><div id="np_days"><input id="np_d" name="np_d" type="date" value="${tomorrow()}"></div><button type="button" class="add" data-bar="npday">+ Aggiungi un giorno</button>
+    <label for="np_c">Località</label><input id="np_c" autocomplete="off" placeholder="${esc(tr('Località (PR)'))}">
+    <div class="dbtns"><button type="button" data-bar="close">Chiudi</button><button class="pri">Crea il progetto</button></div>`),
+  close: () => $('#dlg').close(),
+  pastego: (e, a) => { const arr = get(D(), a.dataset.p), rows = pasteRows($('#pastet').value), x = get(D(), a.dataset.p.replace(/\.crew$/, '')); rows.forEach(r => r.call ||= x.start); snap(); arr.push(...rows); $('#dlg').close(); changed(true); toast(tr(`Aggiunti ${rows.length} convocati`)); },
+  npday: () => { const ds = $('#np_days'), last = [...ds.children].at(-1); ds.insertAdjacentHTML('beforeend', `<input name="np_d" type="date" aria-label="${esc(tr('Giorno'))}" value="${nextDay(last.value)}">`); ds.lastElementChild.focus(); },
   mem: () => go('mem'),
   addp: () => { const n = prompt(tr('Nome e cognome')); if (norm(n)) { remember(st.mem.people, n, {who:n.trim()}); save(); renderMem(); } },
   addl: () => { const n = prompt(tr('Nome o indirizzo del luogo')); if (norm(n)) { remember(st.mem.places, n, {name:n.trim()}); save(); renderMem(); } },
@@ -508,13 +569,14 @@ const acts = {
     const mails = rs.filter(r => r.email), done = rs.filter(r => d.sent[r.k]).length;
     const subj = `Call sheet · ${d.meta.title} · v${d.meta.version}`;
     const mailto = (to, body, bcc) => `mailto:${bcc ? '' : encodeURIComponent(to)}?${bcc ? 'bcc=' + encodeURIComponent(to) + '&' : ''}subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
-    dialog(`<h2>Invia il foglio</h2><p class="hint">Ogni persona riceve un messaggio con le sue call e il riepilogo del foglio. Il PDF o l'HTML si allegano con «Condividi il file».</p>
-      ${rs.length ? `<div class="dbtns start">${mails.length ? `<a class="btn pri" data-sent="${esc(mails.map(r => r.k).join(' '))}" href="${esc(mailto(mails.map(r => r.email).join(','), waText(d), true))}">Email a tutti (${mails.length})</a>` : ''}<button type="button" data-bar="wa">Testo per il gruppo WhatsApp</button><button type="button" data-bar="share">Condividi il file</button></div>
+    const nIss = issues(d).length;
+    dialog(`<h2>Invia il foglio · v${esc(d.meta.version)}</h2>${nIss ? `<p class="warnl"><button type="button" data-bar="checks">${esc(tr(`Da controllare prima di inviare: ${nIss} →`))}</button></p>` : ''}<p class="hint">Ogni persona riceve un messaggio con le sue call e il riepilogo del foglio. Il PDF o l'HTML si allegano con «Condividi il file».</p>
+      ${rs.length ? `<div class="dbtns start">${mails.length ? `<a class="btn${mails.length === rs.length ? ' pri' : ''}" data-sent="${esc(mails.map(r => r.k).join(' '))}" href="${esc(mailto(mails.map(r => r.email).join(','), waText(d), true))}">Email a tutti (${mails.length})</a>` : ''}<button type="button" data-bar="wa">Testo per il gruppo WhatsApp</button><button type="button" data-bar="share">Condividi il file</button></div>
       <p class="prog">Inviato a ${done} su ${rs.length}</p>
       <label class="pref">Prefisso per i numeri senza + <input id="pref" inputmode="numeric" value="${esc(pref)}"></label>
       <ul class="rcp">${rs.map(r => { const msg = personal(d, r), n = intl(r.tel, pref); return `<li${d.sent[r.k] ? ' class="done"' : ''}><span class="who notr"><b>${esc(r.name || r.tel || r.email)}</b><small>${esc([r.role, r.tel, r.email].filter(Boolean).join(' · '))}</small>${r.calls.length ? `<small>${esc(r.calls.join(' · '))}</small>` : ''}</span>
         <span class="go">${n ? `<a class="btn" data-sent="${esc(r.k)}" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(msg)}">WhatsApp</a><a class="btn" data-sent="${esc(r.k)}" href="sms:+${n}?&body=${encodeURIComponent(msg)}">SMS</a>` : ''}${r.email ? `<a class="btn" data-sent="${esc(r.k)}" href="${esc(mailto(r.email, msg))}">Email</a>` : ''}<i>✓</i></span></li>`; }).join('')}</ul>`
-      : '<p class="ok">Nessun telefono o email nel foglio: aggiungili nei Contatti o tra i Convocati.</p>'}<div class="dbtns"><button value="x">Chiudi</button></div>`);
+      : '<p class="warnl">Nessun telefono o email nel foglio: aggiungili nei Contatti o tra i Convocati.</p><div class="dbtns start"><button type="button" data-bar="fix" data-s="2">Contatti →</button><button type="button" data-bar="fix" data-s="6">Convocati →</button></div>'}<div class="dbtns"><button value="x">Chiudi</button></div>`);
   },
   wa: () => {
     const t = waText(D());
@@ -528,6 +590,30 @@ const acts = {
   },
   fix: (e, a) => { $('#dlg').close(); step = Number(a.dataset.s); sessionStorage.setItem('cs.step', step); document.body.dataset.view = 'edit'; renderForm(); $('#form').scrollTop = 0; jump(); }
 };
+function create(title, dates, city) {
+  const id = newId(), last = projects()[0]?.[0][1], d = localize(blank());
+  const real = last && last.meta.title && !isEx(last, 'title', last.meta.title); // l'ultimo progetto vero, non l'esempio
+  for (const k of ['producer', 'footer', 'accent', 'accent2']) if (real && !isEx(last, k, last.meta[k])) d.meta[k] = last.meta[k]; // lo studio resta quello dell'ultimo progetto
+  d.meta.title = d.days[0].title = title.trim(); d.where.city = city.trim(); d.meta.lang = LANG;
+  const x = d.days[0], ds = [...new Set(dates.filter(Boolean))].sort();
+  d.days = (ds.length ? ds : [tomorrow()]).map((dt, i) => ({...structuredClone(x), date:dt, hl:!i, label:trWith(sheetDict(d), 'Giorno ' + String(i + 1).padStart(2, '0'))})); d.pid = id; d.upd = Date.now();
+  st.sheets[id] = d; use(id); save(); step = 0; go('edit');
+}
+$('#dlg').addEventListener('submit', e => { const f = e.target.elements; if (f.np_t) create(f.np_t.value, [...e.target.querySelectorAll('[name=np_d]')].map(i => i.value), f.np_c.value); });
+// elenco incollato → convocati: ogni pezzo della riga riconosciuto da com'è fatto (email, telefono, orario, figura nota, altrimenti nome)
+function pasteRows(t) {
+  return String(t).split('\n').map(l => l.split(/\t|;|,/).map(x => x.trim()).filter(Boolean)).filter(c => c.length).map(cs => {
+    const r = crewRow('camera', '', '', 1);
+    for (const c of cs) {
+      const role = ROLES.find(([n]) => [n, tr(n)].some(x => x.toLowerCase() === c.toLowerCase()));
+      if (/@/.test(c)) r.email = c; else if (/^\d{1,2}[:.]\d{2}$/.test(c)) r.call = c.replace('.', ':').padStart(5, '0'); else if (/^\+?[\d\s/-]{6,}$/.test(c)) r.tel = c;
+      else if (role && !r.role) { r.role = c; r.dept = role[1]; } else if (!r.who) r.who = c; else if (!r.role) r.role = c;
+    }
+    const m = st.mem.people[norm(r.who)];
+    if (m) for (const k of ['tel', 'email', 'role', 'dept']) if (!r[k] && m[k]) r[k] = m[k];
+    return r;
+  });
+}
 function dialog(html) { const g = $('#dlg'); g.innerHTML = `<form method="dialog">${html}</form>`; if (!g.open) g.showModal(); }
 // invio: chi ha un telefono o un'email nel foglio, una volta sola, con le sue call
 function recipients(d) {
@@ -584,13 +670,16 @@ function issues(d) {
       seen[s.time] = 1;
     });
   });
+  const STEP = {meta:0, where:1, contacts:2, brief:3, story:4, script:5, days:6, set:7}, ex = {};
+  leaves(d, (p, k, v) => { const top = p.split('.')[0], s = STEP[top]; if (s != null && d[top].show !== false && isEx(d, k, v)) ex[s] = (ex[s] || 0) + 1; });
+  for (const s in ex) add(Number(s), `Testi d'esempio da sostituire: ${ex[s]}`);
   return out;
 }
 function badge() { const n = issues(D()).length, b = $('#chk'); b.querySelector('b').textContent = n || '✓'; b.classList.toggle('warn', n > 0); }
 // riepilogo in testo semplice per WhatsApp, nella lingua del foglio
 function waText(d) {
   useSheet(d);
-  const L = [`*${d.meta.title}*`, d.meta.subtitle].filter(Boolean);
+  const v = Number(d.meta.version) || 1, L = [`*${d.meta.title}* · v${v}${v > 1 ? ' · ' + T('AGGIORNATO') : ''}`, d.meta.subtitle].filter(Boolean);
   d.days.forEach(x => {
     L.push('', `*${x.label} · ${day(x.date, {weekday:'long', day:'numeric', month:'long'})}*`, `${x.start} – ${x.end}${x.callNote ? ' · ' + x.callNote : ''}`);
     const by = {};
@@ -602,6 +691,7 @@ function waText(d) {
   if (cs.length) L.push('', `*${T('Contatti')}*`, ...cs.map(c => [c.role, c.name, c.tel].filter(Boolean).join(' · ')));
   return L.join('\n').trim();
 }
+document.addEventListener('click', e => { if (!e.target.closest('details.more')) $('details.more')?.removeAttribute('open'); }); // «Altro» si chiude toccando fuori
 document.addEventListener('click', e => { const a = e.target.closest('[data-bar]'); if (a && a.tagName !== 'SELECT') { a.closest('details.more')?.removeAttribute('open'); acts[a.dataset.bar](e, a); } });
 $('#lang').addEventListener('change', acts.lang);
 document.addEventListener('keydown', e => { // ⌘Z / ⌘⇧Z fuori dai campi (dentro un campo vale l'annulla del campo)
@@ -637,3 +727,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListe
 
 // self-check: il foglio d'esempio produce tutte le pagine e il totale persone corretto
 console.assert((() => { const h = buildHTML(example(), ''); return (h.match(/class="pg/g) || []).length === 6 && h.includes('11 convocati') && h.includes('3 inquadrature') && h.includes('sc-c') && h.includes('8 troupe + 2 cast + 1 agenzia'); })(), 'callsheet self-check failed');
+console.assert((([r]) => r.role === 'Gaffer' && r.dept === 'elettricisti' && r.who === 'Marco Bianchi' && r.tel === '333 1234567' && r.call === '07:30')(pasteRows('Marco Bianchi; Gaffer; 333 1234567; 7.30')), 'callsheet paste self-check failed');
+console.assert(mapsName('https://www.google.com/maps/place/Trattoria+da+Mario,+Via+Roma+1,+Parma/@44.8,10.3,17z') === 'Trattoria da Mario, Via Roma 1, Parma' && mapsName('https://maps.app.goo.gl/abc') === '', 'callsheet maps self-check failed');
+// nuovo progetto: solo copertina e giornata, nessun testo d'esempio; l'esempio invece li ha
+console.assert((buildHTML(blank(), '').match(/class="pg/g) || []).length === 2 && !issues(blank()).some(([, m]) => m.startsWith('Testi')) && issues(example()).some(([, m]) => m.startsWith('Testi')), 'callsheet blank self-check failed');
