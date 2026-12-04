@@ -475,14 +475,6 @@ details.brand[open]{padding-bottom:12px}
 .dhead.slim h2{font-size:24px}
 .csum{margin:0;font-size:13px;font-weight:600;color:var(--mute);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cgh{font:700 13px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 8px}
-.ctiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.ctile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:left;min-width:0}
-.ctile span{font-size:12px;font-weight:700;color:var(--mute)}
-.ctile b{font-size:16px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctile.empty{border-style:dashed}
-.ctile.empty b{font-size:13px;font-weight:600;color:var(--mute)}
-.ctile.wide{grid-column:span 2}
-.ctile:active{background:var(--s2)}
 .row.tight{gap:6px;margin-top:14px}
 .whint{font-size:12px;color:var(--mute);text-align:center;margin:12px 0 0}
 .applyall{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
@@ -497,7 +489,7 @@ details.brand[open]{padding-bottom:12px}
 .camsum2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:left}
 .camsum2 span{font-size:13px;font-weight:700;color:var(--mute)}
 .camsum2 b{font-size:15px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:360px){.ctiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* v20: select takes + batch edit */
 body.selmode .dock{display:none}
 .selbar{position:fixed;left:0;right:0;bottom:calc(65px + env(safe-area-inset-bottom));z-index:19;display:flex;gap:6px;align-items:center;padding:10px 14px;background:var(--s1);border-top:1px solid var(--line)}
@@ -555,7 +547,7 @@ body.selmode .dock{display:none}
 }
 /* pointer devices: hover feedback */
 @media (hover:hover){
-  .take .tmain:hover,.ctile:hover,.fmtopt:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .take .tmain:hover,.fmtopt:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
   .btn:hover{filter:brightness(1.08)}
 }
 /* v23 picker sections */
@@ -751,3 +743,15 @@ details.brand .psec{margin-top:4px;text-transform:none;letter-spacing:0}
 .dayed input{min-width:0;flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--ink);font:inherit;font-size:15px}
 .dayed input[type=date]{flex:0 0 9.5em}
 .dayed .btn{flex:none}
+/* camera sheet: settings-style list, label left, value right */
+.clist{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+.cfield{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:10px 14px;text-align:left}
+.cfield+.cfield{border-top:1px solid var(--line)}
+.cfield span{flex:none;font-size:15px;font-weight:600;color:var(--ink)}
+.cfield b{flex:1;min-width:0;text-align:right;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfield b::after{content:' ›';color:var(--mute);font-weight:600}
+.cfield[data-nil] b{color:var(--mute);font-weight:500}
+.cfield:active{background:var(--s2)}
+.cgear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+.cgear .btn{padding-left:4px;padding-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.cfield:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}}

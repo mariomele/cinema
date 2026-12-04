@@ -1195,11 +1195,11 @@ const camSummary = o => [camsOf(o).length && 'Cam ' + camLabel(o), o.body && sho
 /* o = object being edited (live slate, or a take copy); opt.back = return to the caller (take editor) instead of the Ciak view */
 function camSheet(o = P().slate, opt = {}) {
   const live = !opt.back, again = () => camSheet(o, opt);
-  const tile = ([k, l]) => `<button type="button" class="ctile ${o[k] ? '' : 'empty'} ${k === 'lens' || k === 'body' || k === 'filter' ? 'wide' : ''}" data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '+ Aggiungi')}</b></button>`;
+  const tile = ([k, l]) => `<button type="button" class="cfield" ${o[k] ? "" : "data-nil"} data-a="pick" data-k="${k}"><span>${esc(l)}</span><b>${esc(camFmt(k, o[k]) || '—')}</b></button>`;
   openDlg(`<div class="dhead slim"><div class="dh"><h2>${esc(opt.title || 'Camera e setup')}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
       <p class="csum">${esc(camSummary(o) || 'Tocca un riquadro per impostare il valore')}</p></div>
-    ${CAM_GROUPS.map(([g, fs], i) => `<h3 class="cgh">${esc(g)}</h3>${i ? '' : `<div class="wlab2">Camere che girano · tocca per aggiungere B, C…</div><div class="dtags camsel">${camChips(o, 'camtd')}</div>`}<div class="ctiles">${fs.map(tile).join('')}</div>`).join('')}
-    ${live ? `<div class="row tight"><button type="button" class="btn sm" data-a="nc">Nuova card…</button><button type="button" class="btn sm" data-a="gear" data-t="bodies">Le tue camere</button><button type="button" class="btn sm" data-a="gear" data-t="lenses">Le tue ottiche</button></div>` : ''}
+    ${CAM_GROUPS.map(([g, fs], i) => `<h3 class="cgh">${esc(g)}</h3>${i ? '' : `<div class="wlab2">Camere che girano · tocca per aggiungere B, C…</div><div class="dtags camsel">${camChips(o, 'camtd')}</div>`}<div class="clist">${fs.map(tile).join('')}</div>`).join('')}
+    ${live ? `<div class="cgear"><button type="button" class="btn sm" data-a="nc">Nuova card</button><button type="button" class="btn sm" data-a="gear" data-t="bodies">Le tue camere</button><button type="button" class="btn sm" data-a="gear" data-t="lenses">Le tue ottiche</button></div>` : ''}
     ${opt.shotCount ? `<label class="applyall"><input type="checkbox" data-a="all" ${opt.all() ? 'checked' : ''}><span>Applica camera, ottica e setup anche ${opt.shotCount === 1 ? 'all’altro take' : `agli altri <b>${opt.shotCount}</b> take`} di questa inquadratura</span></label>` : ''}
     <p class="whint">${esc(opt.hint || (live ? 'I valori restano per i prossimi ciak finché non li cambi.' : 'Le modifiche valgono quando premi Salva nel ciak.'))}</p>
     <div class="dact"><button type="button" class="btn" data-a="clr">Svuota</button><button type="button" class="btn pri" data-a="close">Fatto</button></div>`,
