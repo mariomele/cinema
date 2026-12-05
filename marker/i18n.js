@@ -3,7 +3,7 @@
 const R = [
 // [italiano, english, español, français, 中文]
 // ---- testata e home
-["Segna · Marker col timecode", "Segna · Timecode markers", "Segna · Marcadores con timecode", "Segna · Marqueurs timecode", "Segna · 时间码标记"],
+["Marker · Timecode ora del giorno", "Marker · Time-of-day timecode", "Marker · Timecode hora del día", "Marker · Timecode heure du jour", "Marker · 当天时间码"],
 ["Indietro", "Back", "Atrás", "Retour", "返回"],
 ["Lingua", "Language", "Idioma", "Langue", "语言"],
 ["Sessioni", "Sessions", "Sesiones", "Sessions", "场次"],
@@ -12,15 +12,15 @@ const R = [
 ["Esempio", "Example", "Ejemplo", "Exemple", "示例"],
 ["Apri l'esempio", "Open the example", "Abrir el ejemplo", "Ouvrir l'exemple", "打开示例"],
 ["Importa", "Import", "Importar", "Importer", "导入"],
-["Una sessione JSON scaricata da Segna", "A JSON session downloaded from Segna", "Una sesión JSON descargada de Segna", "Une session JSON téléchargée depuis Segna", "从 Segna 下载的 JSON 场次"],
+["Una sessione JSON scaricata da Marker", "A JSON session downloaded from Marker", "Una sesión JSON descargada de Marker", "Une session JSON téléchargée depuis Marker", "从 Marker 下载的 JSON 场次"],
 ["Sessione", "Session", "Sesión", "Session", "场次"],
 ["Esporta", "Export", "Exportar", "Exporter", "导出"],
 ["Un tocco sul set, il marker sulla clip.", "One tap on set, the marker on the clip.", "Un toque en el set, el marcador en el clip.", "Un geste sur le plateau, le marqueur sur le plan.", "片场轻点一下，标记就落在素材上。"],
-["Mentre giri tocchi un pulsante colorato e Segna annota il timecode ora del giorno, con una nota se serve. A fine giornata esporti i marker: un prompt per Claude li mette sulle clip di DaVinci Resolve tramite MCP, oppure usi lo script Python, l'EDL, l'FCPXML o il CSV. Funziona offline: i dati restano sul tuo dispositivo.",
- "While you shoot, tap a coloured button and Segna logs the time-of-day timecode, with a note if needed. At the end of the day you export the markers: a prompt for Claude places them on the clips in DaVinci Resolve through MCP, or you use the Python script, the EDL, the FCPXML or the CSV. Works offline: your data stays on your device.",
- "Mientras ruedas tocas un botón de color y Segna anota el timecode de hora del día, con una nota si hace falta. Al final de la jornada exportas los marcadores: un prompt para Claude los coloca en los clips de DaVinci Resolve vía MCP, o usas el script Python, la EDL, el FCPXML o el CSV. Funciona sin conexión: los datos se quedan en tu dispositivo.",
- "Pendant le tournage, touchez un bouton de couleur et Segna note le timecode heure du jour, avec une note si besoin. En fin de journée, exportez les marqueurs : un prompt pour Claude les place sur les plans dans DaVinci Resolve via MCP, ou utilisez le script Python, l'EDL, le FCPXML ou le CSV. Fonctionne hors ligne : les données restent sur votre appareil.",
- "拍摄时点一下彩色按钮，Segna 就记下当天时间的时间码，需要时还可附备注。收工后导出标记：给 Claude 的提示词会通过 MCP 把它们放到 DaVinci Resolve 的素材上；也可以用 Python 脚本、EDL、FCPXML 或 CSV。可离线使用，数据只保存在你的设备上。"],
+["Mentre giri tocchi un pulsante colorato e Marker annota il timecode ora del giorno, con una nota se serve. A fine giornata esporti i marker: un prompt per Claude li mette sulle clip di DaVinci Resolve tramite MCP, oppure usi lo script Python, l'EDL, l'FCPXML o il CSV. Funziona offline: i dati restano sul tuo dispositivo.",
+ "While you shoot, tap a coloured button and Marker logs the time-of-day timecode, with a note if needed. At the end of the day you export the markers: a prompt for Claude places them on the clips in DaVinci Resolve through MCP, or you use the Python script, the EDL, the FCPXML or the CSV. Works offline: your data stays on your device.",
+ "Mientras ruedas tocas un botón de color y Marker anota el timecode de hora del día, con una nota si hace falta. Al final de la jornada exportas los marcadores: un prompt para Claude los coloca en los clips de DaVinci Resolve vía MCP, o usas el script Python, la EDL, el FCPXML o el CSV. Funciona sin conexión: los datos se quedan en tu dispositivo.",
+ "Pendant le tournage, touchez un bouton de couleur et Marker note le timecode heure du jour, avec une note si besoin. En fin de journée, exportez les marqueurs : un prompt pour Claude les place sur les plans dans DaVinci Resolve via MCP, ou utilisez le script Python, l'EDL, le FCPXML ou le CSV. Fonctionne hors ligne : les données restent sur votre appareil.",
+ "拍摄时点一下彩色按钮，Marker 就记下当天时间的时间码，需要时还可附备注。收工后导出标记：给 Claude 的提示词会通过 MCP 把它们放到 DaVinci Resolve 的素材上；也可以用 Python 脚本、EDL、FCPXML 或 CSV。可离线使用，数据只保存在你的设备上。"],
 ["Nessuna sessione. Creane una all'inizio della giornata di riprese, oppure guarda come funziona con un esempio.", "No sessions yet. Create one at the start of the shooting day, or see how it works with an example.", "Ninguna sesión. Crea una al empezar la jornada de rodaje, o mira cómo funciona con un ejemplo.", "Aucune session. Créez-en une en début de journée de tournage, ou voyez comment ça marche avec un exemple.", "还没有场次。在拍摄日开始时新建一个，或先用示例看看怎么用。"],
 ["Elimina", "Delete", "Eliminar", "Supprimer", "删除"],
 ["{0} marker", "{0} markers", "{0} marcadores", "{0} marqueurs", "{0} 个标记"],
@@ -98,7 +98,7 @@ const R = [
 ["Scarica la sessione (JSON)", "Download the session (JSON)", "Descargar la sesión (JSON)", "Télécharger la session (JSON)", "下载场次（JSON）"],
 ["Prompt copiato: incollalo in Claude", "Prompt copied: paste it into Claude", "Prompt copiado: pégalo en Claude", "Prompt copié : collez-le dans Claude", "提示词已复制：粘贴到 Claude 中"],
 ["Sessione importata", "Session imported", "Sesión importada", "Session importée", "场次已导入"],
-["File non valido: serve un JSON scaricato da Segna.", "Invalid file: you need a JSON downloaded from Segna.", "Archivo no válido: necesitas un JSON descargado de Segna.", "Fichier non valide : il faut un JSON téléchargé depuis Segna.", "文件无效：需要从 Segna 下载的 JSON。"],
+["File non valido: serve un JSON scaricato da Marker.", "Invalid file: you need a JSON downloaded from Marker.", "Archivo no válido: necesitas un JSON descargado de Marker.", "Fichier non valide : il faut un JSON téléchargé depuis Marker.", "文件无效：需要从 Marker 下载的 JSON。"],
 ];
 const L = {en:{}, es:{}, fr:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'zh'].forEach((k, i) => { if (t[i] && (t[i] !== it || /\{\d\}/.test(it))) L[k][it] = t[i]; });

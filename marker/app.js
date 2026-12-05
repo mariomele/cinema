@@ -1,7 +1,7 @@
 'use strict';
-// Segna: marker col timecode ora del giorno presi sul set, poi messi sulle clip in DaVinci Resolve (prompt per Claude con
+// Marker: marker col timecode ora del giorno presi sul set, poi messi sulle clip in DaVinci Resolve (prompt per Claude con
 // l'MCP, script Python, EDL), Final Cut (FCPXML) o in un foglio (CSV). Dati nel localStorage.
-const KEY = 'segna.v1';
+const KEY = 'marker.v1';
 const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -39,11 +39,11 @@ function setLang(l) {
   LANG = LOCALE[l] ? l : 'it'; DICT = LANG === 'it' ? null : compile(self.L10N?.[LANG]);
   document.documentElement.lang = LANG; trObs.disconnect();
   if (DICT) { trObs.observe(document.body, {childList:true, subtree:true, characterData:true}); trTree(document.body); }
-  document.title = tr('Segna · Marker col timecode');
+  document.title = tr('Marker · Timecode ora del giorno');
   $('#lang').value = LANG;
 }
 function switchLang(l) {
-  localStorage.setItem('sg.lang', l);
+  localStorage.setItem('mk.lang', l);
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
   for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
@@ -83,7 +83,7 @@ const CNAME = {Blue:'Blu', Cyan:'Ciano', Green:'Verde', Yellow:'Giallo', Red:'Ro
 const PRESETS = () => [['Buona','Green'], ['Da rivedere','Yellow'], ['Errore','Red'], ['Momento','Blue'], ['Audio','Cyan'], ['Idea','Purple']].map(([name, color]) => ({id:uid(), name:tr(name), color})); // nella lingua dell'interfaccia: sono nomi che l'utente poi modifica
 
 // ---------- dati ----------
-const S = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) return s; } catch (e) {} return {sessions:{}, cur:null}; })();
+const S = (() => { try { const s = JSON.parse((localStorage.getItem(KEY) || localStorage.getItem('segna.v1'))); if (s && s.sessions) return s; } catch (e) {} return {sessions:{}, cur:null}; })();
 const save = () => { const s = P(); if (s) s.upd = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); };
 const P = () => S.sessions[S.cur];
 const fixS = s => ({id:uid(), title:'Senza titolo', day:today(), fps:'25', reel:'', off:0, presets:PRESETS(), marks:[], open:null, last:null, upd:Date.now(), ...s});
@@ -110,12 +110,12 @@ function example() {
 // ---------- schermate ----------
 function go(screen) {
   if (screen === 'sess' && !P()) screen = 'home';
-  document.body.dataset.screen = screen; sessionStorage.setItem('sg.screen', screen);
+  document.body.dataset.screen = screen; sessionStorage.setItem('mk.screen', screen);
   render(); wake(screen === 'sess');
 }
 function render() {
   const s = P(), sc = document.body.dataset.screen;
-  $('#ttl').textContent = sc === 'sess' && s ? s.title : 'Segna';
+  $('#ttl').textContent = sc === 'sess' && s ? s.title : 'Marker';
   if (sc === 'home') return renderHome();
   renderPads(); renderList(); tick();
 }
@@ -214,7 +214,7 @@ function settings() {
 }
 
 // ---------- export ----------
-const fname = (s, ext) => `Segna_${s.title.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '')}_${s.day}.${ext}`;
+const fname = (s, ext) => `Marker_${s.title.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '')}_${s.day}.${ext}`;
 const rows = s => sorted(s).filter(m => m.id !== s.open).map(m => { const p = preset(s, m.p); return {id:m.id, t:m.t, d:m.d || 0, name:p.name, color:p.color, note:m.note || ''}; });
 const csvCell = v => /[",;\n]/.test(v = String(v)) ? `"${v.replace(/"/g, '""')}"` : v;
 function toCSV(s) {
@@ -242,7 +242,7 @@ function toFCPXML(s) {
 <!DOCTYPE fcpxml>
 <fcpxml version="1.10">
   <resources><format id="r1" frameDuration="${num}/${den}s" width="1920" height="1080"/></resources>
-  <library><event name="Segna ${xml(s.day)}"><project name="${xml(s.title)}">
+  <library><event name="Marker ${xml(s.day)}"><project name="${xml(s.title)}">
     <sequence format="r1" tcStart="${r(f0)}" tcFormat="NDF" duration="${r(f1 - f0)}"><spine>
       <gap name="Marker" offset="${r(f0)}" start="${r(f0)}" duration="${r(f1 - f0)}">
 ${list.map(m => `        <marker start="${r(frames(m.t, s.fps))}" duration="${r(Math.max(1, frames(m.d, s.fps)))}" value="${xml(m.name)}"${m.note ? ` note="${xml(m.note)}"` : ''}/>`).join('\n')}
@@ -256,7 +256,7 @@ ${list.map(m => `        <marker start="${r(frames(m.t, s.fps))}" duration="${r(
 // che cadono dentro la sua durata. Va dalla Console, da Workspace › Scripts o dal run_script dell'MCP; non duplica i marker.
 function toPY(s) {
   const data = JSON.stringify({title:s.title, day:s.day, fps:+s.fps, reel:s.reel, markers:rows(s)}, null, 1);
-  return `# Segna -> DaVinci Resolve: marker sulle clip del Media Pool, al timecode ora del giorno.
+  return `# Marker -> DaVinci Resolve: marker sulle clip del Media Pool, al timecode ora del giorno.
 # Sessione: ${s.title.replace(/\n/g, ' ')} (${s.day}, ${s.fps} fps)
 # Uso: Workspace > Console > Py3 e incolla tutto, oppure salva il file in Workspace > Scripts,
 # oppure fallo eseguire a Claude con l'MCP di DaVinci Resolve (run_script).
@@ -318,7 +318,7 @@ for clip in clips(pool.GetRootFolder()):
         if not 0 <= f < length:
             continue
         found[m["id"]].append(name)
-        key = "segna:" + m["id"]
+        key = "marker:" + m["id"]
         if key in have:
             continue
         dur = max(1, min(round(m["d"] * n), length - f))
@@ -332,12 +332,12 @@ result = {
     "marker_su_clip": {tod(m["t"]) + " " + m["name"]: found[m["id"]] for m in DATA["markers"] if found[m["id"]]},
     "senza_clip": [tod(m["t"]) + " " + m["name"] + " - " + m["note"] for m in missing],
 }
-print("Segna: aggiunti %d marker; %d marker senza nessuna clip con quel timecode." % (added, len(missing)))
+print("Marker: aggiunti %d marker; %d marker senza nessuna clip con quel timecode." % (added, len(missing)))
 `;
 }
 function toPrompt(s) {
   const list = rows(s);
-  return `# Marker di Segna da mettere in DaVinci Resolve
+  return `# Marker da mettere in DaVinci Resolve
 
 Ciao Claude, usa l'MCP di DaVinci Resolve per mettere questi marker sulle clip del progetto aperto.
 
@@ -408,7 +408,7 @@ const A = {
   export: exportDlg,
   xdl: b => { const s = P(), [, , , ext, fn, type] = EXPORTS.find(x => x[0] === b.dataset.k); download(fname(s, ext), fn(s), type); },
   xcopy: async () => { try { await navigator.clipboard.writeText(toPrompt(P())); toast(tr('Prompt copiato: incollalo in Claude')); } catch (e) { download(fname(P(), 'md'), toPrompt(P()), 'text/markdown'); } },
-  sjson: () => download(fname(P(), 'json'), JSON.stringify({app:'segna', session:P()}, null, 1), 'application/json'),
+  sjson: () => download(fname(P(), 'json'), JSON.stringify({app:'marker', session:P()}, null, 1), 'application/json'),
   imp: () => $('#impf').click(),
   lang: () => switchLang($('#lang').value)
 };
@@ -423,23 +423,23 @@ document.addEventListener('keydown', e => { // 1–9: i pulsanti, I: intervallo 
 $('#impf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
-    const d = JSON.parse(await f.text()); if (d.app !== 'segna' || !Array.isArray(d.session?.marks)) throw 0;
+    const d = JSON.parse(await f.text()); if (!['marker', 'segna'].includes(d.app) || !Array.isArray(d.session?.marks)) throw 0;
     const s = fixS({...d.session, id:uid()}); S.sessions[s.id] = s; save(); renderHome(); toast(tr('Sessione importata'));
-  } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Segna.')); }
+  } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Marker.')); }
 });
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
 
 $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
-setLang(localStorage.getItem('sg.lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
-go(sessionStorage.getItem('sg.screen') || 'home');
+setLang(localStorage.getItem('mk.lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
+go(sessionStorage.getItem('mk.screen') || 'home');
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: timecode avanti e indietro, export dell'esempio coerenti
 console.assert(tc(at3(10, 42, 7) + 12 / 25, '25') === '10:42:07:12' && tc2s('10:42:07:12', '25') === at3(10, 42, 7) + 12 / 25 && tc2s('10420712', '25') === tc2s('10;42;07;12', '25')
-  && tc2s('25:00:00:00', '25') === null && tc2s('10:00:00:25', '25') === null && tc(-1, '25') === '23:59:59:00' && tc(3600.5, '23.976') === '01:00:00:12', 'segna tc self-check failed');
+  && tc2s('25:00:00:00', '25') === null && tc2s('10:00:00:25', '25') === null && tc(-1, '25') === '23:59:59:00' && tc(3600.5, '23.976') === '01:00:00:12', 'marker tc self-check failed');
 function at3(h, m, s) { return h * 3600 + m * 60 + s; }
 console.assert((() => { const s = example(), e = toEDL(s), x = toFCPXML(s), c = toCSV(s), py = toPY(s);
   return e.includes('001  001      V     C        09:12:04:10 09:12:04:11') && /\|C:ResolveColorCyan \|M:[^|]+ - Barca/.test(e) && e.includes('|D:1150')
     && x.includes('<marker start="828110/25s"') && (x.match(/<marker /g) || []).length === 7 && c.split('\r\n').length === 8 && /09:26:40:05,09:27:26:05,1150,[^,]+,Cyan/.test(c)
-    && py.includes('"color": "Green"') && py.includes('"note": "Ciak 4/3'); })(), 'segna export self-check failed');
+    && py.includes('"color": "Green"') && py.includes('"note": "Ciak 4/3'); })(), 'marker export self-check failed');

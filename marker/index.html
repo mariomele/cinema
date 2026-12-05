@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Segna · Marker col timecode</title>
+<title>Marker · Timecode ora del giorno</title>
 <meta name="description" content="Marker col timecode ora del giorno presi sul set con un tocco, poi messi sulle clip in DaVinci Resolve, Final Cut o Premiere.">
 <meta name="theme-color" content="#101113">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Segna">
+<meta name="apple-mobile-web-app-title" content="Marker">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-screen="home">
 <header class="bar">
   <button class="home" data-a="back" aria-label="Indietro">←</button>
-  <h1 id="ttl" class="notr">Segna</h1>
+  <h1 id="ttl" class="notr">Marker</h1>
   <div class="btns" data-on="home">
     <button data-a="news" class="pri">+ Nuova sessione</button>
     <button data-a="example">Esempio</button>
-    <button data-a="imp" title="Una sessione JSON scaricata da Segna">Importa</button>
+    <button data-a="imp" title="Una sessione JSON scaricata da Marker">Importa</button>
   </div>
   <div class="btns" data-on="sess">
     <button data-a="settings">Sessione</button>
@@ -32,7 +32,7 @@
 <section id="home" class="screen" data-on="home" aria-label="Sessioni">
   <div class="intro">
     <h2>Un tocco sul set, il marker sulla clip.</h2>
-    <p>Mentre giri tocchi un pulsante colorato e Segna annota il timecode ora del giorno, con una nota se serve. A fine giornata esporti i marker: un prompt per Claude li mette sulle clip di DaVinci Resolve tramite MCP, oppure usi lo script Python, l'EDL, l'FCPXML o il CSV. Funziona offline: i dati restano sul tuo dispositivo.</p>
+    <p>Mentre giri tocchi un pulsante colorato e Marker annota il timecode ora del giorno, con una nota se serve. A fine giornata esporti i marker: un prompt per Claude li mette sulle clip di DaVinci Resolve tramite MCP, oppure usi lo script Python, l'EDL, l'FCPXML o il CSV. Funziona offline: i dati restano sul tuo dispositivo.</p>
   </div>
   <div id="slist" class="pgrid"></div>
 </section>

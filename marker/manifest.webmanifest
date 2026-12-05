@@ -1,6 +1,6 @@
 {
-  "name": "Segna · Marker col timecode",
-  "short_name": "Segna",
+  "name": "Marker · Timecode ora del giorno",
+  "short_name": "Marker",
   "description": "Marker col timecode ora del giorno presi sul set con un tocco, poi messi sulle clip in DaVinci Resolve, Final Cut o Premiere.",
   "lang": "it",
   "start_url": "./",
