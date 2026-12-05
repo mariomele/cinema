@@ -118,7 +118,7 @@ function render() {
   const s = P(), sc = document.body.dataset.screen;
   $('#ttl').textContent = sc === 'sess' && s ? s.title : 'Marker';
   if (sc === 'home') return renderHome();
-  $('#roll').value = rollOf(s); $('#clip').value = partOf(s); renderPads(); renderList(); tick();
+  renderFn(); renderPads(); renderList(); tick();
 }
 function renderHome() {
   const list = Object.values(S.sessions).sort((a, b) => b.upd - a.upd);
@@ -167,11 +167,41 @@ function tick() {
 
 // ---------- marker ----------
 const incClip = v => String(v || '').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, +m + 1)).padStart(m.length, '0')); // C0012 → C0013, come in Script Supervisor
-// nome file = roll + clip (A001 + C007 = A001C007), ognuno con i suoi − e +. s.cr è il roll; le sessioni vecchie lo ricavano dal nome
-const ROLLPART = /^[A-Z]+\d+(?=[A-Z]+\d)/i;
-const rollOf = s => s.cr ?? (ROLLPART.exec(s.clip || '') || [''])[0];
-const partOf = s => { const r = rollOf(s), v = s.clip || ''; return r && v.toUpperCase().startsWith(r.toUpperCase()) ? v.slice(r.length) : v; };
-const setCR = (s, r, c) => { s.cr = r; s.clip = r + c; save(); $('#roll').value = r; $('#clip').value = c; };
+// nome file standard in quattro blocchi A-001-C-001 (lettera roll, roll, lettera clip, clip), ognuno su una rotella; vuoto = senza nome file
+const FN = /^([A-Z])(\d{3})([A-Z])(\d{3})$/i, LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], N999 = Array.from({length: 999}, (_, i) => String(i + 1).padStart(3, '0'));
+const fnParts = v => { const m = FN.exec(v || ''); return m ? m.slice(1).map(x => x.toUpperCase()) : ['A', '001', 'C', '001']; };
+function renderFn() {
+  const s = P(), box = $('#fn'), p = fnParts(s.clip), what = ['Lettera roll', 'Roll', 'Lettera clip', 'Clip'];
+  box.closest('.fnrow').classList.toggle('off', !s.clip);
+  box.innerHTML = [LETTERS, N999, LETTERS, N999].map((l, i) => `<div class="cdial" data-i="${i}">${l.map(x => `<div class="di" data-v="${x}">${x}</div>`).join('')}</div>`).join('');
+  box.querySelectorAll('.cdial').forEach(el => { const i = +el.dataset.i;
+    dial(el, p[i], v => { const before = s.clip, q = fnParts(s.clip); q[i] = v; s.clip = q.join(''); save(); box.closest('.fnrow').classList.remove('off');
+      toast(`${tr('Nome file')} → ${s.clip}`, () => { s.clip = before; save(); renderFn(); }); }, tr(what[i])); });
+}
+// rotella che si apre col tocco (come in Script Supervisor): chiusa non ruba lo scorrimento della pagina
+let liveDial = null;
+const lockDial = () => { const d = liveDial; liveDial = null; d?.lock(); };
+document.addEventListener('pointerdown', e => { if (liveDial && !liveDial.el.contains(e.target)) lockDial(); }, true);
+function dial(el, sel, onPick, label) {
+  const items = [...el.querySelectorAll('.di')], mid = x => x.offsetTop + x.offsetHeight / 2;
+  let cur = items.find(x => x.dataset.v === sel) || items[0], t = 0, idle = 0, live = false;
+  const mark = () => { items.forEach(x => x.classList.toggle('on', x === cur)); el.setAttribute('aria-valuetext', cur.textContent); };
+  const centre = smooth => el.scrollTo({top: mid(cur) - el.clientHeight / 2, behavior: smooth ? 'smooth' : 'auto'});
+  const pick = x => { if (x === cur) return; const old = cur.dataset.v; cur = x; mark(); navigator.vibrate?.(4); onPick(x.dataset.v, old); };
+  const self = {el, lock() { live = false; clearTimeout(idle); el.classList.replace('live', 'lock'); el.setAttribute('aria-expanded', 'false'); requestAnimationFrame(() => centre()); }};
+  const rest = () => { clearTimeout(idle); idle = setTimeout(() => { if (liveDial === self) lockDial(); }, 2500); };
+  const open = () => { lockDial(); live = true; liveDial = self; el.classList.replace('lock', 'live'); el.setAttribute('aria-expanded', 'true'); requestAnimationFrame(() => centre()); rest(); };
+  el.classList.add('lock'); el.tabIndex = 0; el.setAttribute('role', 'spinbutton'); el.setAttribute('aria-expanded', 'false'); el.setAttribute('aria-label', label);
+  mark(); centre(); requestAnimationFrame(() => centre());
+  el.addEventListener('click', e => { if (!live) { open(); return; } const x = e.target.closest('.di'); if (x && x !== cur) { pick(x); centre(true); } rest(); });
+  el.addEventListener('keydown', e => { const d = {ArrowUp: -1, ArrowDown: 1}[e.key];
+    if (d) { e.preventDefault(); pick(items[Math.max(0, Math.min(items.length - 1, items.indexOf(cur) + d))]); centre(); if (live) rest(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); live ? lockDial() : open(); }
+    else if (e.key === 'Escape' && live) { e.preventDefault(); lockDial(); } });
+  el.addEventListener('scroll', () => { if (!live) return; rest(); clearTimeout(t); t = setTimeout(() => {
+    if (!live || !el.isConnected || !el.clientHeight) return;
+    const c = el.scrollTop + el.clientHeight / 2; pick(items.reduce((a, b) => Math.abs(mid(b) - c) < Math.abs(mid(a) - c) ? b : a)); }, 110); }, {passive:true});
+}
 const decClip = v => String(v || '').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, +m - 1)).padStart(m.length, '0'));
 const nextP = s => s.last && s.presets.some(p => p.id === s.last) ? s.last : s.presets[0].id;
 const synced = s => !!(s.syncAt || s.off);
@@ -187,7 +217,7 @@ function mark(pid, d = 0) {
 const pending = s => s.pend && !s.open && s.marks.find(m => m.id === s.pend && m.p == null);
 function range() {
   const s = P(), o = s.open && s.marks.find(m => m.id === s.open);
-  if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; if (o.p == null) s.pend = o.id; if (partOf(s) && !s.recs?.length && !s.rec) setCR(s, rollOf(s), incClip(partOf(s))); save(); renderList(); navigator.vibrate?.([20, 40, 20]); return toast(tr(`Intervallo chiuso · ${hms(o.d)}`)); }
+  if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; if (o.p == null) s.pend = o.id; if (s.clip && !s.recs?.length && !s.rec) { s.clip = incClip(s.clip); renderFn(); } save(); renderList(); navigator.vibrate?.([20, 40, 20]); return toast(tr(`Intervallo chiuso · ${hms(o.d)}`)); }
   const n = $('#note'), m = {id:uid(), t:tod(s), d:0, p:null, note:n.value.trim(), clip:s.clip || ''};
   s.marks.push(m); s.open = m.id; s.pend = null; n.value = ''; save(); renderList(); navigator.vibrate?.(25);
   toast(tr('Intervallo iniziato'), () => { s.marks = s.marks.filter(x => x !== m); if (s.open === m.id) s.open = null; save(); renderList(); });
@@ -196,8 +226,8 @@ function range() {
 function rec() {
   const s = P(), clip = s.clip;
   if (s.rec) { const r = s.rec; r.d = Math.max(1 / nom(s.fps), tod(s) - r.t); (s.recs = s.recs || []).push(r); s.rec = null;
-    if (partOf(s)) setCR(s, rollOf(s), incClip(partOf(s))); save(); renderList(); navigator.vibrate?.([20, 40, 20]);
-    return toast(`${tr('Stop')} · ${hms(r.d)}`, () => { s.recs = s.recs.filter(x => x !== r); r.d = 0; s.rec = r; if (clip !== s.clip) setCR(s, rollOf(s), partOf({clip, cr:s.cr})); save(); renderList(); }); }
+    if (s.clip) { s.clip = incClip(s.clip); renderFn(); } save(); renderList(); navigator.vibrate?.([20, 40, 20]);
+    return toast(`${tr('Stop')} · ${hms(r.d)}`, () => { s.recs = s.recs.filter(x => x !== r); r.d = 0; s.rec = r; if (clip !== s.clip) { s.clip = clip; renderFn(); } save(); renderList(); }); }
   const r = {id:uid(), t:tod(s), d:0, clip:s.clip || ''}; s.rec = r; save(); renderList(); navigator.vibrate?.(25);
   toast(`Rec · ${tc(r.t, s.fps)}`, () => { if (s.rec === r) s.rec = null; save(); renderList(); });
 }
@@ -602,10 +632,7 @@ const A = {
   tcok: () => { const s = P(), v = tc2s($('#tcv').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); setOff(s, v - todAt(shotAt)); settings(); toast(tr('Allineato alla foto')); },
   ltc: () => { if (LTC.on) { LTC.stop(); LTC.msg = ''; settings(); } else ltcStart(); },
   pads: padsDlg,
-  cnext: () => { const s = P(); setCR(s, rollOf(s), incClip(partOf(s) || 'C000')); },
-  cprev: () => { const s = P(); setCR(s, rollOf(s), decClip(partOf(s))); },
-  rnext: () => { const s = P(); setCR(s, incClip(rollOf(s) || 'A000'), partOf(s)); },
-  rprev: () => { const s = P(); setCR(s, decClip(rollOf(s)), partOf(s)); },
+  fnclear: () => { const s = P(), before = s.clip; if (!before) return; s.clip = ''; save(); renderFn(); toast(tr('Marker senza nome file'), () => { s.clip = before; save(); renderFn(); }); },
   pcol: b => { const pal = b.parentElement.querySelector('.pal'); pal.hidden = !pal.hidden; b.setAttribute('aria-expanded', !pal.hidden); },
   pset: b => { // in posto, senza ridisegnare: il fuoco resta sul colore scelto
     const row = b.closest('[data-pid]'), p = P().presets.find(x => x.id === row.dataset.pid); p.color = b.dataset.c; save();
@@ -632,9 +659,6 @@ document.addEventListener('beforeinput', e => { // le cifre si aggiungono a dest
 document.addEventListener('input', e => { if (isTcm(e.target)) e.target.value = tcMask(e.target.value); }); // incolla e tastiere che non mandano beforeinput
 document.addEventListener('focusin', e => { const el = e.target; if (isTcm(el)) { el.dataset.v0 = el.value; setTimeout(() => el.setSelectionRange(11, 11)); } });
 document.addEventListener('focusout', e => { const el = e.target; if (isTcm(el) && el.value !== el.dataset.v0) el.dispatchEvent(new Event('change', {bubbles: true})); });
-$('#roll').addEventListener('change', e => { const s = P(); setCR(s, e.target.value.trim(), partOf(s)); });
-// un nome intero (A002C014) scritto nel campo clip si divide da solo fra roll e clip
-$('#clip').addEventListener('change', e => { const s = P(), v = e.target.value.trim(), r = (ROLLPART.exec(v) || [''])[0]; setCR(s, r || rollOf(s), v.slice(r.length)); });
 $('#note').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mark(nextP(P())); } });
 document.addEventListener('keydown', e => { // 1–9: i pulsanti, I: intervallo, R: rec (da computer o con una tastiera bluetooth)
   if (document.body.dataset.screen !== 'sess' || $('#dlg').open || e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -683,6 +707,6 @@ function ltcSignal(sr, fps, start, count) { // generatore di prova: count fotogr
 console.assert(['25', '24', '29.97'].every(fps => { const got = [], x = ltcSignal(48000, fps, at3(10, 42, 7) + 12 / nom(fps), 6); ltcDecoder(48000, fps, t => got.push(`${pad(t.h)}:${pad(t.m)}:${pad(t.s)}:${pad(t.f)}`))(x);
   return got.length === 6 && got[0] === '10:42:07:12' && got[5] === '10:42:07:17'; }), 'marker ltc self-check failed');
 console.assert(tcInText('TC 1O:42:O7:12 REC', '25') === '10:42:07:12' && tcInText('10 42 07 12', '25') === '10:42:07:12' && tcInText('25:00:00:00', '25') === null && tcInText('10:42:07:27', '25') === null, 'marker ocr self-check failed');
-{ const t = {clip:'A001C009'}; console.assert(rollOf(t) === 'A001' && partOf(t) === 'C009' && partOf({cr:'A001', clip:'A001'}) === '', 'marker roll split self-check failed'); }
+console.assert(fnParts('b002c014').join('') === 'B002C014' && fnParts('C0001').join('') === 'A001C001', 'marker file name self-check failed');
 console.assert(incClip('A001C009') === 'A001C010' && incClip('C0099') === 'C0100' && decClip('C0001') === 'C0001' && incClip('') === '', 'marker clip self-check failed');
 console.assert(tcMask('00:00:00:001') === '00:00:00:01' && tcMask('00:00:00:0') === '00:00:00:00' && tcMask('10420700') === '10:42:07:00', 'marker tc mask self-check failed');

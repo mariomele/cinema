@@ -452,6 +452,10 @@ const fileName = (v, roll) => { const m = /^C?(\d+)$/i.exec(v = String(v || '').
 function fillCams(s) { const mp = ROLLPART.exec(s.clip || ''); if (!mp) return;
   const w = (/\d+$/.exec(s.clip) || ['001'])[0].length;
   camsOf(s).forEach(c => { if (clipFor(s, c)) return; const r = cardFor(s, c) || c + '001'; if (c === s.cam) s.card = r; else (s.xcards = s.xcards || {})[c] = r; setClip(s, c, r + 'C' + '1'.padStart(w, '0')); }); }
+// standard file name in four blocks A-001-C-001 (camera/roll letter, roll, clip letter, clip), each on its own drum
+const FN = /^([A-Z])(\d{3})([A-Z])(\d{3})$/i, LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], N999 = Array.from({length: 999}, (_, i) => String(i + 1).padStart(3, '0'));
+const fnParts = (v, c, card) => { const m = FN.exec(v || ''); if (m) return m.slice(1).map(x => x.toUpperCase());
+  const r = /^([A-Z])(\d{3})$/i.exec(card || ''); return [r ? r[1].toUpperCase() : (c || 'A'), r ? r[2] : '001', 'C', '001']; };
 const decClip = v => String(v||'').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, Number(m)-1)).padStart(m.length, '0'));
 const camChips = (o, act = 'camt') => PRESETS.cam.map(v => `<button type="button" class="chip camc ${camsOf(o).includes(v) ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${camsOf(o).includes(v)}">${v}</button>`).join('');
 const stepNum = (v, d) => { const n = String(v).match(/^(.*?)(\d+)$/); if (!n) return v; return n[1] + Math.max(1, Number(n[2]) + d); };
@@ -560,9 +564,10 @@ function vCiak() { mkMeta();
     <div class="clips"><div class="chead"><span>Cam</span><span>Roll</span><span>Nome file</span></div>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c), cd = main ? s.card : cardFor(s, c);
       const inputs = `<input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><input class="cfile" id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${esc((cd || (c || 'A') + '001') + 'C001')}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}">`;
       const drum = (kind, cur, list) => `<div class="cdial rd" data-kind="${kind}" data-c="${esc(c)}">${list.map(x => `<div class="di" data-v="${esc(x)}">${esc(x)}</div>`).join('')}</div>`;
-      const typing = rollType || !v;
-      return `<div class="rrow ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i>${typing ? inputs
-        : drum('card', cd, camOptions('card', {cam: c || 'A', card: cd})) + drum('clip', v, clipRange(v))}${v ? `<button type="button" class="cmore" data-a="rolltype" aria-label="${typing ? 'Usa i rulli' : 'Scrivi a mano'}">${typing ? '↕' : '✎'}</button>` : '<span></span>'}</div>`; }).join('')}</div>
+      const std = !v || FN.test(v), typing = rollType || !std, fp = fnParts(v, c, cd);
+      const fdrum = (i, list) => `<div class="cdial rd" data-kind="fn" data-i="${i}" data-c="${esc(c)}">${list.map(x => `<div class="di" data-v="${x}">${x}</div>`).join('')}</div>`;
+      return `<div class="rrow ${typing ? '' : 'fn'} ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i>${typing ? inputs
+        : fdrum(0, LETTERS) + fdrum(1, N999) + fdrum(2, LETTERS) + fdrum(3, N999)}<button type="button" class="cmore" data-a="rolltype" aria-label="${typing ? 'Usa i rulli' : 'Scrivi a mano'}">${typing ? '↕' : '✎'}</button></div>`; }).join('')}</div>
     <div class="cardnew"><span>Card piena?</span>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => `<button type="button" class="chip" data-a="card+" ${c ? `data-c="${esc(c)}"` : ''}>Nuova card${c ? ' ' + esc(c) : ''}</button>`).join('')}</div>
     ${s.clip || p.noClip ? '' : '<div class="cliphint"><p>Scrivi il nome della prossima clip (es. A001C001 o C001): poi avanza da sola a ogni take.</p><button type="button" data-a="noclip">Non uso i nomi file</button></div>'}
     </div>
@@ -597,7 +602,14 @@ function vCiak() { mkMeta();
   const ld = document.querySelector('#v-ciak .ld'); if (ld) dial(ld, s.lens || '', (v, old) => { s.lens = v; pushRecent('lens', v); save(); $('#setupSum').textContent = slateSetup(s);
     toast(`Ottica → ${v ? shortLens(v) : 'nessuna'}`, 'Annulla', () => { s.lens = old; save(); vCiak(); }); }, 'Ottica');
   // roll / file drums: save at once, no redraw (keeps the drum under the finger)
-  document.querySelectorAll('#v-ciak .rd').forEach(el => { const c = el.dataset.c || s.cam;
+  document.querySelectorAll('#v-ciak .rd[data-kind="fn"]').forEach(el => { const c = el.dataset.c || s.cam, i = +el.dataset.i;
+    // one block changes, the others stay; the roll (card) is always the first two blocks
+    const set = name => { setClip(s, c, name); const r = name.slice(0, 4); if (c === s.cam) s.card = r; else (s.xcards = s.xcards || {})[c] = r; save();
+      el.closest('.rrow')?.classList.remove('need'); };
+    const what = ['Lettera roll', 'Roll', 'Lettera clip', 'Clip'][i] + ' cam ' + (c || 'A');
+    dial(el, fnParts(clipFor(s, c), c, cardFor(s, c))[i], v => { const before = clipFor(s, c), p = fnParts(before, c, cardFor(s, c)); p[i] = v; const name = p.join(''); set(name);
+      toast(`${what} → ${name}`, 'Annulla', () => { setClip(s, c, before); if (before) { const r = before.slice(0, 4); if (c === s.cam) s.card = r; else s.xcards[c] = r; } save(); vCiak(); }); }, what); });
+  document.querySelectorAll('#v-ciak .rd:not([data-kind="fn"])').forEach(el => { const c = el.dataset.c || s.cam;
     const set = v => { if (el.dataset.kind === 'clip') setClip(s, c, v); else { if (c === s.cam) s.card = v; else (s.xcards = s.xcards || {})[c] = v;
       const f = clipFor(s, c), nf = rollSwap(f, v); if (nf !== f) { setClip(s, c, nf); save(); return vCiak(); } } save(); };
     const what = (el.dataset.kind === 'clip' ? 'Nome file' : 'Roll') + ' cam ' + (c || 'A');

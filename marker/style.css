@@ -186,3 +186,19 @@ body:not([data-screen=home]) .home .hub,body[data-screen=home] .home .bk{display
 .recb,.recrow{--c:#e8513a}
 .range.recb.live{--c:#e8513a}
 .recb{min-height:52px;font-size:16px}
+/* nome file in quattro rotelle A-001-C-001: chiuse si toccano per aprirle, poi si scorrono */
+.fnrow{display:flex;align-items:center;gap:8px}
+.fnl{font-size:14px;flex:none}
+.fn{flex:1;display:grid;grid-template-columns:.75fr 1.1fr .75fr 1.1fr;gap:4px;min-width:0}
+.fnx{flex:none;width:44px;min-height:44px;padding:0;font-size:16px;color:var(--mute)}
+.fnrow.off .fn{opacity:.45}
+.fnrow.off .fnx{visibility:hidden}
+.cdial{position:relative;min-width:0;height:48px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;
+  border-radius:10px;background:var(--s2);border:1px solid var(--line);box-shadow:inset 0 7px 6px -6px rgba(0,0,0,.45),inset 0 -7px 6px -6px rgba(0,0,0,.45);touch-action:pan-y}
+.cdial::-webkit-scrollbar{display:none}
+.cdial .di{height:46px;line-height:46px;scroll-snap-align:center;text-align:center;font:700 22px/46px BC,"Arial Narrow",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.cdial.lock{overflow:hidden;cursor:pointer}
+.cdial.live{height:140px;margin:-46px 0;z-index:6;background:var(--s1);box-shadow:0 0 0 2px var(--ink),0 14px 30px -12px rgba(0,0,0,.6)}
+.cdial.live .di{color:var(--mute);transition:color .15s}
+.cdial.live .di.on{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.cdial.live .di{transition:none}}
