@@ -26,26 +26,31 @@
   --case:#0c0c0d;--cell:#0c0c0d;--ink:#ecebe8;--mute:#9b978f;--rule:#262524;
   --t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa;
   color-scheme:dark;
+  --ink-hi:#fff;--hover:#ffffff0a;
+  --font-display:BC,"Arial Narrow",sans-serif;--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ease-out:cubic-bezier(.16,1,.3,1);--dur:.2s;
+  --ph-frame:#3a3836;--ph-ground:#161514;--ph-screen:#22201e;--ph-line:#55524d;--ph-bar:#2c2a28;--ph-home-a:#2b2a3a;--ph-home-b:#1b1a19;
 }
 *{box-sizing:border-box;min-width:0}
 ::selection{background:var(--ink);color:var(--case)}
+html,body{overflow-x:clip}
 html{background:var(--case)}
 body{margin:0;color:var(--ink);background:var(--case);
-  font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+  font:17px/1.5 var(--font-body);min-height:100dvh;display:flex;flex-direction:column}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 main{width:100%;max-width:1080px;margin:0 auto;padding:clamp(28px,6vw,72px) max(18px,env(safe-area-inset-left)) 24px;flex:1}
 
-h1{font:700 clamp(64px,13vw,132px)/.86 BC,"Arial Narrow",sans-serif;margin:0;letter-spacing:.01em;text-transform:uppercase}
+h1{font:700 clamp(64px,13vw,132px)/.86 var(--font-display);margin:0;letter-spacing:.01em;text-transform:uppercase}
 .lead{font-size:clamp(17px,2vw,20px);max-width:44ch;margin:18px 0 0;color:var(--mute);text-wrap:pretty}
 .lead b{font-weight:600;color:var(--ink)}
 .cta{margin:32px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
 .cta.again{margin-top:clamp(28px,4vw,40px)}
 .ctanote{color:var(--mute);font-size:15px;max-width:34ch}
 .logo{display:block;width:clamp(64px,9vw,88px);height:auto;margin:0 0 18px}
-.open{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:0 28px 0 20px;background:var(--ink);color:var(--case);font-weight:600;font-size:19px;text-decoration:none;transition:background-color .2s}
-.open:hover{background:#fff}
-.open svg{transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.open{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:0 28px 0 20px;background:var(--ink);color:var(--case);font-weight:600;font-size:19px;text-decoration:none}
+.open:hover{background:var(--ink-hi)}
+.open svg{transition:transform .2s var(--ease-out)}
 .open:hover svg{transform:translateX(3px)}
 
 /* le app: un provino a contatto. Le celle sono divise da un filetto; le app che passano dati alle altre hanno le celle grandi; l'ordine resta quello del lavoro */
@@ -55,10 +60,8 @@ h1{font:700 clamp(64px,13vw,132px)/.86 BC,"Arial Narrow",sans-serif;margin:0;let
 .bento .xl{grid-column:span 2;grid-row:span 2}
 .bento .w{grid-column:span 2}
 .bento .full{grid-column:1/-1}
-.card{--k:10%;flex:1;display:flex;flex-direction:column;color:var(--ink);background:color-mix(in oklab,var(--c) var(--k),var(--cell));transition:background-color .2s cubic-bezier(.16,1,.3,1)}
+.card{--k:10%;flex:1;display:flex;flex-direction:column;color:var(--ink);background:color-mix(in oklab,var(--c) var(--k),var(--cell));transition:none}
 .xl .card{--k:14%}
-.card:hover,.card[open]{--k:18%}
-.xl .card:hover,.xl .card[open]{--k:22%}
 .card summary{list-style:none;cursor:pointer;flex:1;display:flex;flex-direction:column;gap:6px;padding:18px 20px 20px}
 .card summary::-webkit-details-marker{display:none}
 .card summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
@@ -66,8 +69,8 @@ h1{font:700 clamp(64px,13vw,132px)/.86 BC,"Arial Narrow",sans-serif;margin:0;let
 .card .more p{margin:0}
 .card .top{display:flex;align-items:center;gap:10px;margin-bottom:auto;padding-bottom:20px}
 .card img{width:40px;height:40px;border-radius:10px;flex:none}
-.card .no{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:var(--c);font-variant-numeric:tabular-nums}
-.card .go{width:18px;height:18px;flex:none;color:var(--c);transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.card .no{margin-left:auto;font:500 12px/1 var(--font-mono);letter-spacing:.06em;color:var(--c);font-variant-numeric:tabular-nums}
+.card .go{width:18px;height:18px;flex:none;color:var(--c);transition:transform .2s var(--ease-out)}
 .card[open] .go{transform:rotate(180deg)}
 .nm{font-weight:600;font-size:19px;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
 .job{font-size:14.5px;line-height:1.4;color:var(--mute);text-wrap:pretty}
@@ -102,21 +105,21 @@ h1{font:700 clamp(64px,13vw,132px)/.86 BC,"Arial Narrow",sans-serif;margin:0;let
 .shots{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-template-columns:repeat(4,minmax(128px,1fr));gap:clamp(12px,2vw,22px);counter-reset:st;overflow-x:auto;scroll-snap-type:x mandatory}
 .shots li{counter-increment:st;scroll-snap-align:start;min-width:0}
 .shots p{margin:10px 0 0;color:var(--mute);font-size:14.5px;line-height:1.35;text-wrap:pretty}
-.shots p::before{content:counter(st);display:inline-block;width:22px;height:22px;margin-right:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--mute);color:var(--ink);font:600 12px/22px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center}
+.shots p::before{content:counter(st);display:inline-block;width:22px;height:22px;margin-right:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--mute);color:var(--ink);font:600 12px/22px var(--font-mono);text-align:center}
 .shots p b{color:var(--ink);font-weight:600}
 /* telefono disegnato: cornice, schermo, barre; .hit è il punto da toccare */
-.ph{position:relative;aspect-ratio:9/16;max-width:170px;border:2px solid #3a3836;border-radius:22px;background:#161514;overflow:hidden;display:flex;flex-direction:column;padding:16px 8px 10px}
-.ph::before{content:'';position:absolute;top:6px;left:50%;width:34%;height:5px;border-radius:9px;background:#3a3836;transform:translateX(-50%)}
+.ph{position:relative;aspect-ratio:9/16;max-width:170px;border:2px solid var(--ph-frame);border-radius:22px;background:var(--ph-ground);overflow:hidden;display:flex;flex-direction:column;padding:16px 8px 10px}
+.ph::before{content:'';position:absolute;top:6px;left:50%;width:34%;height:5px;border-radius:9px;background:var(--ph-frame);transform:translateX(-50%)}
 .scr{flex:1;border-radius:8px;display:flex;flex-direction:column;gap:7px;padding:9px}
-.scr.app{background:#22201e}
-.scr.app b{display:block;height:14px;border-radius:3px;background:#55524d}
-.scr.app b:nth-child(2){width:70%;background:#3a3836}.scr.app b:nth-child(3){width:85%;background:#3a3836}
-.scr.dim{background:#22201e;opacity:.35}
-.scr.home{display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:7px;background:linear-gradient(160deg,#2b2a3a,#1b1a19)}
-.scr.home i{aspect-ratio:1;border-radius:7px;background:var(--c,#3a3836);opacity:.55}
+.scr.app{background:var(--ph-screen)}
+.scr.app b{display:block;height:14px;border-radius:3px;background:var(--ph-line)}
+.scr.app b:nth-child(2){width:70%;background:var(--ph-frame)}.scr.app b:nth-child(3){width:85%;background:var(--ph-frame)}
+.scr.dim{background:var(--ph-screen);opacity:.35}
+.scr.home{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:7px;background:linear-gradient(160deg,var(--ph-home-a),var(--ph-home-b))}
+.scr.home i{aspect-ratio:1;border-radius:7px;background:var(--c,var(--ph-frame));opacity:.55}
 .scr.home i.new{opacity:1;background:none;box-shadow:0 0 0 2px var(--ink)}
 .scr.home i.new img{width:100%;height:100%;border-radius:7px;display:block}
-.sbar,.tbar{display:flex;align-items:center;gap:6px;height:28px;padding:0 6px;border-radius:9px;background:#2c2a28;margin-top:7px;color:var(--ink)}
+.sbar,.tbar{display:flex;align-items:center;gap:6px;height:28px;padding:0 6px;border-radius:9px;background:var(--ph-bar);margin-top:7px;color:var(--ink)}
 .tbar{margin:0 0 7px}
 .url{flex:1;min-width:0;font-size:11px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden}
 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -124,7 +127,7 @@ h1{font:700 clamp(64px,13vw,132px)/.86 BC,"Arial Narrow",sans-serif;margin:0;let
 .hit{display:inline-flex;align-items:center;gap:6px;border-radius:7px;color:var(--case);background:var(--ink);box-shadow:0 0 0 3px rgba(236,235,232,.3);animation:tap 1.6s ease-in-out infinite}
 .sbar .hit,.tbar .hit{padding:3px}
 @keyframes tap{50%{box-shadow:0 0 0 7px rgba(236,235,232,0)}}
-.sheet,.menu{position:absolute;display:flex;flex-direction:column;gap:2px;background:#2c2a28;font-size:11px;color:var(--ink)}
+.sheet,.menu{position:absolute;display:flex;flex-direction:column;gap:2px;background:var(--ph-bar);font-size:11px;color:var(--ink)}
 .sheet{left:6px;right:6px;bottom:8px;border-radius:12px;padding:6px}
 .menu{right:8px;top:48px;width:72%;border-radius:8px;padding:5px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 .sheet span,.menu span{padding:7px 6px;border-radius:6px;line-height:1.2}
@@ -164,6 +167,17 @@ footer a:hover{text-decoration-color:currentColor}
 .bento li:has(.card:not([open])){align-self:stretch}
 .upd{max-width:62ch;margin-top:28px}.upd h3{margin:20px 0 6px}
 .langbar{display:flex;justify-content:flex-end;margin:-8px 0 12px}.langsel{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:999px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.8}
+
+/* schede: la tinta più forte è uno strato del colore dell'app che cambia solo opacità */
+.card{position:relative;isolation:isolate}
+.card::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--c);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease-out)}
+.card:hover::before,.card[open]::before{opacity:.09}
+.card:has(summary:active)::before{opacity:.14}
+.open{transition:transform var(--dur) var(--ease-out)}
+.open:active{transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce){.card::before,.open{transition:none}}
+
+h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
 </style>
 </head>
 <body>

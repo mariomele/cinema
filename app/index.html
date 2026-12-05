@@ -19,12 +19,17 @@
   --case:#0c0c0d;--cell:#0c0c0d;--ink:#ecebe8;--mute:#9b978f;--rule:#262524;
   --t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa;
   color-scheme:dark;
+  --ink-hi:#fff;--hover:#ffffff0a;
+  --font-display:BC,"Arial Narrow",sans-serif;--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --ease-out:cubic-bezier(.16,1,.3,1);--dur:.2s;
+  --field:#151514;--err:#f0a08f;
 }
 *{box-sizing:border-box;min-width:0}
 ::selection{background:var(--ink);color:var(--case)}
+html,body{overflow-x:clip}
 html{background:var(--case)}
 body{margin:0;color:var(--ink);background:var(--case);
-  font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+  font:17px/1.5 var(--font-body);min-height:100dvh;display:flex;flex-direction:column}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 main{width:100%;max-width:1080px;margin:0 auto;padding:clamp(28px,6vw,72px) max(18px,env(safe-area-inset-left)) 24px;flex:1}
@@ -33,7 +38,7 @@ main{width:100%;max-width:1080px;margin:0 auto;padding:clamp(28px,6vw,72px) max(
 /* home dell'app: barra con ritorno alla presentazione, poi progetti e strumenti */
 main{max-width:1080px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 28px}
-.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--ink);text-decoration:none;font:700 22px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--ink);text-decoration:none;font:700 22px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
 .back svg{width:22px;height:22px}
 .langsel{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:999px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.8}
 .prj{margin-top:0}
@@ -47,9 +52,9 @@ main{max-width:1080px}
 .prj h2{font-weight:600;font-size:clamp(20px,2.2vw,24px);line-height:1.2;letter-spacing:-.01em;margin:0}
 .prj .note{color:var(--mute);margin:6px 0 0;max-width:60ch;font-size:15.5px}
 .btn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
-.btn:hover{background:#ffffff0a}
+.btn:hover{background:var(--hover)}
 .btn.pri{background:var(--ink);color:var(--case);border-color:var(--ink)}
-.btn.pri:hover{background:#fff}
+.btn.pri:hover{background:var(--ink-hi)}
 .lnk{font:inherit;font-size:14px;background:none;border:0;padding:0;color:var(--mute);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule);min-height:32px}
 .lnk:hover{color:var(--ink);text-decoration-color:currentColor}
 .plist{list-style:none;margin:18px 0 0;padding:0 1px 1px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
@@ -58,7 +63,7 @@ main{max-width:1080px}
 .plist .pt:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mute)}
 .plist .pt:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .plist>li.on{position:relative;z-index:1;border-color:var(--ink)}
-.plist .tag{align-self:flex-start;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.plist .tag{align-self:flex-start;font:500 12px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .plist .pm{color:var(--mute);font-size:14px}
 .ptools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;min-height:32px;font-size:13.5px;color:var(--mute)}
 .ptools a{display:block;line-height:0;border-radius:8px}
@@ -67,10 +72,10 @@ main{max-width:1080px}
 .pform{margin-top:18px;border:1px solid var(--rule);padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px 16px}
 .pform label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
 .pform .wide{grid-column:1/-1}
-.pform input{font:inherit;font-size:16px;color:var(--ink);background:#151514;border:1px solid var(--rule);min-height:44px;padding:0 12px;color-scheme:dark}
+.pform input{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--rule);min-height:44px;padding:0 12px;color-scheme:dark}
 .pform input:focus-visible{outline:2px solid var(--ink);outline-offset:0}
 .pform .row{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.pform .err{color:#f0a08f;font-size:14px}
+.pform .err{color:var(--err);font-size:14px}
 .pfound{margin-top:22px}
 .pfound h3{font-weight:600;font-size:16px;margin:0 0 4px}
 .pfound .ptools .btn{margin-left:auto;min-height:40px}
@@ -79,11 +84,10 @@ main{max-width:1080px}
 .tools h2{font-weight:600;font-size:clamp(20px,2.2vw,24px);letter-spacing:-.01em;margin:0 0 16px}
 .tgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
 .tgrid li{display:flex;background:var(--case)}
-.card{--k:10%;flex:1;display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px;color:var(--ink);text-decoration:none;background:color-mix(in oklab,var(--c) var(--k),var(--cell));transition:background-color .2s cubic-bezier(.16,1,.3,1)}
-.card:hover{--k:18%}
+.card{--k:10%;flex:1;display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px;color:var(--ink);text-decoration:none;background:color-mix(in oklab,var(--c) var(--k),var(--cell));transition:none}
 .card:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .card .top{display:flex;align-items:center;gap:10px;margin-bottom:auto;padding-bottom:16px}
-.card .go{width:16px;height:16px;flex:none;color:var(--c);opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s cubic-bezier(.16,1,.3,1)}
+.card .go{width:16px;height:16px;flex:none;color:var(--c);opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s var(--ease-out)}
 .card:hover .go,.card:focus-visible .go{opacity:1;transform:none}
 .nm{font-weight:600;font-size:19px;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
 .job{font-size:14.5px;line-height:1.4;color:var(--mute);text-wrap:pretty}
@@ -94,6 +98,29 @@ main{max-width:1080px}
 footer{max-width:1080px;width:100%;margin:0 auto;padding:clamp(40px,6vw,64px) max(18px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));color:var(--mute);font-size:14px}
 footer b{color:var(--ink);font-weight:600}
 @media (prefers-reduced-motion:reduce){.card,.card .go{transition:none}}
+
+/* la casella intera sceglie il progetto: il titolo può andare a capo senza essere un link su due righe */
+.plist>li{position:relative}
+.plist .pt::after{content:"";position:absolute;inset:0;z-index:0}
+.plist .pt:hover{text-decoration:none}
+.plist>li:has(.pt:hover){background:var(--hover)}
+.plist>li:has(.pt:active){background:color-mix(in oklab,var(--ink) 8%,var(--case))}
+.plist .pt:focus-visible{outline:none}
+.plist>li:has(.pt:focus-visible){outline:2px solid var(--ink);outline-offset:-2px;z-index:2}
+.ptools a,.pact,.plist .tag,.plist .pm{position:relative;z-index:1}
+/* bersagli da 44px: icone e Modifica/Elimina */
+.ptools a{padding:6px;margin:-6px -2px}
+.lnk{min-height:44px}
+.pact{gap:24px}
+/* schede strumenti: tinta più forte come strato che cambia solo opacità */
+.card{position:relative;isolation:isolate}
+.card::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--c);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease-out)}
+.card:hover::before,.card:focus-visible::before{opacity:.09}
+.card:active::before{opacity:.14}
+.btn:active{transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce){.card::before{transition:none}}
+
+h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
