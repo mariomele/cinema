@@ -509,6 +509,15 @@ if (QS.has('demo')) {
   S.cur = p.id; save(); const v = QS.get('demo');
   if (v === 'loc') openLoc(p.locs[0].id); else go('proj', v === 'cmp' ? 'cmp' : 'list');
 } else go(sessionStorage.getItem('ls.screen') || 'home');
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
+fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, t => { const p = example(); p.title = t; S.projects[p.id] = p; save(); examplePhotos(p).then(() => { save(); render(); }, e => console.warn('example photos', e)); open(p.id); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: Londra il 21/6/2024 → alba 03:43 UTC, tramonto 20:21 UTC (calcolatore NOAA); all'equatore l'equinozio dura ~12 h; oltre il circolo polare d'estate il sole non tramonta

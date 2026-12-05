@@ -41,6 +41,8 @@ main{max-width:1080px}
 
 /* progetti condivisi: elenco unico per tutte le app, stessi filetti del provino */
 .prj{margin-top:clamp(36px,6vw,56px)}
+.pbtns{display:flex;gap:10px;flex-wrap:wrap}
+.btn:disabled{opacity:.6;cursor:progress}
 .prj-h{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
 .prj h2{font-weight:600;font-size:clamp(20px,2.2vw,24px);line-height:1.2;letter-spacing:-.01em;margin:0}
 .prj .note{color:var(--mute);margin:6px 0 0;max-width:60ch;font-size:15.5px}
@@ -52,7 +54,11 @@ main{max-width:1080px}
 .lnk:hover{color:var(--ink);text-decoration-color:currentColor}
 .plist{list-style:none;margin:18px 0 0;padding:0 1px 1px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .plist>li{border:1px solid var(--rule);margin:0 -1px -1px 0;padding:16px 18px 14px;display:flex;flex-direction:column;gap:6px}
-.plist .pt{font-weight:600;font-size:17px;line-height:1.25;text-wrap:balance}
+.plist .pt{font:inherit;font-weight:600;font-size:17px;line-height:1.25;text-wrap:balance;text-align:left;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;min-height:32px}
+.plist .pt:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--mute)}
+.plist .pt:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.plist>li.on{position:relative;z-index:1;border-color:var(--ink)}
+.plist .tag{align-self:flex-start;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .plist .pm{color:var(--mute);font-size:14px}
 .ptools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;min-height:32px;font-size:13.5px;color:var(--mute)}
 .ptools a{display:block;line-height:0;border-radius:8px}
@@ -89,6 +95,9 @@ footer{max-width:1080px;width:100%;margin:0 auto;padding:clamp(40px,6vw,64px) ma
 footer b{color:var(--ink);font-weight:600}
 @media (prefers-reduced-motion:reduce){.card,.card .go{transition:none}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cinema">
 </head>
 <body>
 <main>
@@ -116,7 +125,7 @@ footer b{color:var(--ink);font-weight:600}
 <script>
 {
   // progetti condivisi: elenco unico (assets/progetti.js); qui crearli, rinominarli e vedere in quali app ci sono già
-  const IT = ["Progetti", "Un progetto vale per tutte le app: crealo una volta e usa gli strumenti che ti servono.", "Nuovo progetto", "Titolo", "Produzione", "Inizio riprese", "Fine riprese", "Salva", "Annulla", "Modifica", "Elimina", "Togliere «{0}» dall'elenco? I dati dentro le app restano.", "Non ancora usato in nessuna app", "Trovati nelle app", "Aggiungi", "Aggiungi tutti", "Ancora nessun progetto.", "Usato in", "Serve un titolo.", "Memoria piena: non salvato.", "Apri {0}", "Strumenti", "Lingua", "Cinema · I tuoi progetti"], PT = {"en": ["Projects", "One project works across all the apps: create it once and use the tools you need.", "New project", "Title", "Production", "Shoot start", "Shoot end", "Save", "Cancel", "Edit", "Delete", "Remove “{0}” from the list? The data inside the apps stays.", "Not used in any app yet", "Found in the apps", "Add", "Add all", "No projects yet.", "Used in", "A title is needed.", "Storage full: not saved.", "Open {0}", "Tools", "Language", "Cinema · Your projects"], "es": ["Proyectos", "Un proyecto vale para todas las apps: créalo una vez y usa las herramientas que necesites.", "Nuevo proyecto", "Título", "Producción", "Inicio de rodaje", "Fin de rodaje", "Guardar", "Cancelar", "Editar", "Eliminar", "¿Quitar «{0}» de la lista? Los datos dentro de las apps se mantienen.", "Aún no se usa en ninguna app", "Encontrados en las apps", "Añadir", "Añadir todos", "Aún no hay proyectos.", "Se usa en", "Hace falta un título.", "Memoria llena: no se ha guardado.", "Abrir {0}", "Herramientas", "Idioma", "Cinema · Tus proyectos"], "fr": ["Projets", "Un projet vaut pour toutes les apps : créez-le une fois et utilisez les outils dont vous avez besoin.", "Nouveau projet", "Titre", "Production", "Début du tournage", "Fin du tournage", "Enregistrer", "Annuler", "Modifier", "Supprimer", "Retirer « {0} » de la liste ? Les données dans les apps sont conservées.", "Pas encore utilisé dans une app", "Trouvés dans les apps", "Ajouter", "Tout ajouter", "Pas encore de projet.", "Utilisé dans", "Il faut un titre.", "Mémoire pleine : non enregistré.", "Ouvrir {0}", "Outils", "Langue", "Cinema · Vos projets"], "de": ["Projekte", "Ein Projekt gilt für alle Apps: einmal anlegen und die Werkzeuge nutzen, die du brauchst.", "Neues Projekt", "Titel", "Produktion", "Drehbeginn", "Drehende", "Speichern", "Abbrechen", "Bearbeiten", "Löschen", "„{0}“ aus der Liste entfernen? Die Daten in den Apps bleiben erhalten.", "Noch in keiner App verwendet", "In den Apps gefunden", "Hinzufügen", "Alle hinzufügen", "Noch keine Projekte.", "Verwendet in", "Ein Titel ist nötig.", "Speicher voll: nicht gespeichert.", "{0} öffnen", "Werkzeuge", "Sprache", "Cinema · Deine Projekte"], "pt": ["Projetos", "Um projeto vale para todas as apps: cria-o uma vez e usa as ferramentas de que precisas.", "Novo projeto", "Título", "Produção", "Início da rodagem", "Fim da rodagem", "Guardar", "Cancelar", "Editar", "Eliminar", "Retirar «{0}» da lista? Os dados dentro das apps mantêm-se.", "Ainda não usado em nenhuma app", "Encontrados nas apps", "Adicionar", "Adicionar todos", "Ainda não há projetos.", "Usado em", "É preciso um título.", "Memória cheia: não guardado.", "Abrir {0}", "Ferramentas", "Idioma", "Cinema · Os teus projetos"], "zh": ["项目", "一个项目通用于所有应用：只需创建一次，再使用你需要的工具。", "新建项目", "标题", "制作公司", "开机日期", "杀青日期", "保存", "取消", "编辑", "删除", "从列表中移除“{0}”？应用中的数据会保留。", "尚未在任何应用中使用", "在应用中找到", "添加", "全部添加", "还没有项目。", "已用于", "需要填写标题。", "存储已满：未保存。", "打开 {0}", "工具", "语言", "Cinema · 你的项目"]};
+  const IT = ["Progetti", "Un progetto vale per tutte le app: crealo una volta e usa gli strumenti che ti servono.", "Nuovo progetto", "Titolo", "Produzione", "Inizio riprese", "Fine riprese", "Salva", "Annulla", "Modifica", "Elimina", "Togliere «{0}» dall'elenco? I dati dentro le app restano.", "Non ancora usato in nessuna app", "Trovati nelle app", "Aggiungi", "Aggiungi tutti", "Ancora nessun progetto.", "Usato in", "Serve un titolo.", "Memoria piena: non salvato.", "Apri {0}", "Strumenti", "Lingua", "Cinema · I tuoi progetti", "Strumenti per «{0}»", "In uso", "Progetto d'esempio", "Preparo l'esempio…"], PT = {"en": ["Projects", "One project works across all the apps: create it once and use the tools you need.", "New project", "Title", "Production", "Shoot start", "Shoot end", "Save", "Cancel", "Edit", "Delete", "Remove “{0}” from the list? The data inside the apps stays.", "Not used in any app yet", "Found in the apps", "Add", "Add all", "No projects yet.", "Used in", "A title is needed.", "Storage full: not saved.", "Open {0}", "Tools", "Language", "Cinema · Your projects", "Tools for “{0}”", "In use", "Example project", "Setting up the example…"], "es": ["Proyectos", "Un proyecto vale para todas las apps: créalo una vez y usa las herramientas que necesites.", "Nuevo proyecto", "Título", "Producción", "Inicio de rodaje", "Fin de rodaje", "Guardar", "Cancelar", "Editar", "Eliminar", "¿Quitar «{0}» de la lista? Los datos dentro de las apps se mantienen.", "Aún no se usa en ninguna app", "Encontrados en las apps", "Añadir", "Añadir todos", "Aún no hay proyectos.", "Se usa en", "Hace falta un título.", "Memoria llena: no se ha guardado.", "Abrir {0}", "Herramientas", "Idioma", "Cinema · Tus proyectos", "Herramientas para «{0}»", "En uso", "Proyecto de ejemplo", "Preparando el ejemplo…"], "fr": ["Projets", "Un projet vaut pour toutes les apps : créez-le une fois et utilisez les outils dont vous avez besoin.", "Nouveau projet", "Titre", "Production", "Début du tournage", "Fin du tournage", "Enregistrer", "Annuler", "Modifier", "Supprimer", "Retirer « {0} » de la liste ? Les données dans les apps sont conservées.", "Pas encore utilisé dans une app", "Trouvés dans les apps", "Ajouter", "Tout ajouter", "Pas encore de projet.", "Utilisé dans", "Il faut un titre.", "Mémoire pleine : non enregistré.", "Ouvrir {0}", "Outils", "Langue", "Cinema · Vos projets", "Outils pour « {0} »", "En cours", "Projet d'exemple", "Préparation de l'exemple…"], "de": ["Projekte", "Ein Projekt gilt für alle Apps: einmal anlegen und die Werkzeuge nutzen, die du brauchst.", "Neues Projekt", "Titel", "Produktion", "Drehbeginn", "Drehende", "Speichern", "Abbrechen", "Bearbeiten", "Löschen", "„{0}“ aus der Liste entfernen? Die Daten in den Apps bleiben erhalten.", "Noch in keiner App verwendet", "In den Apps gefunden", "Hinzufügen", "Alle hinzufügen", "Noch keine Projekte.", "Verwendet in", "Ein Titel ist nötig.", "Speicher voll: nicht gespeichert.", "{0} öffnen", "Werkzeuge", "Sprache", "Cinema · Deine Projekte", "Werkzeuge für „{0}“", "Aktiv", "Beispielprojekt", "Beispiel wird vorbereitet…"], "pt": ["Projetos", "Um projeto vale para todas as apps: cria-o uma vez e usa as ferramentas de que precisas.", "Novo projeto", "Título", "Produção", "Início da rodagem", "Fim da rodagem", "Guardar", "Cancelar", "Editar", "Eliminar", "Retirar «{0}» da lista? Os dados dentro das apps mantêm-se.", "Ainda não usado em nenhuma app", "Encontrados nas apps", "Adicionar", "Adicionar todos", "Ainda não há projetos.", "Usado em", "É preciso um título.", "Memória cheia: não guardado.", "Abrir {0}", "Ferramentas", "Idioma", "Cinema · Os teus projetos", "Ferramentas para «{0}»", "Em uso", "Projeto de exemplo", "A preparar o exemplo…"], "zh": ["项目", "一个项目通用于所有应用：只需创建一次，再使用你需要的工具。", "新建项目", "标题", "制作公司", "开机日期", "杀青日期", "保存", "取消", "编辑", "删除", "从列表中移除“{0}”？应用中的数据会保留。", "尚未在任何应用中使用", "在应用中找到", "添加", "全部添加", "还没有项目。", "已用于", "需要填写标题。", "存储已满：未保存。", "打开 {0}", "工具", "语言", "Cinema · 你的项目", "「{0}」的工具", "使用中", "示例项目", "正在准备示例…"]};
   const t = (i, ...a) => { const l = document.documentElement.lang; return (PT[l]?.[i] ?? IT[i]).replace(/\{(\d)\}/g, (_, n) => a[n]); };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const APP = Object.fromEntries(CINEMA_APPS.map(a => [a.id, {href: '../' + a.href, icon: '../' + a.icon, name: a.name}]));
@@ -124,23 +133,42 @@ footer b{color:var(--ink);font-weight:600}
   let edit = null, err = ''; // edit: null, 'new' o l'id del progetto aperto nel modulo
   const day = d => { if (!d) return ''; const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(document.documentElement.lang, {day: 'numeric', month: 'short', year: 'numeric'}); };
   const meta = p => [p.prod, [day(p.start), day(p.end)].filter(Boolean).join(' – ')].filter(Boolean).join(' · ');
-  const icons = ids => ids.map(id => APP[id] && `<a href="${esc(APP[id].href)}" title="${esc(APP[id].name)}" aria-label="${esc(t(20, APP[id].name))}"><img src="${esc(APP[id].icon)}" alt="" width="32" height="32"></a>`).join('');
+  const go = (href, p) => p ? `${href}?progetto=${encodeURIComponent(p.title)}` : href;
+  const icons = (ids, p) => ids.map(id => APP[id] && `<a href="${esc(go(APP[id].href, p))}" title="${esc(APP[id].name)}" aria-label="${esc(t(20, APP[id].name))}"><img src="${esc(APP[id].icon)}" alt="" width="32" height="32"></a>`).join('');
   const form = p => `<form class="pform" data-id="${esc(p?.id || 'new')}" novalidate>
     <label class="wide">${t(3)}<input name="title" required maxlength="120" value="${esc(p?.title || '')}" autocomplete="off"></label>
     <label>${t(4)}<input name="prod" maxlength="120" value="${esc(p?.prod || '')}" autocomplete="off"></label>
     <label>${t(5)}<input name="start" type="date" value="${esc(p?.start || '')}"></label>
     <label>${t(6)}<input name="end" type="date" value="${esc(p?.end || '')}"></label>
     <div class="row"><button class="btn pri">${t(7)}</button><button type="button" class="btn" data-a="cancel">${t(8)}</button>${err ? `<span class="err" role="alert">${esc(err)}</span>` : ''}</div></form>`;
+  // progetto d'esempio: ogni app lo costruisce da sé, in una pagina nascosta, prendendo i dati dalle app prima di lei (Breakdown → … → Report)
+  const DEMO = 'Esempio · I pomodori della nonna', CHAIN = ['spoglio', 'supervisor', 'budget', 'location', 'shotlist', 'continuity', 'camera', 'report', 'marker'];
+  let busy = false;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function makeDemo() {
+    if (busy) return; busy = true; render();
+    const frames = [], has = id => Progetti.apps({title: DEMO}).includes(id);
+    for (const id of CHAIN) {
+      if (has(id)) continue;
+      const f = document.createElement('iframe'); f.hidden = true; f.src = `${APP[id].href}?progetto=${encodeURIComponent(DEMO)}`; document.body.append(f); frames.push(f);
+      for (let i = 0; i < 60 && !has(id); i++) await wait(100);
+    }
+    await wait(1500); // le foto dell'esempio di Location Scout finiscono di salvarsi
+    frames.forEach(f => f.remove());
+    const p = Progetti.list().find(x => Progetti.norm(x.title) === Progetti.norm(DEMO)) || Progetti.create({title: DEMO, prod: 'Produzioni Immaginarie'});
+    if (p) Progetti.setCurrent(p.id);
+    busy = false; render();
+  }
   function render() {
-    const list = Progetti.list(), found = Progetti.found();
-    box.innerHTML = `<div class="prj-h"><div><h1 id="prj-h">${t(0)}</h1><p class="note">${list.length ? t(1) : t(16) + ' ' + t(1)}</p></div>${edit === 'new' ? '' : `<button class="btn" data-a="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>${t(2)}</button>`}</div>
+    const list = Progetti.list(), found = Progetti.found(), cur = Progetti.current();
+    box.innerHTML = `<div class="prj-h"><div><h1 id="prj-h">${t(0)}</h1><p class="note">${list.length ? t(1) : t(16) + ' ' + t(1)}</p></div><div class="pbtns">${list.some(p => Progetti.norm(p.title) === Progetti.norm(DEMO)) ? '' : `<button class="btn" data-a="demo"${busy ? ' disabled' : ''}>${t(busy ? 27 : 26)}</button>`}${edit === 'new' ? '' : `<button class="btn" data-a="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>${t(2)}</button>`}</div></div>
       ${edit === 'new' ? form(null) : ''}
-      ${list.length ? `<ul class="plist">${list.map(p => edit === p.id ? `<li>${form(p)}</li>` : (() => { const apps = Progetti.apps(p); return `<li><span class="pt">${esc(p.title)}</span>${meta(p) ? `<span class="pm">${esc(meta(p))}</span>` : ''}
-        <span class="ptools">${apps.length ? icons(apps) : t(12)}</span>
+      ${list.length ? `<ul class="plist">${list.map(p => edit === p.id ? `<li>${form(p)}</li>` : (() => { const apps = Progetti.apps(p); const on = p.id === cur?.id; return `<li${on ? ' class="on"' : ''}><button class="pt" data-a="pick" data-id="${esc(p.id)}" aria-pressed="${on}">${esc(p.title)}</button>${on ? `<span class="tag">${t(25)}</span>` : ''}${meta(p) ? `<span class="pm">${esc(meta(p))}</span>` : ''}
+        <span class="ptools">${apps.length ? icons(apps, p) : t(12)}</span>
         <span class="pact"><button class="lnk" data-a="edit" data-id="${esc(p.id)}">${t(9)}</button><button class="lnk" data-a="del" data-id="${esc(p.id)}">${t(10)}</button></span></li>`; })()).join('')}</ul>` : ''}
       ${found.length ? `<div class="pfound"><div class="prj-h"><h3>${t(13)}</h3>${found.length > 1 ? `<button class="lnk" data-a="addall">${t(15)}</button>` : ''}</div>
         <ul class="plist">${found.map((f, i) => `<li><span class="pt">${esc(f.title)}</span><span class="ptools">${icons(f.apps)}<button class="btn" data-a="add" data-i="${i}">${t(14)}</button></span></li>`).join('')}</ul></div>` : ''}`;
-    box.querySelector('.pform input')?.focus();
+    box.querySelector('.pform input')?.focus(); renderTools();
   }
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
@@ -148,6 +176,8 @@ footer b{color:var(--ink);font-weight:600}
     if (a === 'new') { edit = 'new'; err = ''; }
     else if (a === 'cancel') { edit = null; err = ''; }
     else if (a === 'edit') { edit = b.dataset.id; err = ''; }
+    else if (a === 'demo') return makeDemo();
+    else if (a === 'pick') Progetti.setCurrent(Progetti.current()?.id === b.dataset.id ? null : b.dataset.id);
     else if (a === 'del') { const p = Progetti.get(b.dataset.id); if (p && confirm(t(11, p.title))) Progetti.remove(p.id); }
     else if (a === 'add') { const f = found[+b.dataset.i]; if (f && !Progetti.create({title: f.title})) return alert(t(19)); }
     else if (a === 'addall') { for (const f of found) if (!Progetti.create({title: f.title})) { alert(t(19)); break; } }
@@ -168,12 +198,13 @@ footer b{color:var(--ink);font-weight:600}
   addEventListener('pageshow', e => { if (e.persisted && !edit) render(); });
   // strumenti: tutte le app, ognuna con la sua riga nella lingua scelta
   const tools = document.getElementById('tools');
-  const renderTools = () => { const l = document.documentElement.lang;
-    tools.innerHTML = `<h2>${t(21)}</h2><ul class="tgrid">${CINEMA_APPS.map(a => `<li><a class="card" href="../${esc(a.href)}" style="--c:var(${a.c})"><span class="top"><img src="../${esc(a.icon)}" alt="" width="36" height="36"><svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="nm">${esc(a.name)}</span><span class="job">${esc(a.job[l] || a.job.it)}</span></a></li>`).join('')}</ul>`;
+  const renderTools = () => { const l = document.documentElement.lang, cur = Progetti.current();
+    tools.innerHTML = `<h2>${cur ? esc(t(24, cur.title)) : t(21)}</h2><ul class="tgrid">${CINEMA_APPS.map(a => `<li><a class="card" href="${esc(go('../' + a.href, cur))}" style="--c:var(${a.c})"><span class="top"><img src="../${esc(a.icon)}" alt="" width="36" height="36"><svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="nm">${esc(a.name)}</span><span class="job">${esc(a.job[l] || a.job.it)}</span></a></li>`).join('')}</ul>`;
     document.title = t(23); document.getElementById('lang').setAttribute('aria-label', t(22)); };
   new MutationObserver(renderTools).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
-  render(); renderTools();
+  render();
 }
 </script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

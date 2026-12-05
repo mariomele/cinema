@@ -439,6 +439,15 @@ $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">$
 setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('bg.lang') || autoLang());
 document.body.dataset.tab = Q.get('tab') || sessionStorage.getItem('bg.tab') || 'top';
 if (Q.has('demo')) { S.projects.demo = example('demo'); S.cur = 'demo'; save(); go('proj'); } else go(sessionStorage.getItem('bg.screen') || 'home');
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
+fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { const p = example(); p.title = t; const sp = spProjects().find(x => same(x.title)); if (sp) fillFrom(p, sp); S.projects[p.id] = p; open(p.id); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check dei conti: 2×100×3 con oneri + 50 senza + 4×25 in post; oneri 20% → 120, imprevisti 10% di 870 → 87, totale 957

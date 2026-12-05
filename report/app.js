@@ -411,6 +411,18 @@ setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('pr.lang') |
 document.body.dataset.tab = sessionStorage.getItem('pr.tab') || 'giorni';
 if (Q.has('demo')) { let p = Object.values(S.projects).find(x => x.demo); if (!p) { p = example(); S.projects[p.id] = p; } const n = +Q.get('demo'); S.cur = p.id; S.day = n ? p.days[n - 1]?.id : null; save(); go('proj', Q.get('tab') || (n ? 'rapporto' : 'giorni')); }
 else go(sessionStorage.getItem('pr.screen') || 'home');
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
+fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { const p = fixP({id:uid(), title:t, upd:Date.now(), days:[]}), sp = spProjects().find(x => same(x.title)), ck = ckProjects().find(x => same(x.title));
+  if (sp) { spTotals(p, sp); sp.days.forEach(day => { const x = spDay(sp, day); applySp(target(p, x.date), x); }); }
+  if (ck) ck.days.forEach(cd => { if (ck.takes.some(k => k.dayId === cd.id)) { const x = ckDay(ck, cd.id); applyCk(target(p, x.date), x); } });
+  S.projects[p.id] = p; open(p.id, 'giorni'); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: ottavi, numeri di scena, avanzamento sul ritmo del piano, lettura di Breakdown e di Supervisor

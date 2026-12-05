@@ -722,7 +722,16 @@ document.body.insertAdjacentHTML('beforeend', '<datalist id="roles"></datalist><
 $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
 setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('cs.lang') || autoLang());
 if (!Object.keys(st.mem.people).length) Object.values(st.sheets).forEach(learn);
-fetch('sheet.css').then(r => r.text()).then(t => { CSS = t; go(sessionStorage.getItem('cs.screen') || 'home'); hbtn(); });
+fetch('sheet.css').then(r => r.text()).then(t => { CSS = t; go(sessionStorage.getItem('cs.screen') || 'home'); hbtn();
+  fromHub(same => { const g = projects().find(v => same(v[0][1].meta.title)); if (g) { use(g[0][0]); step = 0; save(); go('edit'); } return g; }, t => { go('home'); acts.newp(); $('#np_t').value = t; }); });
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: il foglio d'esempio produce tutte le pagine e il totale persone corretto

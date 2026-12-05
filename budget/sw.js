@@ -1,5 +1,5 @@
 // offline: tiene in cache i file dell'app; prima la rete, la cache quando manca. Alza V a ogni modifica dei file.
-const V = 'budget-v2';
+const V = 'budget-v3';
 const ASSETS = ['../assets/logo-mark.svg', './', './index.html', './app.js', './i18n.js', './style.css', './icon.svg', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', '../assets/bc-700.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });

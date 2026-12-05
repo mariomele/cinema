@@ -721,6 +721,15 @@ function undoLast() { const i = UNDO.findLastIndex(x => x.ctx === S.cur); if (i 
 $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
 setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('mk.lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
 go(sessionStorage.getItem('mk.screen') || 'home');
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
+fromHub(same => { const s = Object.values(S.sessions).find(x => same(x.title)); if (s) { S.cur = s.id; save(); go('sess'); } return s; }, t => { go('home'); A.news(); $('#ns_t').value = t; }, t => { const s = example(); s.title = t; S.sessions[s.id] = s; S.cur = s.id; save(); go('sess'); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: timecode avanti e indietro, export dell'esempio coerenti

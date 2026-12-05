@@ -45,7 +45,7 @@
     list: () => load().projects.slice().sort((a, b) => b.upd - a.upd),
     get: id => load().projects.find(p => p.id === id) || null,
     current: () => { const s = load(); return s.projects.find(p => p.id === s.cur) || null; },
-    setCurrent: id => { const s = load(); if (s.projects.some(p => p.id === id)) { s.cur = id; store(s); } },
+    setCurrent: id => { const s = load(); if (id === null || s.projects.some(p => p.id === id)) { s.cur = id; store(s); } },
     create(o) {
       const p = {id: uid(), ...clean(o), upd: Date.now()};
       if (!p.title) return null;
@@ -76,6 +76,7 @@
       console.assert(P.create({title: '   '}) === null, 'titolo vuoto rifiutato');
       console.assert(P.update(a.id, {title: 'Il Gàtto del Faro'}).title === 'Il Gàtto del Faro', 'update');
       console.assert(norm('Il Gàtto  del Faro') === norm('il gatto del faro'), 'norm');
+      P.setCurrent(null); console.assert(P.current() === null, 'setCurrent null'); P.setCurrent(a.id);
       P.remove(a.id); console.assert(P.list().length === 0 && P.current() === null, 'remove');
       console.info('Progetti: selftest ok');
     } finally { backup === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, backup); }

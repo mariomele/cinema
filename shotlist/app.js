@@ -374,6 +374,19 @@ setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('sl.lang') |
 document.body.dataset.tab = Q.get('tab') || sessionStorage.getItem('sl.tab') || 'list';
 if (Q.has('demo')) { const d = Object.values(S.projects).find(p => p.demo) || example(); S.projects[d.id] = d; open(d.id, Q.get('tab') || 'list'); }
 else go(sessionStorage.getItem('sl.screen') || 'home');
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
+fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { const b = bdProjects().find(x => same(x.title)); if (!b) return A.newp();
+  bdPick(b.id); const p = P(), sh = (size, lens, move, desc) => ({id:uid(), size, lens, move, cam:'A', desc, cast:'', setup:15, notes:'', frame:null});
+  p.scenes.find(s => s.num === '1')?.shots.push(sh('Totale', 28, 'Fisso', 'La cucina, la nonna al fornello.'), sh('Primo piano', 85, 'Fisso', 'La nonna assaggia il sugo.'));
+  p.scenes.find(s => s.num === '3')?.shots.push(sh('Mezza figura', 50, 'Camera a mano', 'Tutti a tavola, il barattolo passa di mano.'));
+  save(); render(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: numeri delle inquadrature, scene da Breakdown

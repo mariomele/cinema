@@ -2534,5 +2534,26 @@ const lastP = S.projects.find(x => x.id === S.cur), lastAt = lastP ? Math.max(la
 if (lastP && (lastP.slate.recStart || Date.now() - lastAt < 12 * 36e5)) openProject(lastP.id, false); else { S.view = 'home'; render(); }
 if (S.wake) setWake(true);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
+fromHub(same => { const p = S.projects.find(x => same(x.title)); if (p) openProject(p.id, false); return p; }, t => { S.view = 'home'; render(); newProjectDlg(); document.querySelector('[name=title]').value = t; }, (t, same) => { let sp; try { sp = Object.values(JSON.parse(localStorage.getItem('spoglio.v1')).projects).find(x => same(x.title)); } catch (e) {}
+  const days = sp?.days?.length ? sp.days : [{date:localDate(), ids:[]}], np = newProject({title:t, production:'Produzioni Immaginarie', dates:days.map(d => d.date)});
+  const pages = e => [Math.floor(e / 8) || '', e % 8 ? e % 8 + '/8' : ''].join(' ').trim();
+  np.scenes = (sp?.scenes || []).map(s => ({id:uid(), num:String(s.num), ie:s.ie, dn:s.dn, set:s.set, pages:pages(s.pg || 0), desc:s.desc || '', est:s.est || null, done:false, cont:{cast:(s.el?.cast || []).join(', '), costumi:'', trucco:'', oggetti:'', scenografia:'', note:''}, photos:[]}));
+  // giornata 1 girata: tre scene, due inquadrature ciascuna, la seconda take buona
+  const d1 = np.days[0], ids = days[0].ids || [], nums = (sp?.scenes || []).filter(s => ids.includes(s.id)).map(s => String(s.num));
+  let clip = 0, min = 8 * 60 + 30;
+  nums.forEach(num => { ['A', 'B'].forEach((shot, j) => [1, 2].forEach(take => { clip++; min += 9;
+    np.takes.push({id:uid(), dayId:d1.id, scene:num, shot, take:String(take), cam:'A', cams:['A'], card:'A001', body:'', clip:'A001C' + String(clip).padStart(3, '0'), xclips:{}, xcards:{}, clipOk:false, tc:'', xtc:{},
+      lens:j ? '85mm' : '28mm', stop:'T2.8', iso:'800', shutter:'180°', wb:'5600K', fps:'25', startAt:Date.now(), dur:35 + take * 6, rating:take === 2 ? 'ok' : 'ng', fav:false, tags:[], notes:'', pts:[], photos:[], audio:[],
+      time:String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'), created:Date.now()}); }));
+    const sc = np.scenes.find(s => s.num === num); if (sc) { sc.done = true; sc.doneDay = d1.id; } });
+  migrate(np); S.projects.push(np); save(); openProject(np.id, false); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }

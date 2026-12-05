@@ -345,7 +345,7 @@ function renderReport() {
 }
 
 // ---------- giornate → Call Sheet (stessa origine: scrive direttamente fra i fogli di Call Sheet e lo apre) ----------
-function callSheetFrom(p, dayIds) {
+function callSheetFrom(p, dayIds, stay) {
   const B = byId(p), lang = LANG;
   let cs; try { cs = JSON.parse(localStorage.getItem(CS_KEY)); } catch (e) {}
   if (!cs || !cs.sheets) cs = {sheets:{}};
@@ -371,6 +371,7 @@ function callSheetFrom(p, dayIds) {
     set:{show:false, kicker:'', title:'', photo:'', caption:'', cards:[], clientTitle:'', clientText:'', links:[], logCards:[], pins:[]}, pid:id, upd:Date.now()};
   cs.cur = id;
   try { localStorage.setItem(CS_KEY, JSON.stringify(cs)); } catch (e) { return alert(tr('Memoria del browser piena: in Call Sheet scarica un backup e togli i fogli vecchi.')); }
+  if (stay) return;
   sessionStorage.setItem('cs.screen', 'edit'); sessionStorage.setItem('cs.step', '6'); // Call Sheet si apre sullo step «Giornate»
   location.href = '../callsheet/';
 }
@@ -557,6 +558,15 @@ $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">$
 setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
 document.body.dataset.tab = sessionStorage.getItem('sp.tab') || 'scene';
 go(sessionStorage.getItem('sp.screen') || 'home');
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
+fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { const p = example(); p.title = t; S.projects[p.id] = p; save(); callSheetFrom(p, p.days.map(d => d.id), true); open(p.id); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: copione d'esempio → 6 scene con set, momento e cast giusti; ottavi di pagina; piano dell'esempio coerente

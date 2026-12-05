@@ -374,6 +374,17 @@ setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('cr.lang') |
 document.body.dataset.tab = Q.get('tab') || sessionStorage.getItem('cr.tab') || 'ciak';
 if (Q.has('demo')) { let p = Object.values(S.projects).find(x => x.title === 'Il Faro di Ponente'); if (!p) { p = example(); S.projects[p.id] = p; } S.cur = p.id; save(); go('proj'); }
 else go(sessionStorage.getItem('cr.screen') || 'home');
+// progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
+// Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa
+function fromHub(openIt, create, demo) {
+  const t = new URLSearchParams(location.search).get('progetto'), n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t?.trim()) return; history.replaceState(history.state, '', location.pathname);
+  const same = x => n(x) === n(t);
+  if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
+}
+fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { const cp = ciakProjects().find(x => same(x.title)), p = {id:uid(), title:t, prod:'Produzioni Immaginarie', dop:'', dit:'', fps:'25', days:[], upd:Date.now()};
+  (cp?.days || []).forEach(cd => { const d = {id:uid(), date:cd.date, note:'', cams:[]}; p.days.push(d); importCiak(p, d, cp, cd.id); });
+  S.projects[p.id] = fixP(p); open(p.id); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: numerazione di roll, clip e inquadrature; esempio coerente; import da Supervisor senza doppioni; CSV
