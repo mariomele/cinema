@@ -89,6 +89,42 @@ h1{font:700 clamp(68px,15vw,150px)/.86 BC,"Arial Narrow",sans-serif;margin:0;let
 .chain .c{padding:7px 14px 5px;color:var(--t-ink);background:var(--grain),var(--c);-webkit-mask:var(--m);mask:var(--m);
   --m:var(--l2) left top/6px 100% no-repeat,var(--r3) right top/6px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 11px) 100% no-repeat}
 .chain .dv{background:none;color:var(--ink);-webkit-mask:none;mask:none;border:1.5px solid var(--rule);padding:6px 12px 4px}
+.install .ih{grid-column:1/-1}
+.install h3{font:600 20px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 0 14px}
+.install{grid-template-columns:1fr}
+.shots{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-template-columns:repeat(4,minmax(128px,1fr));gap:clamp(12px,2vw,22px);counter-reset:st;overflow-x:auto;scroll-snap-type:x mandatory}
+.shots li{counter-increment:st;scroll-snap-align:start;min-width:0}
+.shots p{margin:10px 0 0;color:var(--mute);font-size:14.5px;line-height:1.35;text-wrap:pretty}
+.shots p::before{content:counter(st);display:inline-block;width:22px;height:22px;margin-right:7px;border-radius:50%;background:var(--t-yellow);color:var(--t-ink);font:700 13px/22px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center}
+.shots p b{color:var(--ink);font-weight:600}
+/* telefono disegnato: cornice, schermo, barre; .hit è il punto da toccare */
+.ph{position:relative;aspect-ratio:9/16;max-width:170px;border:2px solid #3a3836;border-radius:22px;background:#161514;overflow:hidden;display:flex;flex-direction:column;padding:16px 8px 10px}
+.ph::before{content:'';position:absolute;top:6px;left:50%;width:34%;height:5px;border-radius:9px;background:#3a3836;transform:translateX(-50%)}
+.scr{flex:1;border-radius:8px;display:flex;flex-direction:column;gap:7px;padding:9px}
+.scr.app{background:#22201e}
+.scr.app b{display:block;height:14px;border-radius:3px;background:var(--t-red);opacity:.85}
+.scr.app b:nth-child(2){width:70%;background:#3a3836}.scr.app b:nth-child(3){width:85%;background:#3a3836}
+.scr.dim{background:#22201e;opacity:.35}
+.scr.home{display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:7px;background:linear-gradient(160deg,#2b2a3a,#1b1a19)}
+.scr.home i{aspect-ratio:1;border-radius:7px;background:var(--c,#3a3836);opacity:.55}
+.scr.home i.new{opacity:1;background:none;box-shadow:0 0 0 2px var(--t-yellow)}
+.scr.home i.new img{width:100%;height:100%;border-radius:7px;display:block}
+.sbar,.tbar{display:flex;align-items:center;gap:6px;height:28px;padding:0 6px;border-radius:9px;background:#2c2a28;margin-top:7px;color:var(--ink)}
+.tbar{margin:0 0 7px}
+.url{flex:1;min-width:0;font-size:11px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.kb{font-weight:800;font-size:15px;line-height:1;width:16px;text-align:center}
+.hit{display:inline-flex;align-items:center;gap:6px;border-radius:7px;color:var(--t-ink);background:var(--t-yellow);box-shadow:0 0 0 3px rgba(242,194,48,.35);animation:tap 1.6s ease-in-out infinite}
+.sbar .hit,.tbar .hit{padding:3px}
+@keyframes tap{50%{box-shadow:0 0 0 7px rgba(242,194,48,0)}}
+.sheet,.menu{position:absolute;display:flex;flex-direction:column;gap:2px;background:#2c2a28;font-size:11px;color:var(--ink)}
+.sheet{left:6px;right:6px;bottom:8px;border-radius:12px;padding:6px}
+.menu{right:8px;top:48px;width:72%;border-radius:8px;padding:5px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.sheet span,.menu span{padding:7px 6px;border-radius:6px;line-height:1.2}
+.sheet .hit,.menu .hit{font-weight:700}
+@media (max-width:640px){.shots{grid-template-columns:repeat(4,46%)}}
+@media (prefers-reduced-motion:reduce){.hit{animation:none}}
+.flow .facts a{color:var(--ink);font-weight:600}
 .flow ul.facts{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .facts li{display:grid;grid-template-columns:22px 1fr;gap:10px;color:var(--mute)}
 .facts b{color:var(--ink);font-weight:600}
@@ -133,10 +169,35 @@ footer a:hover{text-decoration-color:currentColor}
       <h2>Restano sul telefono</h2>
       <ul class="facts">
         <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0M3 3l18 18"/></svg><span><b>Offline.</b> Dopo la prima apertura funzionano anche senza campo.</span></li>
-        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span><b>Si installano.</b> Dal browser, «Aggiungi alla schermata Home».</span></li>
+        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span><b>Si installano.</b> Dal browser, come un'app: <a href="#installa">ecco come</a>.</span></li>
         <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Niente account.</b> I dati restano sul dispositivo; il backup è un file.</span></li>
         <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span><b>Cinque lingue.</b> Italiano, inglese, spagnolo, francese, cinese.</span></li>
       </ul>
+    </div>
+  </section>
+
+  <section class="flow install" id="installa" aria-labelledby="inst-h">
+    <div class="ih">
+      <h2 id="inst-h">Installarle sul telefono</h2>
+      <p>Ogni app si installa da sola: prima apri l'app che ti serve (tocca la sua etichetta qui sopra), poi segui i passi. Aprila una volta col campo: da lì funziona anche offline.</p>
+    </div>
+    <div class="plat">
+      <h3>iPhone e iPad</h3>
+      <ol class="shots" aria-label="iPhone e iPad, quattro passi">
+        <li><div class="ph" aria-hidden="true"><div class="scr app"><b></b><b></b><b></b></div><div class="sbar"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg><span class="url">github.io</span></div></div><p>Apri l'app in <b>Safari</b></p></li>
+        <li><div class="ph" aria-hidden="true"><div class="scr app"><b></b><b></b><b></b></div><div class="sbar"><span class="hit"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg></span><span class="url">github.io</span></div></div><p>Tocca <b>Condividi</b> (o il menu ···)</p></li>
+        <li><div class="ph" aria-hidden="true"><div class="scr dim"></div><div class="sheet"><span>Copia</span><span>Aggiungi ai Preferiti</span><span class="hit"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>Aggiungi alla schermata Home</span></div></div><p>Scegli <b>Aggiungi alla schermata Home</b></p></li>
+        <li><div class="ph" aria-hidden="true"><div class="scr home"><i style="--c:var(--t-white)"></i><i style="--c:var(--t-yellow)"></i><i style="--c:var(--t-blue)"></i><i style="--c:var(--t-red)"></i><i></i><i></i><i></i><i class="new"><img src="marker/icon.svg" alt=""></i></div></div><p>Tocca <b>Aggiungi</b>: l'app è tra le altre</p></li>
+      </ol>
+    </div>
+    <div class="plat">
+      <h3>Android</h3>
+      <ol class="shots" aria-label="Android, quattro passi">
+        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="kb" aria-hidden="true">⋮</span></div><div class="scr app"><b></b><b></b><b></b></div></div><p>Apri l'app in <b>Chrome</b></p></li>
+        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="hit"><span class="kb" aria-hidden="true">⋮</span></span></div><div class="scr app"><b></b><b></b><b></b></div></div><p>Tocca il menu <b>⋮</b></p></li>
+        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="kb" aria-hidden="true">⋮</span></div><div class="scr dim"></div><div class="menu"><span>Nuova scheda</span><span>Cronologia</span><span class="hit">Installa app</span><span>Impostazioni</span></div></div><p>Scegli <b>Installa app</b> (o Aggiungi a schermata Home)</p></li>
+        <li><div class="ph" aria-hidden="true"><div class="scr home"><i style="--c:var(--t-white)"></i><i style="--c:var(--t-yellow)"></i><i style="--c:var(--t-blue)"></i><i style="--c:var(--t-red)"></i><i></i><i></i><i></i><i class="new"><img src="marker/icon.svg" alt=""></i></div></div><p>Conferma con <b>Installa</b></p></li>
+      </ol>
     </div>
   </section>
 </main>

@@ -1,6 +1,6 @@
 // offline: tiene in cache i file dell'app; prima la rete, la cache quando manca. Alza V a ogni modifica dei file.
-const V = 'marker-v15';
-const ASSETS = ['./', './index.html', './app.js', './i18n.js', './style.css', './icon.svg', './manifest.webmanifest',
+const V = 'marker-v18';
+const ASSETS = ['../assets/logo-mark.svg', './', './index.html', './app.js', './i18n.js', './style.css', './icon.svg', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', '../assets/bc-700.woff2'];
 // l'OCR (Tesseract.js e modello inglese, ~7 MB, nella cartella di Script Supervisor) sta in una cache a parte che non cambia
 // con V: si scarica una volta sola all'installazione e non a ogni aggiornamento. Alza TESS se cambiano quei file.

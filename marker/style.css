@@ -70,7 +70,6 @@ dialog h2{display:flex;align-items:center;gap:8px;font:700 28px/1 BC,"Arial Narr
 .dl{color:#ff9b8f}
 .lbl{color:var(--mute);font-size:13px;font-weight:600;margin:14px 0 6px}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;padding:10px 16px;border-radius:12px;transition:.2s;z-index:40;display:flex;align-items:center;gap:14px;max-width:calc(100% - 28px)}
-#toast.act.on{pointer-events:auto;padding-right:6px}
 #toast button{background:none;border:0;color:#a3301e;font-weight:800;text-decoration:underline;padding:0 12px;flex:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:0 10px}
@@ -183,7 +182,7 @@ input.big{font-size:22px;text-align:center}
 body:not([data-screen=home]) .home .hub,body[data-screen=home] .home .bk{display:none}
 .home{display:inline-flex;align-items:center}
 /* Rec facoltativo: rosso della camera, separato dai marker */
-.recb,.recrow{--c:#e8513a}
+.recb{--c:#e8513a}
 .range.recb.live{--c:#e8513a}
 .recb{min-height:52px;font-size:16px}
 /* nome file in quattro rotelle A-001-C-001: chiuse si toccano per aprirle, poi si scorrono */
@@ -204,3 +203,8 @@ body:not([data-screen=home]) .home .hub,body[data-screen=home] .home .bk{display
 .cdial.live .di{color:var(--mute);transition:color .15s}
 .cdial.live .di.on{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.cdial.live .di{transition:none}}
+.mk.stoprow{background:transparent;border-left-style:dashed}
+.undo{min-width:44px;padding:0 10px;display:grid;place-items:center}
+.undo:disabled{opacity:.35}
+.recn{flex:1;font-weight:700;align-self:center}
+.hub{display:inline-flex;align-items:center;gap:7px}.hublogo{width:26px;height:24px;flex:none;display:block}

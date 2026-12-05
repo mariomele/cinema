@@ -88,6 +88,7 @@ const save = () => { const s = P(); if (s) s.upd = Date.now(); localStorage.setI
 const P = () => S.sessions[S.cur];
 const fixS = s => ({id:uid(), title:'Senza titolo', day:today(), fps:'25', reel:'', off:0, presets:PRESETS(), marks:[], open:null, last:null, upd:Date.now(), ...s});
 const preset = (s, id) => id == null ? {name:'Intervallo', color:'Sand'} : s.presets.find(p => p.id === id) || {name:'Marker', color:'Blue'}; // null = intervallo ancora senza tipo
+const recCol = s => s.recColor || 'Cream'; // Rec e Stop: colore a parte, scelto in «Pulsanti»; di base crema, lontano dal rosso di Errore
 const sorted = s => [...s.marks].sort((a, b) => a.t - b.t);
 
 function example() {
@@ -117,7 +118,7 @@ function go(screen) {
 function render() {
   const s = P(), sc = document.body.dataset.screen;
   $('#ttl').textContent = sc === 'sess' && s ? s.title : 'Marker';
-  if (sc === 'home') return renderHome();
+  undoBtn(); if (sc === 'home') return renderHome();
   renderFn(); renderPads(); renderList(); tick();
 }
 function renderHome() {
@@ -137,10 +138,10 @@ function renderList() {
   const s = P(), list = sorted(s).reverse(), q = pending(s), recs = [...(s.recs || []), ...(s.rec ? [s.rec] : [])];
   $('#pend').hidden = !q; $('#pads').classList.toggle('assign', !!q);
   if (q) $('#pend').innerHTML = `<p>${parts(`Intervallo di ${hms(q.d)}`, 'che tipo era?')}</p><button data-a="later">Più tardi</button>`;
-  const recRow = r => { const open = r === s.rec; return `<button class="mk recrow${open ? ' live' : ''}" data-a="redit" data-id="${r.id}"><span class="t notr">${tc(r.t, s.fps)}</span>
-      <span class="b"><b>Rec</b>${open ? ' <i>in corso</i>' : ` <i class="notr">${hms(r.d)}</i>`}${r.clip ? ` <i class="notr">${esc(r.clip)}</i>` : ''}</span></button>`; };
-  const all = [...list, ...recs.map(r => ({...r, rec:r}))].sort((a, b) => b.t - a.t);
-  $('#mlist').innerHTML = all.length ? `<p class="lbl">${parts(`${list.length} marker`, 'tocca per modificare')}</p>` + all.map(m => { if (m.rec) return recRow(m.rec);
+  const recRow = (r, stop) => { const open = r === s.rec; return `<button class="mk recrow${open ? ' live' : ''}${stop ? ' stoprow' : ''}" data-a="redit" data-id="${r.id}" style="--c:${COLORS[recCol(s)]}"><span class="t notr">${tc(stop ? r.t + r.d : r.t, s.fps)}</span>
+      <span class="b"><b>${stop ? 'Stop' : 'Rec'}</b>${open ? ' <i>in corso</i>' : ` <i class="notr">${hms(r.d)}</i>`}${r.clip ? ` <i class="notr">${esc(r.clip)}</i>` : ''}</span></button>`; };
+  const all = [...list, ...recs.flatMap(r => [{t:r.t, rec:r}, ...(r === s.rec ? [] : [{t:r.t + r.d, rec:r, stop:true}])])].sort((a, b) => b.t - a.t);
+  $('#mlist').innerHTML = all.length ? `<p class="lbl">${parts(`${list.length} marker`, 'tocca per modificare')}</p>` + all.map(m => { if (m.rec) return recRow(m.rec, m.stop);
     const p = preset(s, m.p), open = s.open === m.id;
     return `<button class="mk${open ? ' live' : ''}" data-a="edit" data-id="${m.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"><span class="t notr">${tc(m.t, s.fps)}</span>
       <span class="b"><b>${esc(p.name)}</b>${open ? ' <i>in corso</i>' : m.d ? ` <i class="notr">${hms(m.d)}</i>` : ''}${m.p == null && !open ? ' <i class="todo">da assegnare</i>' : ''}${m.clip ? ` <i class="notr">${esc(m.clip)}</i>` : ''}${m.note ? `<span class="n notr">${esc(m.note)}</span>` : ''}</span></button>`;
@@ -308,15 +309,18 @@ function padsDlg() {
       <button class="sw" data-a="pcol" style="--c:${COLORS[p.color]}" aria-label="Colore" aria-expanded="false"></button>
       <label class="sr" for="pn${p.id}">Nome</label><input id="pn${p.id}" data-pf="name" value="${esc(p.name)}" maxlength="24" autocomplete="off">
       <button class="x" data-a="pdel" data-id="${p.id}" aria-label="Elimina pulsante"${s.presets.length < 2 ? ' disabled' : ''}>✕</button>
-      <div class="pal" hidden>${Object.keys(COLORS).map(k => `<button data-a="pset" data-c="${k}" style="--c:${COLORS[k]}"${k === p.color ? ' aria-pressed="true"' : ''}>${CNAME[k]}</button>`).join('')}</div></div>`).join('')}</div>
+      <div class="pal" hidden>${Object.keys(COLORS).map(k => `<button data-a="pset" data-c="${k}" style="--c:${COLORS[k]}"${k === p.color ? ' aria-pressed="true"' : ''}>${CNAME[k]}</button>`).join('')}</div></div>`).join('')}
+      <div class="prow" data-pid="rec"><button class="sw" data-a="pcol" style="--c:${COLORS[recCol(s)]}" aria-label="Colore" aria-expanded="false"></button><span class="recn">Rec · Stop</span>
+      <div class="pal" hidden>${Object.keys(COLORS).map(k => `<button data-a="pset" data-c="${k}" style="--c:${COLORS[k]}"${k === recCol(s) ? ' aria-pressed="true"' : ''}>${CNAME[k]}</button>`).join('')}</div></div></div>
     <div class="dbtns"><button data-a="padd"${s.presets.length >= 12 ? ' disabled' : ''}>+ Pulsante</button><span class="sp"></span><button class="pri" data-a="close">Chiudi</button></div>`, 'big');
 }
 
 // ---------- export ----------
 const fname = (s, ext) => `Marker_${s.title.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '')}_${s.day}.${ext}`;
-// i Rec chiusi vanno nelle esportazioni come marker «Rec» color rosa antico, lunghi quanto la registrazione
+// i Rec chiusi vanno nelle esportazioni come marker «Rec» nel colore dei Rec, lunghi quanto la registrazione, più un marker «Stop» sull'ultimo fotogramma
 const rows = s => [...sorted(s).filter(m => m.id !== s.open).map(m => { const p = preset(s, m.p); return {id:m.id, t:m.t, d:m.d || 0, clip:m.clip || '', name:p.name, color:p.color, note:m.note || ''}; }),
-  ...(s.recs || []).map(r => ({id:r.id, t:r.t, d:r.d || 0, clip:r.clip || '', name:'Rec', color:'Rose', note:''}))].sort((a, b) => a.t - b.t);
+  ...(s.recs || []).flatMap(r => [{id:r.id, t:r.t, d:r.d || 0, clip:r.clip || '', name:'Rec', color:recCol(s), note:''},
+    {id:r.id + 's', t:r.t + Math.max(0, (r.d || 0) - 1 / nom(s.fps)), d:0, clip:r.clip || '', name:'Stop', color:recCol(s), note:''}])].sort((a, b) => a.t - b.t);
 const csvCell = v => /[",;\n]/.test(v = String(v)) ? `"${v.replace(/"/g, '""')}"` : v;
 function toCSV(s) {
   return '﻿' + [['#', 'TC In', 'TC Out', 'Durata (fotogrammi)', 'Marker', 'Colore', 'Nota', 'Nome file', 'Sessione', 'Giornata', 'Camera'],
@@ -608,6 +612,7 @@ const A = {
   open: b => { S.cur = b.dataset.id; save(); go('sess'); },
   sdel: b => { const s = S.sessions[b.dataset.id]; if (confirm(tr(`Eliminare «${s.title}» e i suoi ${s.marks.length} marker? Non si può annullare.`))) { delete S.sessions[s.id]; if (S.cur === s.id) S.cur = null; save(); renderHome(); } },
   close: () => $('#dlg').close(),
+  undo: undoLast,
   mark: b => tapPad(b.dataset.id),
   later: () => { P().pend = null; save(); renderList(); },
   range,
@@ -638,7 +643,7 @@ const A = {
   fnclear: () => { const s = P(), before = s.clip; if (!before) return; s.clip = ''; save(); renderFn(); toast(tr('Marker senza nome file'), () => { s.clip = before; save(); renderFn(); }); },
   pcol: b => { const pal = b.parentElement.querySelector('.pal'); pal.hidden = !pal.hidden; b.setAttribute('aria-expanded', !pal.hidden); },
   pset: b => { // in posto, senza ridisegnare: il fuoco resta sul colore scelto
-    const row = b.closest('[data-pid]'), p = P().presets.find(x => x.id === row.dataset.pid); p.color = b.dataset.c; save();
+    const s = P(), row = b.closest('[data-pid]'), p = row.dataset.pid === 'rec' ? {} : s.presets.find(x => x.id === row.dataset.pid); p.color = b.dataset.c; if (row.dataset.pid === 'rec') s.recColor = p.color; save();
     row.querySelector('.sw').style.setProperty('--c', COLORS[p.color]); $$('.pal button', row).forEach(x => x.toggleAttribute('aria-pressed', x === b)); },
   padd: () => { const s = P(), used = new Set(s.presets.map(p => p.color)); s.presets.push({id:uid(), name:'Marker', color:Object.keys(COLORS).find(c => !used.has(c)) || 'Blue'}); save(); padsDlg(); $('.plist .prow:last-child input')?.select(); },
   pdel: b => { const s = P(); if (s.presets.length < 2) return; if (s.marks.some(m => m.p === b.dataset.id) && !confirm(tr('Alcuni marker usano questo pulsante: restano, ma diventano «Marker» blu. Eliminarlo?'))) return; s.presets = s.presets.filter(p => p.id !== b.dataset.id); save(); padsDlg(); },
@@ -676,11 +681,15 @@ $('#impf').addEventListener('change', async e => {
   } catch (err) { toast(tr('File non valido: serve un JSON scaricato da Marker.')); }
 });
 let toastT;
+// l'avviso dura poco e non si tocca; l'annulla sta nel tasto ↶ della barra, sempre lì, per le ultime 30 operazioni della sessione aperta
+const UNDO = [];
 function toast(m, undo) {
-  const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? `<button class="notr">${{it:'Annulla', en:'Undo', es:'Deshacer', fr:'Annuler', zh:'撤销'}[LANG]}</button>` : ''}`; t.classList.toggle('act', !!undo);
-  if (undo) t.lastChild.onclick = () => { undo(); t.classList.remove('on', 'act'); clearTimeout(toastT); };
-  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on', 'act'), undo ? 5000 : 2200);
+  const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>`;
+  if (undo) { UNDO.push({fn:undo, m, ctx:S.cur}); if (UNDO.length > 30) UNDO.shift(); undoBtn(); }
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600);
 }
+function undoBtn() { const b = $('#undo'), top = UNDO.filter(x => x.ctx === S.cur).at(-1); b.disabled = !top; b.title = top ? `${tr('Annulla')}: ${top.m}` : tr('Niente da annullare'); }
+function undoLast() { const i = UNDO.findLastIndex(x => x.ctx === S.cur); if (i < 0) return; const [e] = UNDO.splice(i, 1); e.fn(); undoBtn(); toast(`${tr('Annullato')}: ${e.m}`); }
 
 $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
 setLang(localStorage.getItem('mk.lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());

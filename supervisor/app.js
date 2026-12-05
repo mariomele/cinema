@@ -306,12 +306,15 @@ async function addFiles(files, push, collect) {
 }
 /* ---------- ui helpers ---------- */
 let toastT;
+// the notice is short and never takes taps; undo lives in the ↶ button of the top bar, always there, for the last 30 actions of the open project
+const UNDO = [];
 function toast(msg, action, fn) {
-  const t = $('#toast');
-  t.innerHTML = `<span>${esc(msg)}</span>` + (action ? `<button type="button">${esc(action)}</button>` : '');
-  if (action) t.querySelector('button').onclick = () => { fn(); t.classList.remove('on'); };
-  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), action ? 6000 : 2400);
+  const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>`;
+  if (fn) { UNDO.push({fn, m:msg, ctx:S.cur}); if (UNDO.length > 30) UNDO.shift(); undoBtn(); }
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600);
 }
+function undoBtn() { const b = $('#undo'); if (!b) return; const top = UNDO.filter(x => x.ctx === S.cur).at(-1); b.disabled = !top; b.title = top ? `Annulla: ${top.m}` : 'Niente da annullare'; }
+function undoLast() { const i = UNDO.findLastIndex(x => x.ctx === S.cur); if (i < 0) return; const [e] = UNDO.splice(i, 1); e.fn(); undoBtn(); toast(`Annullato: ${e.m}`); }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 /* ---------- languages: the UI is written in Italian; i18n.js maps each Italian text (or pattern with {0}…) to the other languages ---------- */
 const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['zh','中文']];
@@ -479,7 +482,7 @@ function render() {
   ['home','ciak','scene','report','progetto'].forEach(t => $('#v-'+t).hidden = home ? t !== 'home' : S.tab !== t);
   if (home) { selMode = false; selIds.clear(); $('#selBar')?.remove(); document.body.classList.remove('ciakmode','rolling','selmode'); clearInterval(tick);
     $('#pTitle').textContent = 'Script Supervisor'; $('#pSub').textContent = `${S.projects.length} ${S.projects.length===1?'progetto':'progetti'} · note di edizione`; vHome(); return; }
-  renderTop();
+  renderTop(); undoBtn();
   if (S.tab !== 'ciak') { selMode = false; selIds.clear(); document.body.classList.remove('selmode'); $('#selBar')?.remove(); }
   document.body.classList.toggle('ciakmode', S.tab === 'ciak');
   ({ciak:vCiak, scene:vScene, report:vReport, progetto:vProgetto})[S.tab]();
@@ -2482,6 +2485,7 @@ document.addEventListener('click', async e => {
       [...(t.photos||[]), ...(t.audio||[]).map(m => m.id)].forEach(k => idb.del(k).catch(()=>{})); p.trash = p.trash.filter(x => x !== t); save(); render(); toast('Cancellato definitivamente'); break; }
     case 'newproj': newProjectDlg(); break;
     case 'openproj': openProject(b.dataset.id); break;
+    case 'undo': undoLast(); break;
     case 'home': if (S.view === 'home') location.href = '../'; else goHome(); break;
     case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await holdConfirm({title:`Eliminare “${x.title}”?`, msg:`Si cancellano definitivamente ${x.takes.length} ciak, scene, foto e note vocali. Questa operazione non si può annullare: fai prima un backup dalla scheda Progetto.`, label:'Tieni premuto per eliminare il progetto'}))) break;
       [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));

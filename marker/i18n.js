@@ -144,6 +144,8 @@ const R = [
 ["Roll", "Roll", "Rollo", "Bobine", "卷"],
 ["Nuova card · reel +1, clip 001", "New card · reel +1, clip 001", "Tarjeta nueva · reel +1, clip 001", "Nouvelle carte · reel +1, plan 001", "新存储卡 · reel +1，片段 001"],
 ["Nuova card", "New card", "Tarjeta nueva", "Nouvelle carte", "新存储卡"],
+["Annullato", "Undone", "Deshecho", "Annulé", "已撤销"],
+["Niente da annullare", "Nothing to undo", "Nada que deshacer", "Rien à annuler", "没有可撤销的操作"],
 ["Camera", "Camera", "Cámara", "Caméra", "机位"],
 ["Reel", "Reel", "Reel", "Bobine", "卷"],
 ["Senza nome file", "No file name", "Sin nombre de archivo", "Sans nom de fichier", "不用文件名"],

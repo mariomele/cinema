@@ -31,13 +31,14 @@
 </head>
 <body>
 <header class="top">
-  <button class="back" data-a="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sr bk">Torna ai progetti</span><span class="hub">Cinema</span></button>
+  <button class="back" data-a="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sr bk">Torna ai progetti</span><span class="hub"><img class="hublogo" src="../assets/logo-mark.svg" alt="" width="26" height="24">Cinema</span></button>
   <button class="proj" data-a="pmenu" aria-label="Progetti, lingua e aspetto" aria-haspopup="dialog">
     <span class="mark" aria-hidden="true"></span>
     <span class="ptxt"><span class="pt" id="pTitle">Progetto</span><span class="ps" id="pSub"></span></span>
     <svg class="pchev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <button class="lngb notr" id="langBtn" data-a="langmenu" aria-label="Lingua · Language">IT</button>
+  <button class="undo" id="undo" data-a="undo" aria-label="Annulla" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <label class="daysel"><span class="sr">Giornata</span><select id="daySel"></select></label>
 </header>
 
