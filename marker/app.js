@@ -284,7 +284,9 @@ function padsDlg() {
 
 // ---------- export ----------
 const fname = (s, ext) => `Marker_${s.title.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '')}_${s.day}.${ext}`;
-const rows = s => sorted(s).filter(m => m.id !== s.open).map(m => { const p = preset(s, m.p); return {id:m.id, t:m.t, d:m.d || 0, clip:m.clip || '', name:p.name, color:p.color, note:m.note || ''}; });
+// i Rec chiusi vanno nelle esportazioni come marker «Rec» color rosa antico, lunghi quanto la registrazione
+const rows = s => [...sorted(s).filter(m => m.id !== s.open).map(m => { const p = preset(s, m.p); return {id:m.id, t:m.t, d:m.d || 0, clip:m.clip || '', name:p.name, color:p.color, note:m.note || ''}; }),
+  ...(s.recs || []).map(r => ({id:r.id, t:r.t, d:r.d || 0, clip:r.clip || '', name:'Rec', color:'Rose', note:''}))].sort((a, b) => a.t - b.t);
 const csvCell = v => /[",;\n]/.test(v = String(v)) ? `"${v.replace(/"/g, '""')}"` : v;
 function toCSV(s) {
   return '﻿' + [['#', 'TC In', 'TC Out', 'Durata (fotogrammi)', 'Marker', 'Colore', 'Nota', 'Nome file', 'Sessione', 'Giornata', 'Camera'],

@@ -446,6 +446,12 @@ const camClips = o => camsOf(o).map(c => [c, clipFor(o, c)]).filter(x => x[1]);
 const clipLabel = (o, mark) => { const cc = camClips(o), m = c => mark ? (clipOkFor(o, c) ? ' ✓' : ' (prevista)') : ''; return cc.length > 1 ? cc.map(([c, v]) => c + ' ' + v + m(c)).join(' · ') : cc.length ? cc[0][1] + m(cc[0][0]) : ''; };
 // ARRI/RED-style names carry the roll (A001C014): a new roll replaces that part, the clip number stays
 const ROLLPART = /^[A-Z]+\d+(?=[A-Z]+\d)/i, rollSwap = (v, r) => r && ROLLPART.test(v) ? v.replace(ROLLPART, r) : v;
+// file name in the ARRI/RED form ROLL + C + number: "7" or "C7" with roll A001 → A001C007; Sony-style C0001 without a roll stays as typed
+const fileName = (v, roll) => { const m = /^C?(\d+)$/i.exec(v = String(v || '').trim()); return m && (roll || /^\d+$/.test(v)) ? (roll || '') + 'C' + m[1].padStart(3, '0') : v; };
+// every rolling camera without a file name gets one in the main camera's form: roll B001, file B001C001
+function fillCams(s) { const mp = ROLLPART.exec(s.clip || ''); if (!mp) return;
+  const w = (/\d+$/.exec(s.clip) || ['001'])[0].length;
+  camsOf(s).forEach(c => { if (clipFor(s, c)) return; const r = cardFor(s, c) || c + '001'; if (c === s.cam) s.card = r; else (s.xcards = s.xcards || {})[c] = r; setClip(s, c, r + 'C' + '1'.padStart(w, '0')); }); }
 const decClip = v => String(v||'').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, Number(m)-1)).padStart(m.length, '0'));
 const camChips = (o, act = 'camt') => PRESETS.cam.map(v => `<button type="button" class="chip camc ${camsOf(o).includes(v) ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${camsOf(o).includes(v)}">${v}</button>`).join('');
 const stepNum = (v, d) => { const n = String(v).match(/^(.*?)(\d+)$/); if (!n) return v; return n[1] + Math.max(1, Number(n[2]) + d); };
@@ -478,7 +484,8 @@ function render() {
 document.addEventListener('change', e => { const t = e.target, s = P()?.slate; if (!s || !t.matches?.('#v-ciak .rrow input')) return;
   const c = t.dataset.xcard || t.dataset.xclip || s.cam, v = t.value.trim();
   // roll and file name stay in step: a new roll goes into the file name, a typed A002C001 sets the roll
-  if (t.matches('.croll')) { const f = clipFor(s, c), nf = rollSwap(f, v); if (nf !== f) { setClip(s, c, nf); save(); vCiak(); } return; }
+  if (t.matches('.croll')) { const f = clipFor(s, c), nf = f ? rollSwap(f, v) : v ? v + 'C001' : ''; if (nf !== f) { setClip(s, c, nf); save(); vCiak(); } return; }
+  const fv = fileName(v, cardFor(s, c)); if (fv !== v) { setClip(s, c, fv); save(); vCiak(); return; }
   const r = (ROLLPART.exec(v) || [''])[0]; if (r && r !== cardFor(s, c)) { if (c === s.cam) s.card = r; else (s.xcards = s.xcards || {})[c] = r; save(); vCiak(); return; }
   if (!rollType && v) vCiak(); });
 $('#daySel').addEventListener('change', e => { P().dayId = e.target.value; save(); render(); });
@@ -2432,7 +2439,7 @@ document.addEventListener('click', async e => {
     case 'ale': exportALE(b.dataset.all === '1'); break;
     case 'shotstyle': setShotStyle(p, b.dataset.v); if (dlg.open) closeDlg(); render(); break;
     case 'fmt': fmtDlg(); break;
-    case 'camt': if (toggleCam(s, b.dataset.v)) { save(); buzz(8); vCiak(); } else toast('Almeno una camera deve girare'); break;
+    case 'camt': if (toggleCam(s, b.dataset.v)) { fillCams(s); save(); buzz(8); vCiak(); } else toast('Almeno una camera deve girare'); break;
     case 'tcauto': p.tcAuto = !p.tcAuto; save(); vProgetto(); break;
     case 'tcsync': tcDlg(); break;
     case 'lockmk': await setLockMk(!lockMk); render(); break;
