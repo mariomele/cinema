@@ -116,3 +116,5 @@ dialog h2{display:flex;align-items:center;gap:8px;font:700 28px/1 BC,"Arial Narr
 .xb{display:flex;gap:6px;flex:none}
 @media (prefers-reduced-motion:reduce){#toast,.proj,.pad{transition:none}}
 @media (hover:none){.pad kbd{display:none}}
+.sync .live{background:#c43d27;border-color:#c43d27;color:#fff;font-weight:700}
+#ltcst{align-self:center;margin:0;font-variant-numeric:tabular-nums}

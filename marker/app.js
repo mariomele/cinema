@@ -170,7 +170,7 @@ function range() {
 function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } } // sul telefono la tastiera si apre solo dove serve
 const head = t => `<div class="dh"><h2>${t}</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>`;
 const colorOpts = c => Object.keys(COLORS).map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${CNAME[k]}</option>`).join('');
-$('#dlg').addEventListener('close', () => { if (document.body.dataset.screen === 'sess') render(); else renderHome(); });
+$('#dlg').addEventListener('close', () => { if (LTC.on) { LTC.stop(); LTC.msg = ''; } if (document.body.dataset.screen === 'sess') render(); else renderHome(); });
 
 function editMark(id) {
   const s = P(), m = s.marks.find(x => x.id === id); if (!m) return;
@@ -206,7 +206,9 @@ function settings() {
     <p class="hint">Gli fps devono essere quelli del girato. Camera o rullo è facoltativo: se lo scrivi, lo script mette i marker solo sulle clip che lo hanno nel nome o nel reel.</p>
     <p class="lbl">Sincronizza con la camera</p>
     <div class="sync"><input id="camtc" class="mono" inputmode="numeric" placeholder="TC della camera, es. 10:42:07:12"><button data-a="sync">Allinea adesso</button>${s.off ? '<button data-a="unsync">Azzera</button>' : ''}</div>
+    <div class="sync"><button data-a="ltc"${LTC.on ? ' class="live"' : ''}>${LTC.on ? 'Ferma l’ascolto' : 'Leggi l’LTC dal microfono'}</button><span id="ltcst" class="hint">${esc(LTC.msg)}</span></div>
     <p class="hint">${parts(s.off ? `Scarto attuale ${s.off > 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s` : 'Ora segue l’orologio del telefono', 'scrivi il timecode che vedi sulla camera e tocca «Allinea adesso» nello stesso istante')}</p>
+    <p class="hint">Con l’LTC: collega l’uscita timecode della camera, del registratore o di un generatore all’ingresso microfono del telefono (con un adattatore), oppure avvicina il telefono al suo altoparlante. Bastano due secondi di segnale.</p>
     <p class="lbl">Pulsanti</p>
     <div class="plist">${s.presets.map(p => `<div class="prow" data-pid="${p.id}"><i style="--c:${COLORS[p.color]}"></i><label class="sr" for="pn${p.id}">Nome</label><input id="pn${p.id}" data-pf="name" value="${esc(p.name)}" class="notr">
       <label class="sr" for="pc${p.id}">Colore</label><select id="pc${p.id}" data-pf="color">${colorOpts(p.color)}</select><button class="x" data-a="pdel" data-id="${p.id}" aria-label="Elimina pulsante"${s.presets.length < 2 ? ' disabled' : ''}>✕</button></div>`).join('')}</div>
@@ -377,6 +379,68 @@ function exportDlg() {
 }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: type + ';charset=utf-8'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 
+// ---------- LTC: il timecode audio (biphase mark, 80 bit a fotogramma) dal microfono o dall'ingresso audio ----------
+// Ogni bit inizia con un cambio di segno; un «1» ha un cambio in più a metà. Le ultime 16 cifre sono la parola di sync.
+const LTC_SYNC = '0011111111111101';
+function ltcDecoder(sr, fps, onFrame) {
+  let per = sr / (80 * nom(fps)), lvl = 0, peak = 0, last = 0, n = 0, half = false;
+  const reg = [];
+  const bit = (b, i) => {
+    reg.push(b); if (reg.length > 80) reg.shift();
+    if (b !== 1 || reg.length < 80 || reg.slice(64).join('') !== LTC_SYNC) return;
+    const v = (st, len) => { let x = 0; for (let k = 0; k < len; k++) x |= reg[st + k] << k; return x; };
+    const t = {f:v(0, 4) + 10 * v(8, 2), s:v(16, 4) + 10 * v(24, 3), m:v(32, 4) + 10 * v(40, 3), h:v(48, 4) + 10 * v(56, 2)};
+    if (t.f < 30 && t.s < 60 && t.m < 60 && t.h < 24) onFrame(t, i, sr / (per * 80));
+  };
+  return x => {
+    for (let i = 0; i < x.length; i++, n++) {
+      peak = Math.max(Math.abs(x[i]), peak * 0.9995);
+      const st = x[i] > peak * .2 ? 1 : x[i] < -peak * .2 ? -1 : lvl; // isteresi: il rumore vicino allo zero non conta
+      if (st === lvl) continue;
+      const d = n - last, was = lvl; last = n; lvl = st;
+      if (!was || d > per * 1.6 || d < per * .3) { half = false; continue; } // inizio, silenzio o disturbo
+      if (d > per * .75) { per += (d - per) * .05; half = false; bit(0, i); }
+      else if (half) { per += (2 * d - per) * .05; half = false; bit(1, i); }
+      else half = true;
+    }
+  };
+}
+const LTC = {on:false, msg:'', stop:null};
+const midnight = ms => new Date(ms).setHours(0, 0, 0, 0);
+async function ltcStart() {
+  const s = P(), n = nom(s.fps), say = m => { LTC.msg = m; const el = $('#ltcst'); if (el) el.textContent = m; };
+  let stream, ctx;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+  } catch (e) { stream?.getTracks().forEach(t => t.stop()); return toast(tr('Microfono non disponibile: controlla i permessi del browser')); }
+  // shortcut: ScriptProcessor è deprecato ma va ovunque, Safari compreso; passare a un AudioWorklet se un browser lo toglie
+  const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), sr = ctx.sampleRate;
+  const offs = []; let prev = null, tEnd = 0, len = 0, seen = 0;
+  const dec = ltcDecoder(sr, s.fps, (t, i, fps) => {
+    seen++;
+    if (Math.abs(fps - n) > 1) return say(tr(`Il segnale sembra a ${Math.round(fps)} fps, la sessione è a ${s.fps}`));
+    const cnt = ((t.h * 60 + t.m) * 60 + t.s) * n + t.f;
+    if (prev != null && cnt === prev + 1) { // due fotogrammi di fila: il segnale è buono
+      // shortcut: l'istante del campione si stima dall'ora della callback; l'errore resta sotto un fotogramma
+      const ms = tEnd - (len - i) / sr * 1000 - (ctx.baseLatency || 0) * 1000;
+      offs.push((cnt + 1) / n - (ms - midnight(ms)) / 1000); // il TC letto vale all'inizio del fotogramma appena finito
+    }
+    prev = cnt;
+    say(tr(`Ricevo ${pad(t.h)}:${pad(t.m)}:${pad(t.s)}:${pad(t.f)}`));
+    if (offs.length >= 25) {
+      const o = offs.sort((a, b) => a - b)[12];
+      s.off = +(o > DAY / 2 ? o - DAY : o < -DAY / 2 ? o + DAY : o).toFixed(3); save();
+      stop(); LTC.msg = ''; toast(tr('Allineato all’LTC')); if ($('#dlg').open) settings();
+    }
+  });
+  proc.onaudioprocess = e => { tEnd = Date.now(); const x = e.inputBuffer.getChannelData(0); len = x.length; dec(x); };
+  src.connect(proc); proc.connect(ctx.destination);
+  const timer = setTimeout(() => { if (!seen) say(tr('Nessun LTC: controlla il cavo e il volume')); }, 6000);
+  function stop() { clearTimeout(timer); proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx.close(); LTC.on = false; LTC.stop = null; }
+  LTC.on = true; LTC.stop = stop; LTC.msg = tr('In ascolto…'); settings();
+}
+
 // ---------- schermo acceso mentre si segna ----------
 let lock = null;
 async function wake(on) {
@@ -403,6 +467,7 @@ const A = {
   settings,
   sync: () => { const s = P(), v = tc2s($('#camtc').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); s.off = +(v - rawTod()).toFixed(3); if (s.off > DAY / 2) s.off -= DAY; if (s.off < -DAY / 2) s.off += DAY; save(); settings(); toast(tr('Allineato alla camera')); },
   unsync: () => { P().off = 0; save(); settings(); },
+  ltc: () => { if (LTC.on) { LTC.stop(); LTC.msg = ''; settings(); } else ltcStart(); },
   padd: () => { const s = P(), used = new Set(s.presets.map(p => p.color)); s.presets.push({id:uid(), name:'Marker', color:Object.keys(COLORS).find(c => !used.has(c)) || 'Blue'}); save(); settings(); },
   pdel: b => { const s = P(); if (s.presets.length < 2) return; if (s.marks.some(m => m.p === b.dataset.id) && !confirm(tr('Alcuni marker usano questo pulsante: restano, ma diventano «Marker» blu. Eliminarlo?'))) return; s.presets = s.presets.filter(p => p.id !== b.dataset.id); save(); settings(); },
   export: exportDlg,
@@ -443,3 +508,17 @@ console.assert((() => { const s = example(), e = toEDL(s), x = toFCPXML(s), c = 
   return e.includes('001  001      V     C        09:12:04:10 09:12:04:11') && /\|C:ResolveColorCyan \|M:[^|]+ - Barca/.test(e) && e.includes('|D:1150')
     && x.includes('<marker start="828110/25s"') && (x.match(/<marker /g) || []).length === 7 && c.split('\r\n').length === 8 && /09:26:40:05,09:27:26:05,1150,[^,]+,Cyan/.test(c)
     && py.includes('"color": "Green"') && py.includes('"note": "Ciak 4/3'); })(), 'marker export self-check failed');
+function ltcSignal(sr, fps, start, count) { // generatore di prova: count fotogrammi da start, a 0,5 di ampiezza
+  const n = nom(fps), spb = sr / (80 * n), out = []; let lvl = 1, k0 = Math.round(start * n);
+  for (let k = 0; k < count; k++) {
+    const fr = k0 + k, f = fr % n, sec = Math.floor(fr / n), b = Array(80).fill(0), put = (st, len, v) => { for (let j = 0; j < len; j++) b[st + j] = (v >> j) & 1; };
+    put(0, 4, f % 10); put(8, 2, Math.floor(f / 10)); put(16, 4, sec % 10); put(24, 3, Math.floor(sec % 60 / 10)); put(32, 4, Math.floor(sec / 60) % 10);
+    put(40, 3, Math.floor(sec / 600) % 6); put(48, 4, Math.floor(sec / 3600) % 10); put(56, 2, Math.floor(sec / 36000));
+    [...LTC_SYNC].forEach((c, j) => { b[64 + j] = +c; });
+    for (const bt of b) { lvl = -lvl; for (let j = 0; j < spb; j++) { if (bt && j === Math.floor(spb / 2)) lvl = -lvl; out.push(lvl * .5); } }
+  }
+  for (let j = 0; j < 30; j++) out.push(-lvl * .5); // un ultimo cambio chiude l'ultimo bit
+  return Float32Array.from(out);
+}
+console.assert(['25', '24', '29.97'].every(fps => { const got = [], x = ltcSignal(48000, fps, at3(10, 42, 7) + 12 / nom(fps), 6); ltcDecoder(48000, fps, t => got.push(`${pad(t.h)}:${pad(t.m)}:${pad(t.s)}:${pad(t.f)}`))(x);
+  return got.length === 6 && got[0] === '10:42:07:12' && got[5] === '10:42:07:17'; }), 'marker ltc self-check failed');
