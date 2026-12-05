@@ -189,7 +189,9 @@ body:not([data-screen=home]) .home .hub,body[data-screen=home] .home .bk{display
 /* nome file in quattro rotelle A-001-C-001: chiuse si toccano per aprirle, poi si scorrono */
 .fnrow{display:flex;align-items:center;gap:8px}
 .fnl{font-size:14px;flex:none}
-.fn{flex:1;display:grid;grid-template-columns:.75fr 1.1fr .75fr 1.1fr;gap:4px;min-width:0}
+.fn{flex:1;display:grid;grid-template-columns:.8fr 1.2fr 18px 1.2fr;gap:4px;min-width:0;align-items:center}
+.fnc{font:700 22px/1 BC,"Arial Narrow",sans-serif;text-align:center;color:var(--mute)}
+.fncard{margin-top:-4px}
 .fnx{flex:none;width:44px;min-height:44px;padding:0;font-size:16px;color:var(--mute)}
 .fnrow.off .fn{opacity:.45}
 .fnrow.off .fnx{visibility:hidden}

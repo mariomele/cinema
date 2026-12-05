@@ -167,13 +167,13 @@ function tick() {
 
 // ---------- marker ----------
 const incClip = v => String(v || '').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, +m + 1)).padStart(m.length, '0')); // C0012 → C0013, come in Script Supervisor
-// nome file standard in quattro blocchi A-001-C-001 (lettera roll, roll, lettera clip, clip), ognuno su una rotella; vuoto = senza nome file
-const FN = /^([A-Z])(\d{3})([A-Z])(\d{3})$/i, LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], N999 = Array.from({length: 999}, (_, i) => String(i + 1).padStart(3, '0'));
+// nome file standard A003C031: camera (A–Z), reel (001–999, +1 a ogni card formattata), C, clip su quel reel (001–999); ognuno su una rotella, la C è fissa; vuoto = senza nome file
+const FN = /^([A-Z])(\d{3})(C)(\d{3})$/i, LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], N999 = Array.from({length: 999}, (_, i) => String(i + 1).padStart(3, '0'));
 const fnParts = v => { const m = FN.exec(v || ''); return m ? m.slice(1).map(x => x.toUpperCase()) : ['A', '001', 'C', '001']; };
 function renderFn() {
-  const s = P(), box = $('#fn'), p = fnParts(s.clip), what = ['Lettera roll', 'Roll', 'Lettera clip', 'Clip'];
+  const s = P(), box = $('#fn'), p = fnParts(s.clip), what = ['Camera', 'Reel', '', 'Clip'];
   box.closest('.fnrow').classList.toggle('off', !s.clip);
-  box.innerHTML = [LETTERS, N999, LETTERS, N999].map((l, i) => `<div class="cdial" data-i="${i}">${l.map(x => `<div class="di" data-v="${x}">${x}</div>`).join('')}</div>`).join('');
+  box.innerHTML = [LETTERS, N999, null, N999].map((l, i) => l ? `<div class="cdial" data-i="${i}">${l.map(x => `<div class="di" data-v="${x}">${x}</div>`).join('')}</div>` : '<span class="fnc" aria-hidden="true">C</span>').join('');
   box.querySelectorAll('.cdial').forEach(el => { const i = +el.dataset.i;
     dial(el, p[i], v => { const before = s.clip, q = fnParts(s.clip); q[i] = v; s.clip = q.join(''); save(); box.closest('.fnrow').classList.remove('off');
       toast(`${tr('Nome file')} → ${s.clip}`, () => { s.clip = before; save(); renderFn(); }); }, tr(what[i])); });
@@ -632,6 +632,9 @@ const A = {
   tcok: () => { const s = P(), v = tc2s($('#tcv').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); setOff(s, v - todAt(shotAt)); settings(); toast(tr('Allineato alla foto')); },
   ltc: () => { if (LTC.on) { LTC.stop(); LTC.msg = ''; settings(); } else ltcStart(); },
   pads: padsDlg,
+  // card nuova formattata: reel +1, clip da 001
+  fncard: () => { const s = P(), before = s.clip, p = fnParts(s.clip); p[1] = String(Math.min(999, +p[1] + (s.clip ? 1 : 0))).padStart(3, '0'); p[3] = '001'; s.clip = p.join(''); save(); renderFn();
+    toast(`${tr('Nuova card')} · ${s.clip}`, () => { s.clip = before; save(); renderFn(); }); },
   fnclear: () => { const s = P(), before = s.clip; if (!before) return; s.clip = ''; save(); renderFn(); toast(tr('Marker senza nome file'), () => { s.clip = before; save(); renderFn(); }); },
   pcol: b => { const pal = b.parentElement.querySelector('.pal'); pal.hidden = !pal.hidden; b.setAttribute('aria-expanded', !pal.hidden); },
   pset: b => { // in posto, senza ridisegnare: il fuoco resta sul colore scelto
@@ -707,6 +710,6 @@ function ltcSignal(sr, fps, start, count) { // generatore di prova: count fotogr
 console.assert(['25', '24', '29.97'].every(fps => { const got = [], x = ltcSignal(48000, fps, at3(10, 42, 7) + 12 / nom(fps), 6); ltcDecoder(48000, fps, t => got.push(`${pad(t.h)}:${pad(t.m)}:${pad(t.s)}:${pad(t.f)}`))(x);
   return got.length === 6 && got[0] === '10:42:07:12' && got[5] === '10:42:07:17'; }), 'marker ltc self-check failed');
 console.assert(tcInText('TC 1O:42:O7:12 REC', '25') === '10:42:07:12' && tcInText('10 42 07 12', '25') === '10:42:07:12' && tcInText('25:00:00:00', '25') === null && tcInText('10:42:07:27', '25') === null, 'marker ocr self-check failed');
-console.assert(fnParts('b002c014').join('') === 'B002C014' && fnParts('C0001').join('') === 'A001C001', 'marker file name self-check failed');
+console.assert(fnParts('b002c014').join('') === 'B002C014' && fnParts('C0001').join('') === 'A001C001' && fnParts('B002D003').join('') === 'A001C001', 'marker file name self-check failed');
 console.assert(incClip('A001C009') === 'A001C010' && incClip('C0099') === 'C0100' && decClip('C0001') === 'C0001' && incClip('') === '', 'marker clip self-check failed');
 console.assert(tcMask('00:00:00:001') === '00:00:00:01' && tcMask('00:00:00:0') === '00:00:00:00' && tcMask('10420700') === '10:42:07:00', 'marker tc mask self-check failed');

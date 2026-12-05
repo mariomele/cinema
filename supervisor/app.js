@@ -452,8 +452,8 @@ const fileName = (v, roll) => { const m = /^C?(\d+)$/i.exec(v = String(v || '').
 function fillCams(s) { const mp = ROLLPART.exec(s.clip || ''); if (!mp) return;
   const w = (/\d+$/.exec(s.clip) || ['001'])[0].length;
   camsOf(s).forEach(c => { if (clipFor(s, c)) return; const r = cardFor(s, c) || c + '001'; if (c === s.cam) s.card = r; else (s.xcards = s.xcards || {})[c] = r; setClip(s, c, r + 'C' + '1'.padStart(w, '0')); }); }
-// standard file name in four blocks A-001-C-001 (camera/roll letter, roll, clip letter, clip), each on its own drum
-const FN = /^([A-Z])(\d{3})([A-Z])(\d{3})$/i, LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], N999 = Array.from({length: 999}, (_, i) => String(i + 1).padStart(3, '0'));
+// standard file name A003C031: camera index (A–Z), reel counter (001–999, +1 with every newly formatted card), C, clip counter on that reel (001–999)
+const FN = /^([A-Z])(\d{3})(C)(\d{3})$/i, LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], N999 = Array.from({length: 999}, (_, i) => String(i + 1).padStart(3, '0'));
 const fnParts = (v, c, card) => { const m = FN.exec(v || ''); if (m) return m.slice(1).map(x => x.toUpperCase());
   const r = /^([A-Z])(\d{3})$/i.exec(card || ''); return [r ? r[1].toUpperCase() : (c || 'A'), r ? r[2] : '001', 'C', '001']; };
 const decClip = v => String(v||'').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, Number(m)-1)).padStart(m.length, '0'));
@@ -567,7 +567,7 @@ function vCiak() { mkMeta();
       const std = !v || FN.test(v), typing = rollType || !std, fp = fnParts(v, c, cd);
       const fdrum = (i, list) => `<div class="cdial rd" data-kind="fn" data-i="${i}" data-c="${esc(c)}">${list.map(x => `<div class="di" data-v="${x}">${x}</div>`).join('')}</div>`;
       return `<div class="rrow ${typing ? '' : 'fn'} ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i>${typing ? inputs
-        : fdrum(0, LETTERS) + fdrum(1, N999) + fdrum(2, LETTERS) + fdrum(3, N999)}<button type="button" class="cmore" data-a="rolltype" aria-label="${typing ? 'Usa i rulli' : 'Scrivi a mano'}">${typing ? '↕' : '✎'}</button></div>`; }).join('')}</div>
+        : fdrum(0, LETTERS) + fdrum(1, N999) + '<span class="fnc" aria-hidden="true">C</span>' + fdrum(3, N999)}<button type="button" class="cmore" data-a="rolltype" aria-label="${typing ? 'Usa i rulli' : 'Scrivi a mano'}">${typing ? '↕' : '✎'}</button></div>`; }).join('')}</div>
     <div class="cardnew"><span>Card piena?</span>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => `<button type="button" class="chip" data-a="card+" ${c ? `data-c="${esc(c)}"` : ''}>Nuova card${c ? ' ' + esc(c) : ''}</button>`).join('')}</div>
     ${s.clip || p.noClip ? '' : '<div class="cliphint"><p>Scrivi il nome della prossima clip (es. A001C001 o C001): poi avanza da sola a ogni take.</p><button type="button" data-a="noclip">Non uso i nomi file</button></div>'}
     </div>
@@ -606,7 +606,7 @@ function vCiak() { mkMeta();
     // one block changes, the others stay; the roll (card) is always the first two blocks
     const set = name => { setClip(s, c, name); const r = name.slice(0, 4); if (c === s.cam) s.card = r; else (s.xcards = s.xcards || {})[c] = r; save();
       el.closest('.rrow')?.classList.remove('need'); };
-    const what = ['Lettera roll', 'Roll', 'Lettera clip', 'Clip'][i] + ' cam ' + (c || 'A');
+    const what = ['Camera', 'Reel', '', 'Clip'][i] + ' cam ' + (c || 'A');
     dial(el, fnParts(clipFor(s, c), c, cardFor(s, c))[i], v => { const before = clipFor(s, c), p = fnParts(before, c, cardFor(s, c)); p[i] = v; const name = p.join(''); set(name);
       toast(`${what} → ${name}`, 'Annulla', () => { setClip(s, c, before); if (before) { const r = before.slice(0, 4); if (c === s.cam) s.card = r; else s.xcards[c] = r; } save(); vCiak(); }); }, what); });
   document.querySelectorAll('#v-ciak .rd:not([data-kind="fn"])').forEach(el => { const c = el.dataset.c || s.cam;
