@@ -47,6 +47,51 @@
         "rule": "design-system-font",
         "value": "sf mono",
         "createdAt": "2026-12-05T18:14:49.241Z"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "shotlist/style.css"
+        ],
+        "createdAt": "2026-12-05T22:36:12.667Z",
+        "reason": "Claude, triage: coloured left edge on list rows is the house pattern for typed rows (Marker .mk, Breakdown strips), used here for scene/status colour"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "continuity/style.css"
+        ],
+        "createdAt": "2026-12-05T22:36:12.685Z",
+        "reason": "Claude, triage: coloured left edge on list rows is the house pattern for typed rows (Marker .mk, Breakdown strips), used here for scene/status colour"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "report/style.css"
+        ],
+        "createdAt": "2026-12-05T22:36:12.702Z",
+        "reason": "Claude, triage: coloured left edge on list rows is the house pattern for typed rows (Marker .mk, Breakdown strips), used here for scene/status colour"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "camera/style.css"
+        ],
+        "createdAt": "2026-12-05T22:36:12.717Z",
+        "reason": "Claude, triage: coloured left edge on list rows is the house pattern for typed rows (Marker .mk, Breakdown strips), used here for scene/status colour"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-05T22:45:01.850Z",
+        "reason": "static false positives: .flow uses clamp() top padding, .sbar/.tbar are 28px centred mock bars inside the drawn phones; live detect on the served page is clean"
       }
     ]
   }

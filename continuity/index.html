@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Continuity · Foto di raccordo</title>
+<meta name="description" content="Foto di raccordo per personaggio e scena: costumi, trucco, capelli e oggetti di scena. Le confronti prima del ciak.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Continuity · Foto di raccordo">
+<meta property="og:description" content="Foto di raccordo per personaggio e scena: costumi, trucco, capelli e oggetti di scena. Le confronti prima del ciak.">
+<meta property="og:url" content="https://mariomele.github.io/cinema/continuity/">
+<meta property="og:image" content="https://mariomele.github.io/cinema/continuity/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mariomele.github.io/cinema/continuity/og.png">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Continuity">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home" data-tab="pers">
+<header class="bar">
+  <button class="home" data-a="back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="vh bk">Indietro</span><span class="hub"><img class="hublogo" src="../assets/logo-mark.svg" alt="" width="26" height="24">Cinema</span></button>
+  <h1 id="ttl" class="notr">Continuity</h1>
+  <div class="btns" data-on="home">
+    <button data-a="newp" class="pri">+ Nuovo progetto</button>
+    <button data-a="fromsp" title="Scene e personaggi da un progetto di Breakdown & Stripboard">Da Breakdown</button>
+    <button data-a="example">Esempio</button>
+    <button data-a="imp" title="Un progetto JSON o un backup completo">Importa</button>
+    <button data-a="backup" title="Tutti i progetti e le foto in un file">Backup</button>
+  </div>
+  <div class="btns" data-on="proj">
+    <button data-a="settings">Progetto</button>
+    <button data-a="print" title="Scheda di continuity del personaggio scelto, da stampare o salvare in PDF">Stampa</button>
+  </div>
+  <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
+  <input type="file" id="impf" accept="application/json,.json" hidden>
+</header>
+<nav class="tabs" data-on="proj" aria-label="Sezioni"><button data-a="tab" data-v="pers">Personaggi</button><button data-a="tab" data-v="scene">Scene</button><button data-a="tab" data-v="conf">Confronta</button></nav>
+<section id="home" class="screen" data-on="home" aria-label="Progetti">
+  <div class="intro">
+    <h2>Ogni cambio, uguale da una scena all'altra.</h2>
+    <p>Per ogni personaggio in ogni scena scatti le foto di costume, trucco, capelli, oggetti e posizione, con due righe di note. Le vedi per personaggio, con i numeri di cambio, o per scena, e prima del ciak metti a confronto due scene fianco a fianco. Scene e cast arrivano da Breakdown. Funziona anche offline: foto e dati restano sul tuo dispositivo.</p>
+  </div>
+  <div id="plist" class="pgrid"></div>
+</section>
+<main data-on="proj">
+  <section id="pers" class="screen"></section>
+  <section id="scene" class="screen" hidden></section>
+  <section id="conf" class="screen" hidden></section>
+</main>
+<div id="sheet"></div>
+<dialog id="zoom" data-a="unzoom" aria-label="Foto"><img alt=""></dialog>
+<dialog id="dlg" tabindex="-1"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

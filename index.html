@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cinema · App per il set</title>
-<meta name="description" content="Quattro app gratuite per il set, dallo spoglio al montaggio: Breakdown & Stripboard, Call Sheet, Script Supervisor e Marker. Offline, senza account, in 7 lingue.">
+<meta name="description" content="Dieci app gratuite per il set, dallo spoglio al montaggio: Breakdown & Stripboard, Budget, Location Scout, Shot List & Storyboard, Call Sheet, Script Supervisor, Camera Report, Continuity, Marker e Production Report. Offline, senza account, in 7 lingue.">
 <meta name="theme-color" content="#0d0d0e">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -12,7 +12,7 @@
 <link rel="preload" href="assets/bc-700.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cinema · App per il set">
-<meta property="og:description" content="Quattro app gratuite per il set, dallo spoglio al montaggio. Offline, senza account, in 7 lingue.">
+<meta property="og:description" content="Dieci app gratuite per il set, dallo spoglio al montaggio. Offline, senza account, in 7 lingue.">
 <meta property="og:url" content="https://mariomele.github.io/cinema/">
 <meta property="og:image" content="https://mariomele.github.io/cinema/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -23,100 +23,93 @@
 @font-face{font-family:BC;src:url(assets/bc-700.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:BC;src:url(assets/bc-600.woff2) format("woff2");font-weight:600;font-display:swap}
 :root{
-  --case:#0d0d0e;--ink:#f1eee7;--mute:#a7a29a;--rule:#2c2b2a;
-  --t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-ink:#141210;
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  /* bordi strappati del nastro: cinque coppie di bordi irregolari, una per nastro */
-  --l0:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E");
-  --r0:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E");
-  --l1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L5.1 0L1.9 8L4.8 19L4.2 24L3.3 30L7.1 34L7.0 45L5.2 48L4.5 56L6.6 61L5.5 66L1.1 69L1.5 75L1.4 80L3.8 86L0.7 97L5.2 105L3.1 110L5.3 115L7.2 120L10 120Z'/%3E%3C/svg%3E");
-  --r1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L3.6 0L6.5 3L8.9 7L1.4 10L7.3 16L5.5 20L8.8 28L8.4 39L4.9 43L0.2 47L5.8 58L6.7 66L3.9 70L7.4 74L0.3 78L2.6 82L6.9 86L2.3 91L7.5 97L8.2 100L8.1 105L5.3 116L3.8 120L0 120Z'/%3E%3C/svg%3E");
-  --l2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L0.6 0L8.5 3L6.3 9L0.5 12L2.8 23L8.9 31L2.6 37L8.0 43L0.2 48L3.2 54L1.1 62L2.0 65L1.2 70L3.6 74L0.7 80L3.6 86L8.0 91L7.8 97L6.4 102L6.1 107L8.6 113L0.7 117L2.1 120L10 120Z'/%3E%3C/svg%3E");
-  --r2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L8.3 0L1.2 8L4.7 12L7.9 15L5.5 19L1.6 23L5.6 29L5.0 32L6.1 37L5.0 45L7.9 48L2.2 51L0.4 56L4.6 59L0.3 67L4.0 70L8.8 78L4.6 86L2.5 97L4.8 105L4.6 111L6.3 115L8.3 120L0 120Z'/%3E%3C/svg%3E");
-  --l3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.1 0L7.5 6L2.4 10L1.3 13L3.3 21L2.9 29L6.2 33L8.6 41L6.1 52L4.1 55L7.2 66L3.6 72L0.9 78L3.6 89L0.6 93L4.0 97L3.1 100L0.9 103L1.4 111L8.5 114L0.2 120L10 120Z'/%3E%3C/svg%3E");
-  --r3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L8.0 0L7.6 4L3.7 8L4.0 14L6.0 17L0.7 23L2.7 34L8.1 37L8.5 41L5.9 52L2.3 56L8.7 60L6.7 64L3.6 67L1.5 73L7.5 84L6.4 88L3.6 96L1.8 102L0.8 107L0.2 112L4.1 120L0 120Z'/%3E%3C/svg%3E");
-  --l4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L7.9 0L3.4 8L2.3 19L5.4 24L1.1 30L8.9 36L4.3 42L0.8 47L6.7 50L2.4 61L1.5 72L1.8 75L3.3 83L4.9 94L6.8 97L8.8 102L6.3 105L4.7 110L3.2 114L4.8 118L3.0 120L10 120Z'/%3E%3C/svg%3E");
-  --r4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L6.3 0L3.0 6L2.7 14L1.0 17L8.7 21L0.8 24L0.4 29L2.4 33L7.4 37L7.4 48L3.7 53L8.3 61L4.5 69L0.8 74L7.2 77L3.8 81L2.4 84L5.7 87L0.8 92L0.6 96L4.1 99L8.9 104L8.3 110L5.6 115L4.7 118L8.4 120L0 120Z'/%3E%3C/svg%3E");
+  --case:#0c0c0d;--cell:#0c0c0d;--ink:#ecebe8;--mute:#9b978f;--rule:#262524;
+  --t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa;
   color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0}
-::selection{background:var(--t-yellow);color:var(--t-ink)}
+::selection{background:var(--ink);color:var(--case)}
 html{background:var(--case)}
-body{margin:0;color:var(--ink);background:var(--grain),radial-gradient(120% 70% at 50% 0%,#1b1a19,var(--case) 70%);
+body{margin:0;color:var(--ink);background:var(--case);
   font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--t-yellow);outline-offset:4px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 main{width:100%;max-width:1080px;margin:0 auto;padding:clamp(28px,6vw,72px) max(18px,env(safe-area-inset-left)) 24px;flex:1}
 
-.tape{position:relative;display:block;color:var(--t-ink);background:var(--grain),var(--c,var(--t-white));
-  --m:var(--el,var(--l0)) left top/10px 100% no-repeat,var(--er,var(--r0)) right top/10px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 19px) 100% no-repeat;
-  -webkit-mask:var(--m);mask:var(--m);
-  box-shadow:0 10px 24px -14px #000}
-.tape::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#ffffff1f,#0000 40%,#00000014)}
+h1{font:700 clamp(64px,13vw,132px)/.86 BC,"Arial Narrow",sans-serif;margin:0;letter-spacing:.01em;text-transform:uppercase}
+.lead{font-size:clamp(17px,2vw,20px);max-width:44ch;margin:18px 0 0;color:var(--mute);text-wrap:pretty}
+.lead b{font-weight:600;color:var(--ink)}
 
-.title{display:inline-block;padding:clamp(4px,.8vw,8px) clamp(22px,4vw,40px) clamp(12px,2vw,20px);transform:rotate(-1.6deg);margin-left:-4px}
-h1{font:700 clamp(68px,15vw,150px)/.86 BC,"Arial Narrow",sans-serif;margin:0;letter-spacing:.01em;text-transform:uppercase}
-.lead{font-size:clamp(18px,2.4vw,22px);max-width:40ch;margin:22px 0 0;text-wrap:pretty}
-.lead b{font-weight:600}
-
-.roll{list-style:none;margin:clamp(30px,5vw,52px) 0 0;padding:0;display:grid;gap:clamp(12px,1.8vw,18px)}
-.roll li:nth-child(odd) .strip{--r:-.7deg}
-.roll li:nth-child(even) .strip{--r:.6deg}
-.roll li:nth-child(1) .strip{--el:var(--l1);--er:var(--r1)}
-.roll li:nth-child(2) .strip{--el:var(--l2);--er:var(--r2)}
-.roll li:nth-child(3) .strip{--el:var(--l3);--er:var(--r3)}
-.roll li:nth-child(4) .strip{--el:var(--l4);--er:var(--r4)}
-.strip{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:clamp(12px,2.2vw,26px);
-  padding:clamp(14px,2.2vw,20px) clamp(22px,3.4vw,40px);text-decoration:none;transform:rotate(var(--r,0));
-  transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s cubic-bezier(.16,1,.3,1);animation:lay .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*70ms)}
-.strip:hover,.strip:focus-visible{transform:rotate(0) translateY(-2px);box-shadow:0 18px 30px -16px #000}
-.strip:focus-visible{outline:none;filter:drop-shadow(0 0 0 transparent)}
-.strip:focus-visible .nm{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
-.no{font:700 15px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;writing-mode:vertical-rl;transform:rotate(180deg);opacity:.72}
-.strip img{width:clamp(52px,7vw,68px);height:auto;aspect-ratio:1;border-radius:16px;box-shadow:0 3px 8px -2px #0005}
-.tx{display:flex;flex-direction:column;gap:2px}
-.nm{font:700 clamp(34px,5.4vw,56px)/.92 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em}
-.job{font-size:clamp(15px,1.7vw,17px);line-height:1.35;max-width:58ch;color:var(--t-ink)}
-.go{width:clamp(30px,4vw,40px);height:auto;flex:none}
-@keyframes lay{from{transform:translateX(-14px) rotate(calc(var(--r,0) - 1.2deg))}}
+/* le app: un provino a contatto. Le celle sono divise da un filetto; le app che passano dati alle altre hanno le celle grandi; l'ordine resta quello del lavoro */
+.bento{list-style:none;margin:clamp(36px,6vw,64px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.bento li{display:flex;min-height:172px;background:var(--cell)}
+.bento .full{min-height:0}
+.bento .xl{grid-column:span 2;grid-row:span 2}
+.bento .w{grid-column:span 2}
+.bento .full{grid-column:1/-1}
+.card{--k:10%;flex:1;display:flex;flex-direction:column;gap:6px;padding:18px 20px 20px;color:var(--ink);text-decoration:none;background:color-mix(in oklab,var(--c) var(--k),var(--cell));transition:background-color .2s cubic-bezier(.16,1,.3,1)}
+.xl .card{--k:14%}
+.card:hover{--k:18%}
+.xl .card:hover{--k:22%}
+.card:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.card .top{display:flex;align-items:center;gap:10px;margin-bottom:auto;padding-bottom:20px}
+.card img{width:40px;height:40px;border-radius:10px;flex:none}
+.card .no{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:var(--c);font-variant-numeric:tabular-nums}
+.card .go{width:16px;height:16px;flex:none;color:var(--c);opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s cubic-bezier(.16,1,.3,1)}
+.card:hover .go,.card:focus-visible .go{opacity:1;transform:none}
+.nm{font-weight:600;font-size:19px;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
+.job{font-size:14.5px;line-height:1.4;color:var(--mute);text-wrap:pretty}
+.xl .card{padding:24px 28px 28px}
+.xl .card img{width:56px;height:56px;border-radius:13px}
+.xl .nm{font-size:clamp(28px,3.2vw,38px);letter-spacing:-.02em;line-height:1.08}
+.xl .job{font-size:16px}
+.links{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);font-size:13.5px;line-height:1.4}
+.links b{font-weight:400;color:var(--mute);margin-right:2px}
+.links span:not(:last-child)::after{content:",";color:var(--mute)}
+.full .card{flex-direction:row;align-items:center;gap:20px;padding:18px 28px}
+.full .card .top{margin:0;padding:0}
+.full .no{margin-left:4px}
+.full .nm{font-size:22px;white-space:nowrap}
+.full .links{margin:0 0 0 auto;padding:0;border:0}
 
 .flow{margin:clamp(48px,8vw,96px) 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(28px,4vw,56px);border-top:1px solid var(--rule);padding-top:clamp(28px,4vw,44px)}
-.flow h2{font:700 clamp(30px,3.6vw,40px)/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;margin:0 0 12px;letter-spacing:.01em}
+.flow h2{font-weight:600;font-size:clamp(20px,2.2vw,24px);line-height:1.2;letter-spacing:-.01em;margin:0 0 16px}
 .flow p{margin:0;color:var(--mute);max-width:52ch;text-wrap:pretty}
 .flow p+p{margin-top:10px}
-.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:0;list-style:none;font:600 20px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:0;list-style:none;font-size:14px;font-weight:500}
 .chain li{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mute)}
-.chain .c{padding:7px 14px 5px;color:var(--t-ink);background:var(--grain),var(--c);-webkit-mask:var(--m);mask:var(--m);
-  --m:var(--l2) left top/6px 100% no-repeat,var(--r3) right top/6px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 11px) 100% no-repeat}
-.chain .dv{background:none;color:var(--ink);-webkit-mask:none;mask:none;border:1.5px solid var(--rule);padding:6px 12px 4px}
+.chain .c{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--rule);color:var(--ink)}
+.chain .c::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.chain .dv{border-style:dashed}
+.chain .dv::before{display:none}
 .install .ih{grid-column:1/-1}
-.install h3{font:600 20px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 0 14px}
+.install h3{font-weight:600;font-size:16px;line-height:1.2;margin:0 0 14px}
 .install{grid-template-columns:1fr}
 .shots{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-template-columns:repeat(4,minmax(128px,1fr));gap:clamp(12px,2vw,22px);counter-reset:st;overflow-x:auto;scroll-snap-type:x mandatory}
 .shots li{counter-increment:st;scroll-snap-align:start;min-width:0}
 .shots p{margin:10px 0 0;color:var(--mute);font-size:14.5px;line-height:1.35;text-wrap:pretty}
-.shots p::before{content:counter(st);display:inline-block;width:22px;height:22px;margin-right:7px;border-radius:50%;background:var(--t-yellow);color:var(--t-ink);font:700 13px/22px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center}
+.shots p::before{content:counter(st);display:inline-block;width:22px;height:22px;margin-right:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--mute);color:var(--ink);font:600 12px/22px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center}
 .shots p b{color:var(--ink);font-weight:600}
 /* telefono disegnato: cornice, schermo, barre; .hit è il punto da toccare */
 .ph{position:relative;aspect-ratio:9/16;max-width:170px;border:2px solid #3a3836;border-radius:22px;background:#161514;overflow:hidden;display:flex;flex-direction:column;padding:16px 8px 10px}
 .ph::before{content:'';position:absolute;top:6px;left:50%;width:34%;height:5px;border-radius:9px;background:#3a3836;transform:translateX(-50%)}
 .scr{flex:1;border-radius:8px;display:flex;flex-direction:column;gap:7px;padding:9px}
 .scr.app{background:#22201e}
-.scr.app b{display:block;height:14px;border-radius:3px;background:var(--t-red);opacity:.85}
+.scr.app b{display:block;height:14px;border-radius:3px;background:#55524d}
 .scr.app b:nth-child(2){width:70%;background:#3a3836}.scr.app b:nth-child(3){width:85%;background:#3a3836}
 .scr.dim{background:#22201e;opacity:.35}
 .scr.home{display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:7px;background:linear-gradient(160deg,#2b2a3a,#1b1a19)}
 .scr.home i{aspect-ratio:1;border-radius:7px;background:var(--c,#3a3836);opacity:.55}
-.scr.home i.new{opacity:1;background:none;box-shadow:0 0 0 2px var(--t-yellow)}
+.scr.home i.new{opacity:1;background:none;box-shadow:0 0 0 2px var(--ink)}
 .scr.home i.new img{width:100%;height:100%;border-radius:7px;display:block}
 .sbar,.tbar{display:flex;align-items:center;gap:6px;height:28px;padding:0 6px;border-radius:9px;background:#2c2a28;margin-top:7px;color:var(--ink)}
 .tbar{margin:0 0 7px}
 .url{flex:1;min-width:0;font-size:11px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden}
 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .kb{font-weight:800;font-size:15px;line-height:1;width:16px;text-align:center}
-.hit{display:inline-flex;align-items:center;gap:6px;border-radius:7px;color:var(--t-ink);background:var(--t-yellow);box-shadow:0 0 0 3px rgba(242,194,48,.35);animation:tap 1.6s ease-in-out infinite}
+.hit{display:inline-flex;align-items:center;gap:6px;border-radius:7px;color:var(--case);background:var(--ink);box-shadow:0 0 0 3px rgba(236,235,232,.3);animation:tap 1.6s ease-in-out infinite}
 .sbar .hit,.tbar .hit{padding:3px}
-@keyframes tap{50%{box-shadow:0 0 0 7px rgba(242,194,48,0)}}
+@keyframes tap{50%{box-shadow:0 0 0 7px rgba(236,235,232,0)}}
 .sheet,.menu{position:absolute;display:flex;flex-direction:column;gap:2px;background:#2c2a28;font-size:11px;color:var(--ink)}
 .sheet{left:6px;right:6px;bottom:8px;border-radius:12px;padding:6px}
 .menu{right:8px;top:48px;width:72%;border-radius:8px;padding:5px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
@@ -131,20 +124,27 @@ h1{font:700 clamp(68px,15vw,150px)/.86 BC,"Arial Narrow",sans-serif;margin:0;let
 .facts svg{margin-top:3px}
 
 footer{max-width:1080px;width:100%;margin:0 auto;padding:clamp(40px,6vw,72px) max(18px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;color:var(--mute);font-size:14px}
-footer .by{font:700 18px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+footer .by{font-weight:600;color:var(--ink)}
 footer a{text-underline-offset:4px;text-decoration-color:var(--rule)}
 footer a:hover{text-decoration-color:currentColor}
 
-@media (max-width:560px){
-  .strip{grid-template-columns:auto 1fr auto;padding-left:20px;padding-right:20px}
-  .strip{grid-template-rows:auto auto;row-gap:4px}
-  .strip img{grid-row:1/3}
-  .no{grid-column:2;grid-row:1;writing-mode:horizontal-tb;transform:none;font-size:13px;opacity:1}
-  .tx{grid-column:2;grid-row:2}
-  .go{grid-column:3;grid-row:1/3}
-  .job{font-size:14.5px}
+@media (max-width:700px){
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bento li{min-height:150px}
+  .bento .xl,.bento .full,.bento .pw{grid-column:1/-1;grid-row:auto}
+  .bento .w{grid-column:span 1}
+  .card,.xl .card{padding:14px 16px 16px}
+  .card img{width:36px;height:36px;border-radius:9px}
+  .xl .card img{width:44px;height:44px;border-radius:11px}
+  .nm{font-size:17px}
+  .xl .nm{font-size:26px}
+  .job,.xl .job{font-size:14px}
+  .full .card{flex-direction:column;align-items:stretch;gap:6px;padding:14px 16px 16px}
+  .full .card .top{margin-bottom:12px}
+  .full .nm{font-size:17px;white-space:normal}
+  .full .links{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--rule)}
 }
-@media (prefers-reduced-motion:reduce){.strip{animation:none;transition:none}.strip:hover,.strip:focus-visible{transform:rotate(var(--r,0))}}
+@media (prefers-reduced-motion:reduce){.card,.card .go{transition:none}}
 .upd{max-width:62ch;margin-top:28px}.upd h3{margin:20px 0 6px}
 .langbar{display:flex;justify-content:flex-end;margin:-8px 0 12px}.langsel{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:999px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.8}
 </style>
@@ -152,16 +152,22 @@ footer a:hover{text-decoration-color:currentColor}
 <body>
 <main>
   <div class="langbar"><select id="lang" class="langsel" aria-label="Lingua"></select></div>
-  <div class="tape title"><h1>Cinema</h1></div>
-  <p class="lead" data-t="0">Quattro app per il set, <b>dallo spoglio al montaggio</b>. Gratis, senza account, funzionano offline sul telefono.</p>
+  <h1>Cinema</h1>
+  <p class="lead" data-t="0">Dieci app per il set, <b>dallo spoglio al montaggio</b>. Gratis, senza account, funzionano offline sul telefono.</p>
 
-  <ol class="roll" id="apps" aria-label="Le app, nell'ordine in cui si usano"></ol>
+  <nav id="apps" aria-label="Le app, nell'ordine in cui si usano"></nav>
 
   <section class="flow">
     <div>
       <h2 data-t="1">Si passano i dati</h2>
       <ul class="chain" aria-label="Il percorso dei dati">
         <li><span class="c" style="--c:var(--t-white)">Breakdown</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-yellow)">Call Sheet</span></li>
+      </ul>
+      <ul class="chain" aria-label="Dalla preparazione al rapporto">
+        <li><span class="c" style="--c:var(--t-white)">Breakdown</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-teal)">Budget</span></li><li><span class="c" style="--c:var(--t-violet)">Shot List</span></li><li><span class="c" style="--c:var(--t-pink)">Continuity</span></li>
+      </ul>
+      <ul class="chain" aria-label="Sul set">
+        <li><span class="c" style="--c:var(--t-green)">Location</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-yellow)">Call Sheet</span></li><li><span class="c" style="--c:var(--t-blue)">Supervisor</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-orange)">Camera</span></li><li><span class="c" style="--c:var(--t-grey)">Report</span></li>
       </ul>
       <ul class="chain" aria-label="Dal set al montaggio">
         <li><span class="c" style="--c:var(--t-blue)">Supervisor</span></li><li><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 2v10M2 7h10"/></svg><span class="c" style="--c:var(--t-red)">Marker</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c dv">DaVinci Resolve</span></li>
@@ -218,22 +224,28 @@ footer a:hover{text-decoration-color:currentColor}
 {
   // Per aggiungere una nuova app: crea la sua cartella nel repo e aggiungi una riga qui (nell'ordine del lavoro).
   const APPS = [
-    {href:'spoglio/', icon:'spoglio/icon.svg', name:'Breakdown & Stripboard', c:'--t-white', job:'Incolli il copione: ogni scena diventa una scheda con cast e reparti, poi trascini le strisce nelle giornate.'},
-    {href:'callsheet/', icon:'callsheet/icon.svg', name:'Call Sheet', c:'--t-yellow', job:'Foglio di convocazione: orari, convocati con contatti, shot list, location. PDF per il telefono.'},
-    {href:'supervisor/', icon:'supervisor/icons/icon-192.png', name:'Script Supervisor', c:'--t-blue', job:'Note di edizione: ciak con timecode, buone e scarti anche dalla schermata di blocco, report di giornata.'},
-    {href:'marker/', icon:'marker/icon.svg', name:'Marker', c:'--t-red', job:'Marker col timecode ora del giorno, con un tocco. A fine giornata vanno sulle clip di DaVinci Resolve.'}
+    {href:'spoglio/', icon:'spoglio/icon.svg', name:'Breakdown & Stripboard', c:'--t-white', job:'Dal copione alle giornate di ripresa', size:'xl', links:['Budget', 'Shot List', 'Continuity', 'Call Sheet', 'Report'], dir:'out'},
+    {href:'budget/', icon:'budget/icon.svg', name:'Budget', c:'--t-teal', job:'Preventivo e consuntivo per reparto'},
+    {href:'location/', icon:'location/icon.svg', name:'Location Scout', c:'--t-green', job:'Sopralluoghi con foto, GPS e orari del sole'},
+    {href:'shotlist/', icon:'shotlist/icon.svg', name:'Shot List & Storyboard', c:'--t-violet', job:'Inquadrature e storyboard per scena', size:'w'},
+    {href:'callsheet/', icon:'callsheet/icon.svg', name:'Call Sheet', c:'--t-yellow', job:'Il foglio di convocazione, in PDF'},
+    {href:'supervisor/', icon:'supervisor/icons/icon-192.png', name:'Script Supervisor', c:'--t-blue', job:'Note di edizione e ciak col timecode', size:'xl', links:['Camera Report', 'Report', 'DaVinci Resolve'], dir:'out'},
+    {href:'camera/', icon:'camera/icon.svg', name:'Camera Report', c:'--t-orange', job:'Card, ottiche e scarico del DIT'},
+    {href:'continuity/', icon:'continuity/icon.svg', name:'Continuity', c:'--t-pink', job:'Foto di raccordo per personaggio'},
+    {href:'marker/', icon:'marker/icon.svg', name:'Marker', c:'--t-red', job:'Marker col timecode, poi sulle clip', size:'pw'},
+    {href:'report/', icon:'report/icon.svg', name:'Production Report', c:'--t-grey', job:'Il rapporto di fine giornata', size:'full', links:['Breakdown', 'Supervisor'], dir:'in'}
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const arrow = '<svg class="go" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h34M26 3l10 9-10 9"/></svg>';
-  document.getElementById('apps').innerHTML = APPS.map((a, i) =>
-    `<li><a class="tape strip" href="${esc(a.href)}" style="--c:var(${a.c});--i:${i}"><span class="no" aria-hidden="true">A00${i + 1}</span><img src="${esc(a.icon)}" alt="" width="68" height="68"><span class="tx"><span class="nm">${esc(a.name)}</span><span class="job">${esc(a.job)}</span></span>${arrow}</a></li>`
-  ).join('');
+  const links = a => a.links ? `<span class="links"><b data-t="${a.dir === 'in' ? 32 : 31}">${a.dir === 'in' ? 'Riceve da' : 'Passa i dati a'}</b>${a.links.map(x => `<span>${esc(x)}</span>`).join('')}</span>` : '';
+  const go = '<svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+  document.getElementById('apps').innerHTML = `<ol class="bento">${APPS.map((a, i) =>
+    `<li class="${a.size || ''}"><a class="card" href="${esc(a.href)}" style="--c:var(${a.c})"><span class="top"><img src="${esc(a.icon)}" alt="" width="40" height="40"><span class="no" aria-hidden="true">A${String(i + 1).padStart(3, '0')}</span>${go}</span><span class="nm">${esc(a.name)}</span><span class="job">${esc(a.job)}</span>${links(a)}</a></li>`).join('')}</ol>`;
 }
 </script>
 <script>
 {
   // home in 7 lingue: testi italiani nell'HTML, gli altri qui per indice data-t; la scelta resta in localStorage
-  const D = {"en": ["Four apps for the set, <b>from breakdown to edit</b>. Free, no account, they work offline on your phone.", "They pass data along", "A day of the schedule becomes a call sheet already filled in. Script notes and timecode markers land on the clips in DaVinci Resolve, through a CSV or a prompt for Claude.", "They stay on your phone", "<b>Offline.</b> After the first launch they work with no signal.", "<b>They install.</b> From the browser, like an app: <a href=\"#installa\">here's how</a>.", "<b>No account.</b> Data stays on the device; the backup is a file.", "<b>Seven languages.</b> Italian, English, Spanish, French, German, Portuguese, Chinese.", "Install them on your phone", "Each app installs on its own: first open the app you need (tap its label above), then follow the steps. Open it once with a signal: from then on it works offline too.", "iPhone and iPad", "Open the app in <b>Safari</b>", "Tap <b>Share</b> (or the ··· menu)", "Copy", "Add to Favourites", "Add to Home Screen", "Choose <b>Add to Home Screen</b>", "Tap <b>Add</b>: the app sits with the others", "Open the app in <b>Chrome</b>", "Tap the <b>⋮</b> menu", "New tab", "History", "Install app", "Settings", "Choose <b>Install app</b> (or Add to Home screen)", "Confirm with <b>Install</b>", "Where they work", "On phone, iPad and computer (Safari, Chrome, Edge), in seven languages: Italian, English, Spanish, French, German, Portuguese and Chinese. You change the language inside each app.", "Updating them", "They update themselves: when you open an app with a signal, it downloads the new version. If you still see the old one, close it completely (swipe its window away from the open apps) and reopen it. No need to reinstall, and your data stays on the phone.", "Code on GitHub"], "es": ["Cuatro apps para el rodaje, <b>del desglose al montaje</b>. Gratis, sin cuenta, funcionan sin conexión en el móvil.", "Se pasan los datos", "Una jornada del plan se convierte en una hoja de citación ya rellenada. Las notas de continuidad y los marcadores con timecode llegan a los clips de DaVinci Resolve, con un CSV o un prompt para Claude.", "Se quedan en el móvil", "<b>Sin conexión.</b> Tras la primera apertura funcionan sin cobertura.", "<b>Se instalan.</b> Desde el navegador, como una app: <a href=\"#installa\">así se hace</a>.", "<b>Sin cuenta.</b> Los datos se quedan en el dispositivo; la copia es un archivo.", "<b>Siete idiomas.</b> Italiano, inglés, español, francés, alemán, portugués, chino.", "Instalarlas en el móvil", "Cada app se instala por separado: primero abre la que necesitas (toca su etiqueta arriba) y sigue los pasos. Ábrela una vez con cobertura: desde entonces funciona sin conexión.", "iPhone y iPad", "Abre la app en <b>Safari</b>", "Toca <b>Compartir</b> (o el menú ···)", "Copiar", "Añadir a Favoritos", "Añadir a pantalla de inicio", "Elige <b>Añadir a pantalla de inicio</b>", "Toca <b>Añadir</b>: la app está con las demás", "Abre la app en <b>Chrome</b>", "Toca el menú <b>⋮</b>", "Nueva pestaña", "Historial", "Instalar app", "Ajustes", "Elige <b>Instalar app</b> (o Añadir a pantalla de inicio)", "Confirma con <b>Instalar</b>", "Dónde funcionan", "En móvil, iPad y ordenador (Safari, Chrome, Edge), en siete idiomas: italiano, inglés, español, francés, alemán, portugués y chino. El idioma se cambia dentro de cada app.", "Actualizarlas", "Se actualizan solas: al abrir una app con cobertura, descarga la versión nueva. Si aún ves la antigua, ciérrala del todo (desliza su ventana fuera de las apps abiertas) y vuelve a abrirla. No hace falta reinstalarla y los datos se quedan en el móvil.", "Código en GitHub"], "fr": ["Quatre apps pour le tournage, <b>du dépouillement au montage</b>. Gratuites, sans compte, elles marchent hors ligne sur le téléphone.", "Elles se passent les données", "Une journée du plan devient une feuille de service déjà remplie. Les notes de scripte et les marqueurs au timecode arrivent sur les plans de DaVinci Resolve, par un CSV ou un prompt pour Claude.", "Elles restent sur le téléphone", "<b>Hors ligne.</b> Après la première ouverture, elles marchent sans réseau.", "<b>Elles s'installent.</b> Depuis le navigateur, comme une app : <a href=\"#installa\">voici comment</a>.", "<b>Pas de compte.</b> Les données restent sur l'appareil ; la sauvegarde est un fichier.", "<b>Sept langues.</b> Italien, anglais, espagnol, français, allemand, portugais, chinois.", "Les installer sur le téléphone", "Chaque app s'installe séparément : ouvre d'abord celle qu'il te faut (touche son étiquette ci-dessus), puis suis les étapes. Ouvre-la une fois avec du réseau : ensuite elle marche hors ligne.", "iPhone et iPad", "Ouvre l'app dans <b>Safari</b>", "Touche <b>Partager</b> (ou le menu ···)", "Copier", "Ajouter aux favoris", "Sur l'écran d'accueil", "Choisis <b>Sur l'écran d'accueil</b>", "Touche <b>Ajouter</b> : l'app est avec les autres", "Ouvre l'app dans <b>Chrome</b>", "Touche le menu <b>⋮</b>", "Nouvel onglet", "Historique", "Installer l'app", "Paramètres", "Choisis <b>Installer l'app</b> (ou Ajouter à l'écran d'accueil)", "Confirme avec <b>Installer</b>", "Où elles marchent", "Sur téléphone, iPad et ordinateur (Safari, Chrome, Edge), en sept langues : italien, anglais, espagnol, français, allemand, portugais et chinois. La langue se change dans chaque app.", "Les mettre à jour", "Elles se mettent à jour seules : quand tu ouvres une app avec du réseau, elle télécharge la nouvelle version. Si tu vois encore l'ancienne, ferme-la complètement (balaie sa fenêtre hors des apps ouvertes) et rouvre-la. Pas besoin de la réinstaller, les données restent sur le téléphone.", "Code sur GitHub"], "de": ["Vier Apps für den Dreh, <b>von der Auflösung bis zum Schnitt</b>. Kostenlos, ohne Konto, offline auf dem Handy.", "Sie geben Daten weiter", "Ein Drehtag aus dem Plan wird zur fertig ausgefüllten Tagesdispo. Script-Notizen und Timecode-Marker landen auf den Clips in DaVinci Resolve, per CSV oder Prompt für Claude.", "Sie bleiben auf dem Handy", "<b>Offline.</b> Nach dem ersten Öffnen laufen sie auch ohne Netz.", "<b>Installierbar.</b> Aus dem Browser, wie eine App: <a href=\"#installa\">so geht's</a>.", "<b>Kein Konto.</b> Die Daten bleiben auf dem Gerät; das Backup ist eine Datei.", "<b>Sieben Sprachen.</b> Italienisch, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch, Chinesisch.", "Auf dem Handy installieren", "Jede App wird einzeln installiert: Öffne zuerst die App, die du brauchst (tippe oben auf ihr Etikett), dann folge den Schritten. Einmal mit Netz öffnen: danach läuft sie auch offline.", "iPhone und iPad", "Öffne die App in <b>Safari</b>", "Tippe auf <b>Teilen</b> (oder das Menü ···)", "Kopieren", "Zu Favoriten", "Zum Home-Bildschirm", "Wähle <b>Zum Home-Bildschirm</b>", "Tippe auf <b>Hinzufügen</b>: die App liegt bei den anderen", "Öffne die App in <b>Chrome</b>", "Tippe auf das Menü <b>⋮</b>", "Neuer Tab", "Verlauf", "App installieren", "Einstellungen", "Wähle <b>App installieren</b> (oder Zum Startbildschirm hinzufügen)", "Mit <b>Installieren</b> bestätigen", "Wo sie laufen", "Auf Handy, iPad und Computer (Safari, Chrome, Edge), in sieben Sprachen: Italienisch, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch und Chinesisch. Die Sprache stellst du in jeder App ein.", "Aktualisieren", "Sie aktualisieren sich selbst: Öffnest du eine App mit Netz, lädt sie die neue Version. Siehst du noch die alte, schließe sie ganz (wische ihr Fenster aus den offenen Apps) und öffne sie neu. Neu installieren ist nicht nötig, die Daten bleiben auf dem Handy.", "Code auf GitHub"], "pt": ["Quatro apps para o set, <b>da decupagem à montagem</b>. Grátis, sem conta, funcionam offline no telemóvel.", "Passam os dados entre si", "Um dia do plano torna-se uma ordem do dia já preenchida. As notas de continuidade e os marcadores com timecode vão para os clips do DaVinci Resolve, por CSV ou por um prompt para o Claude.", "Ficam no telemóvel", "<b>Offline.</b> Depois da primeira abertura funcionam sem rede.", "<b>Instalam-se.</b> A partir do navegador, como uma app: <a href=\"#installa\">veja como</a>.", "<b>Sem conta.</b> Os dados ficam no dispositivo; a cópia de segurança é um ficheiro.", "<b>Sete línguas.</b> Italiano, inglês, espanhol, francês, alemão, português, chinês.", "Instalar no telemóvel", "Cada app instala-se sozinha: abre primeiro a app de que precisas (toca na etiqueta acima) e segue os passos. Abre-a uma vez com rede: a partir daí funciona offline.", "iPhone e iPad", "Abre a app no <b>Safari</b>", "Toca em <b>Partilhar</b> (ou no menu ···)", "Copiar", "Adicionar aos Favoritos", "Adicionar ao ecrã principal", "Escolhe <b>Adicionar ao ecrã principal</b>", "Toca em <b>Adicionar</b>: a app fica junto às outras", "Abre a app no <b>Chrome</b>", "Toca no menu <b>⋮</b>", "Novo separador", "Histórico", "Instalar app", "Definições", "Escolhe <b>Instalar app</b> (ou Adicionar ao ecrã principal)", "Confirma com <b>Instalar</b>", "Onde funcionam", "No telemóvel, iPad e computador (Safari, Chrome, Edge), em sete línguas: italiano, inglês, espanhol, francês, alemão, português e chinês. A língua muda-se dentro de cada app.", "Atualizar", "Atualizam-se sozinhas: quando abres uma app com rede, ela descarrega a versão nova. Se ainda vês a antiga, fecha-a de todo (desliza a janela para fora das apps abertas) e volta a abri-la. Não é preciso reinstalar e os dados ficam no telemóvel.", "Código no GitHub"], "zh": ["四款片场应用，<b>从剧本拆解到剪辑</b>。免费、无需账号，手机离线可用。", "数据互通", "计划中的一天直接变成填好的通告单。场记笔记和时间码标记通过 CSV 或 Claude 提示词进入 DaVinci Resolve 的片段。", "数据留在手机上", "<b>离线。</b>首次打开后，没有信号也能用。", "<b>可安装。</b>从浏览器安装，像普通应用一样：<a href=\"#installa\">方法见此</a>。", "<b>无需账号。</b>数据保存在设备上，备份就是一个文件。", "<b>七种语言。</b>意大利语、英语、西班牙语、法语、德语、葡萄牙语、中文。", "安装到手机", "每个应用单独安装：先打开需要的应用（点上面的标签），再按步骤操作。有信号时打开一次，之后离线也能用。", "iPhone 和 iPad", "在 <b>Safari</b> 中打开应用", "点 <b>共享</b>（或 ··· 菜单）", "拷贝", "添加到个人收藏", "添加到主屏幕", "选择 <b>添加到主屏幕</b>", "点 <b>添加</b>：应用出现在其他应用中", "在 <b>Chrome</b> 中打开应用", "点 <b>⋮</b> 菜单", "新标签页", "历史记录", "安装应用", "设置", "选择 <b>安装应用</b>（或添加到主屏幕）", "点 <b>安装</b> 确认", "适用设备", "支持手机、iPad 和电脑（Safari、Chrome、Edge），共七种语言：意大利语、英语、西班牙语、法语、德语、葡萄牙语和中文。语言在每个应用内切换。", "更新", "应用会自动更新：有信号时打开应用，就会下载新版本。如果仍是旧版，彻底关闭它（在多任务界面划掉窗口）再重新打开。无需重新安装，数据仍保存在手机上。", "GitHub 上的代码"]}, JOBS = {"en": ["Paste the script: each scene becomes a card with cast and departments, then you drag the strips into the shooting days.", "Call sheet: times, crew and cast with contacts, shot list, locations. PDF for the phone.", "Script notes: takes with timecode, good and NG takes even from the lock screen, daily report.", "Time-of-day timecode markers with one tap. At wrap they go onto the clips in DaVinci Resolve."], "es": ["Pega el guion: cada escena se vuelve una ficha con reparto y departamentos, luego arrastras las tiras a las jornadas.", "Hoja de citación: horarios, citados con contactos, lista de planos, localizaciones. PDF para el móvil.", "Notas de continuidad: tomas con timecode, buenas y malas incluso desde la pantalla bloqueada, parte diario.", "Marcadores con timecode de hora del día, con un toque. Al final del día van a los clips de DaVinci Resolve."], "fr": ["Colle le scénario : chaque séquence devient une fiche avec comédiens et départements, puis tu glisses les bandes dans les journées.", "Feuille de service : horaires, convoqués avec contacts, liste de plans, décors. PDF pour le téléphone.", "Notes de scripte : prises au timecode, bonnes et mauvaises même depuis l'écran verrouillé, rapport de journée.", "Marqueurs au timecode heure du jour, d'un geste. En fin de journée, ils vont sur les plans de DaVinci Resolve."], "de": ["Drehbuch einfügen: jede Szene wird eine Karte mit Besetzung und Abteilungen, dann ziehst du die Streifen in die Drehtage.", "Tagesdispo: Zeiten, Besetzung und Team mit Kontakten, Shotlist, Motive. PDF fürs Handy.", "Script-Notizen: Takes mit Timecode, gute und schlechte auch vom Sperrbildschirm, Tagesbericht.", "Marker mit Tageszeit-Timecode, per Fingertipp. Nach Drehschluss kommen sie auf die Clips in DaVinci Resolve."], "pt": ["Cola o guião: cada cena vira uma ficha com elenco e departamentos, depois arrastas as tiras para os dias de filmagem.", "Ordem do dia: horários, convocados com contactos, lista de planos, locações. PDF para o telemóvel.", "Notas de continuidade: takes com timecode, bons e maus até no ecrã bloqueado, relatório do dia.", "Marcadores com timecode da hora do dia, num toque. No fim do dia vão para os clips do DaVinci Resolve."], "zh": ["粘贴剧本：每场戏变成一张含演员和部门的卡片，再把场景条拖进拍摄日。", "通告单：时间、带联系方式的人员、镜头表、场景地点。手机用 PDF。", "场记笔记：带时间码的镜次，锁屏也能标好条和废条，每日报告。", "一点即打当天时间码标记。收工后导入 DaVinci Resolve 的片段。"]}, TT = {"en": "Cinema · Apps for the set", "es": "Cinema · Apps para el rodaje", "fr": "Cinema · Apps pour le tournage", "de": "Cinema · Apps für den Dreh", "pt": "Cinema · Apps para o set", "zh": "Cinema · 片场应用"}, NAV = {"it": ["Le app, nell'ordine in cui si usano", "Lingua"], "en": ["The apps, in the order you use them", "Language"], "es": ["Las apps, en el orden en que se usan", "Idioma"], "fr": ["Les apps, dans l'ordre d'utilisation", "Langue"], "de": ["Die Apps in der Reihenfolge der Arbeit", "Sprache"], "pt": ["As apps, pela ordem em que se usam", "Língua"], "zh": ["按使用顺序排列的应用", "语言"]};
+  const D = {"en": ["Ten apps for the set, <b>from breakdown to edit</b>. Free, no account, they work offline on your phone.", "They pass data along", "A day of the schedule becomes a call sheet already filled in. Script notes and timecode markers land on the clips in DaVinci Resolve, through a CSV or a prompt for Claude.", "They stay on your phone", "<b>Offline.</b> After the first launch they work with no signal.", "<b>They install.</b> From the browser, like an app: <a href=\"#installa\">here's how</a>.", "<b>No account.</b> Data stays on the device; the backup is a file.", "<b>Seven languages.</b> Italian, English, Spanish, French, German, Portuguese, Chinese.", "Install them on your phone", "Each app installs on its own: first open the app you need (tap its label above), then follow the steps. Open it once with a signal: from then on it works offline too.", "iPhone and iPad", "Open the app in <b>Safari</b>", "Tap <b>Share</b> (or the ··· menu)", "Copy", "Add to Favourites", "Add to Home Screen", "Choose <b>Add to Home Screen</b>", "Tap <b>Add</b>: the app sits with the others", "Open the app in <b>Chrome</b>", "Tap the <b>⋮</b> menu", "New tab", "History", "Install app", "Settings", "Choose <b>Install app</b> (or Add to Home screen)", "Confirm with <b>Install</b>", "Where they work", "On phone, iPad and computer (Safari, Chrome, Edge), in seven languages: Italian, English, Spanish, French, German, Portuguese and Chinese. You change the language inside each app.", "Updating them", "They update themselves: when you open an app with a signal, it downloads the new version. If you still see the old one, close it completely (swipe its window away from the open apps) and reopen it. No need to reinstall, and your data stays on the phone.", "Code on GitHub", "Feeds", "Fed by"], "es": ["Diez apps para el rodaje, <b>del desglose al montaje</b>. Gratis, sin cuenta, funcionan sin conexión en el móvil.", "Se pasan los datos", "Una jornada del plan se convierte en una hoja de citación ya rellenada. Las notas de continuidad y los marcadores con timecode llegan a los clips de DaVinci Resolve, con un CSV o un prompt para Claude.", "Se quedan en el móvil", "<b>Sin conexión.</b> Tras la primera apertura funcionan sin cobertura.", "<b>Se instalan.</b> Desde el navegador, como una app: <a href=\"#installa\">así se hace</a>.", "<b>Sin cuenta.</b> Los datos se quedan en el dispositivo; la copia es un archivo.", "<b>Siete idiomas.</b> Italiano, inglés, español, francés, alemán, portugués, chino.", "Instalarlas en el móvil", "Cada app se instala por separado: primero abre la que necesitas (toca su etiqueta arriba) y sigue los pasos. Ábrela una vez con cobertura: desde entonces funciona sin conexión.", "iPhone y iPad", "Abre la app en <b>Safari</b>", "Toca <b>Compartir</b> (o el menú ···)", "Copiar", "Añadir a Favoritos", "Añadir a pantalla de inicio", "Elige <b>Añadir a pantalla de inicio</b>", "Toca <b>Añadir</b>: la app está con las demás", "Abre la app en <b>Chrome</b>", "Toca el menú <b>⋮</b>", "Nueva pestaña", "Historial", "Instalar app", "Ajustes", "Elige <b>Instalar app</b> (o Añadir a pantalla de inicio)", "Confirma con <b>Instalar</b>", "Dónde funcionan", "En móvil, iPad y ordenador (Safari, Chrome, Edge), en siete idiomas: italiano, inglés, español, francés, alemán, portugués y chino. El idioma se cambia dentro de cada app.", "Actualizarlas", "Se actualizan solas: al abrir una app con cobertura, descarga la versión nueva. Si aún ves la antigua, ciérrala del todo (desliza su ventana fuera de las apps abiertas) y vuelve a abrirla. No hace falta reinstalarla y los datos se quedan en el móvil.", "Código en GitHub", "Pasa datos a", "Recibe de"], "fr": ["Dix apps pour le tournage, <b>du dépouillement au montage</b>. Gratuites, sans compte, elles marchent hors ligne sur le téléphone.", "Elles se passent les données", "Une journée du plan devient une feuille de service déjà remplie. Les notes de scripte et les marqueurs au timecode arrivent sur les plans de DaVinci Resolve, par un CSV ou un prompt pour Claude.", "Elles restent sur le téléphone", "<b>Hors ligne.</b> Après la première ouverture, elles marchent sans réseau.", "<b>Elles s'installent.</b> Depuis le navigateur, comme une app : <a href=\"#installa\">voici comment</a>.", "<b>Pas de compte.</b> Les données restent sur l'appareil ; la sauvegarde est un fichier.", "<b>Sept langues.</b> Italien, anglais, espagnol, français, allemand, portugais, chinois.", "Les installer sur le téléphone", "Chaque app s'installe séparément : ouvre d'abord celle qu'il te faut (touche son étiquette ci-dessus), puis suis les étapes. Ouvre-la une fois avec du réseau : ensuite elle marche hors ligne.", "iPhone et iPad", "Ouvre l'app dans <b>Safari</b>", "Touche <b>Partager</b> (ou le menu ···)", "Copier", "Ajouter aux favoris", "Sur l'écran d'accueil", "Choisis <b>Sur l'écran d'accueil</b>", "Touche <b>Ajouter</b> : l'app est avec les autres", "Ouvre l'app dans <b>Chrome</b>", "Touche le menu <b>⋮</b>", "Nouvel onglet", "Historique", "Installer l'app", "Paramètres", "Choisis <b>Installer l'app</b> (ou Ajouter à l'écran d'accueil)", "Confirme avec <b>Installer</b>", "Où elles marchent", "Sur téléphone, iPad et ordinateur (Safari, Chrome, Edge), en sept langues : italien, anglais, espagnol, français, allemand, portugais et chinois. La langue se change dans chaque app.", "Les mettre à jour", "Elles se mettent à jour seules : quand tu ouvres une app avec du réseau, elle télécharge la nouvelle version. Si tu vois encore l'ancienne, ferme-la complètement (balaie sa fenêtre hors des apps ouvertes) et rouvre-la. Pas besoin de la réinstaller, les données restent sur le téléphone.", "Code sur GitHub", "Alimente", "Reçoit de"], "de": ["Zehn Apps für den Dreh, <b>von der Auflösung bis zum Schnitt</b>. Kostenlos, ohne Konto, offline auf dem Handy.", "Sie geben Daten weiter", "Ein Drehtag aus dem Plan wird zur fertig ausgefüllten Tagesdispo. Script-Notizen und Timecode-Marker landen auf den Clips in DaVinci Resolve, per CSV oder Prompt für Claude.", "Sie bleiben auf dem Handy", "<b>Offline.</b> Nach dem ersten Öffnen laufen sie auch ohne Netz.", "<b>Installierbar.</b> Aus dem Browser, wie eine App: <a href=\"#installa\">so geht's</a>.", "<b>Kein Konto.</b> Die Daten bleiben auf dem Gerät; das Backup ist eine Datei.", "<b>Sieben Sprachen.</b> Italienisch, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch, Chinesisch.", "Auf dem Handy installieren", "Jede App wird einzeln installiert: Öffne zuerst die App, die du brauchst (tippe oben auf ihr Etikett), dann folge den Schritten. Einmal mit Netz öffnen: danach läuft sie auch offline.", "iPhone und iPad", "Öffne die App in <b>Safari</b>", "Tippe auf <b>Teilen</b> (oder das Menü ···)", "Kopieren", "Zu Favoriten", "Zum Home-Bildschirm", "Wähle <b>Zum Home-Bildschirm</b>", "Tippe auf <b>Hinzufügen</b>: die App liegt bei den anderen", "Öffne die App in <b>Chrome</b>", "Tippe auf das Menü <b>⋮</b>", "Neuer Tab", "Verlauf", "App installieren", "Einstellungen", "Wähle <b>App installieren</b> (oder Zum Startbildschirm hinzufügen)", "Mit <b>Installieren</b> bestätigen", "Wo sie laufen", "Auf Handy, iPad und Computer (Safari, Chrome, Edge), in sieben Sprachen: Italienisch, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch und Chinesisch. Die Sprache stellst du in jeder App ein.", "Aktualisieren", "Sie aktualisieren sich selbst: Öffnest du eine App mit Netz, lädt sie die neue Version. Siehst du noch die alte, schließe sie ganz (wische ihr Fenster aus den offenen Apps) und öffne sie neu. Neu installieren ist nicht nötig, die Daten bleiben auf dem Handy.", "Code auf GitHub", "Liefert an", "Bekommt von"], "pt": ["Dez apps para o set, <b>da decupagem à montagem</b>. Grátis, sem conta, funcionam offline no telemóvel.", "Passam os dados entre si", "Um dia do plano torna-se uma ordem do dia já preenchida. As notas de continuidade e os marcadores com timecode vão para os clips do DaVinci Resolve, por CSV ou por um prompt para o Claude.", "Ficam no telemóvel", "<b>Offline.</b> Depois da primeira abertura funcionam sem rede.", "<b>Instalam-se.</b> A partir do navegador, como uma app: <a href=\"#installa\">veja como</a>.", "<b>Sem conta.</b> Os dados ficam no dispositivo; a cópia de segurança é um ficheiro.", "<b>Sete línguas.</b> Italiano, inglês, espanhol, francês, alemão, português, chinês.", "Instalar no telemóvel", "Cada app instala-se sozinha: abre primeiro a app de que precisas (toca na etiqueta acima) e segue os passos. Abre-a uma vez com rede: a partir daí funciona offline.", "iPhone e iPad", "Abre a app no <b>Safari</b>", "Toca em <b>Partilhar</b> (ou no menu ···)", "Copiar", "Adicionar aos Favoritos", "Adicionar ao ecrã principal", "Escolhe <b>Adicionar ao ecrã principal</b>", "Toca em <b>Adicionar</b>: a app fica junto às outras", "Abre a app no <b>Chrome</b>", "Toca no menu <b>⋮</b>", "Novo separador", "Histórico", "Instalar app", "Definições", "Escolhe <b>Instalar app</b> (ou Adicionar ao ecrã principal)", "Confirma com <b>Instalar</b>", "Onde funcionam", "No telemóvel, iPad e computador (Safari, Chrome, Edge), em sete línguas: italiano, inglês, espanhol, francês, alemão, português e chinês. A língua muda-se dentro de cada app.", "Atualizar", "Atualizam-se sozinhas: quando abres uma app com rede, ela descarrega a versão nova. Se ainda vês a antiga, fecha-a de todo (desliza a janela para fora das apps abertas) e volta a abri-la. Não é preciso reinstalar e os dados ficam no telemóvel.", "Código no GitHub", "Passa dados a", "Recebe de"], "zh": ["十款片场应用，<b>从剧本拆解到剪辑</b>。免费、无需账号，手机离线可用。", "数据互通", "计划中的一天直接变成填好的通告单。场记笔记和时间码标记通过 CSV 或 Claude 提示词进入 DaVinci Resolve 的片段。", "数据留在手机上", "<b>离线。</b>首次打开后，没有信号也能用。", "<b>可安装。</b>从浏览器安装，像普通应用一样：<a href=\"#installa\">方法见此</a>。", "<b>无需账号。</b>数据保存在设备上，备份就是一个文件。", "<b>七种语言。</b>意大利语、英语、西班牙语、法语、德语、葡萄牙语、中文。", "安装到手机", "每个应用单独安装：先打开需要的应用（点上面的标签），再按步骤操作。有信号时打开一次，之后离线也能用。", "iPhone 和 iPad", "在 <b>Safari</b> 中打开应用", "点 <b>共享</b>（或 ··· 菜单）", "拷贝", "添加到个人收藏", "添加到主屏幕", "选择 <b>添加到主屏幕</b>", "点 <b>添加</b>：应用出现在其他应用中", "在 <b>Chrome</b> 中打开应用", "点 <b>⋮</b> 菜单", "新标签页", "历史记录", "安装应用", "设置", "选择 <b>安装应用</b>（或添加到主屏幕）", "点 <b>安装</b> 确认", "适用设备", "支持手机、iPad 和电脑（Safari、Chrome、Edge），共七种语言：意大利语、英语、西班牙语、法语、德语、葡萄牙语和中文。语言在每个应用内切换。", "更新", "应用会自动更新：有信号时打开应用，就会下载新版本。如果仍是旧版，彻底关闭它（在多任务界面划掉窗口）再重新打开。无需重新安装，数据仍保存在手机上。", "GitHub 上的代码", "数据传给", "数据来自"]}, JOBS = {"en": ["From script to shooting days", "Budget and actuals by department", "Scouting with photos, GPS and sun times", "Shots and storyboard for every scene", "The call sheet, as a PDF", "Script notes and takes with timecode", "Cards, lenses and the DIT offload", "Continuity photos by character", "Timecode markers, then onto the clips", "The end-of-day report"], "es": ["Del guion a las jornadas de rodaje", "Presupuesto y coste real por departamento", "Localizaciones con fotos, GPS y horas de sol", "Planos y storyboard por escena", "La hoja de citación, en PDF", "Notas de continuidad y tomas con timecode", "Tarjetas, ópticas y descarga del DIT", "Fotos de raccord por personaje", "Marcadores con timecode, luego en los clips", "El parte de fin de jornada"], "fr": ["Du scénario aux journées de tournage", "Devis et coût réel par département", "Repérages avec photos, GPS et soleil", "Plans et storyboard par séquence", "La feuille de service, en PDF", "Notes de scripte et prises au timecode", "Cartes, optiques et déchargement du DIT", "Photos de raccord par personnage", "Marqueurs au timecode, puis sur les plans", "Le rapport de fin de journée"], "de": ["Vom Drehbuch zu den Drehtagen", "Kalkulation und Ist-Kosten pro Abteilung", "Motivsuche mit Fotos, GPS und Sonnenzeiten", "Einstellungen und Storyboard pro Szene", "Die Tagesdispo als PDF", "Script-Notizen und Takes mit Timecode", "Karten, Objektive und DIT-Sicherung", "Anschlussfotos pro Figur", "Timecode-Marker, dann auf die Clips", "Der Bericht zum Drehschluss"], "pt": ["Do guião aos dias de filmagem", "Orçamento e custo real por departamento", "Repérage com fotos, GPS e horas do sol", "Planos e storyboard por cena", "A ordem do dia, em PDF", "Notas de continuidade e takes com timecode", "Cartões, objetivas e descarga do DIT", "Fotos de raccord por personagem", "Marcadores com timecode, depois nos clips", "O relatório de fim de dia"], "zh": ["从剧本到拍摄日", "按部门的预算与实际花费", "勘景：照片、GPS 和日照时间", "每场戏的镜头与分镜", "PDF 格式的通告单", "场记笔记与带时间码的镜次", "存储卡、镜头与 DIT 备份", "按角色的连戏照片", "时间码标记，再放到片段上", "收工后的制片报告"]}, TT = {"en": "Cinema · Apps for the set", "es": "Cinema · Apps para el rodaje", "fr": "Cinema · Apps pour le tournage", "de": "Cinema · Apps für den Dreh", "pt": "Cinema · Apps para o set", "zh": "Cinema · 片场应用"}, NAV = {"it": ["Le app, nell'ordine in cui si usano", "Lingua"], "en": ["The apps, in the order you use them", "Language"], "es": ["Las apps, en el orden en que se usan", "Idioma"], "fr": ["Les apps, dans l'ordre d'utilisation", "Langue"], "de": ["Die Apps in der Reihenfolge der Arbeit", "Sprache"], "pt": ["As apps, pela ordem em que se usam", "Língua"], "zh": ["按使用顺序排列的应用", "语言"]};
   const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
   const IT = [...document.querySelectorAll('[data-t]')].map(e => e.innerHTML), ITJOB = [...document.querySelectorAll('#apps .job')].map(e => e.textContent), ITTITLE = document.title;
   const sel = document.getElementById('lang');

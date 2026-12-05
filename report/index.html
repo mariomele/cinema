@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Production Report · Rapporto di produzione</title>
+<meta name="description" content="Il rapporto di fine giornata: orari reali, scene e pagine girate, ritardi. Si riempie da Breakdown e Supervisor.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Production Report · Rapporto di produzione">
+<meta property="og:description" content="Il rapporto di fine giornata: orari reali, scene e pagine girate, ritardi. Si riempie da Breakdown e Supervisor.">
+<meta property="og:url" content="https://mariomele.github.io/cinema/report/">
+<meta property="og:image" content="https://mariomele.github.io/cinema/report/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mariomele.github.io/cinema/report/og.png">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Report">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home" data-tab="giorni">
+<header class="bar">
+  <button class="home" data-a="back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="vh bk">Indietro</span><span class="hub"><img class="hublogo" src="../assets/logo-mark.svg" alt="" width="26" height="24">Cinema</span></button>
+  <h1 id="ttl" class="notr">Production Report</h1>
+  <div class="btns" data-on="home">
+    <button data-a="newp" class="pri">+ Nuovo progetto</button>
+    <button data-a="example">Esempio</button>
+    <button data-a="imp" title="Un progetto JSON o un backup completo">Importa</button>
+    <button data-a="backup" title="Tutti i progetti in un file">Backup</button>
+  </div>
+  <div class="btns" data-on="proj">
+    <button data-a="settings">Progetto</button>
+    <button data-a="print" title="Stampa o salva in PDF il rapporto della giornata">Stampa</button>
+  </div>
+  <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
+  <input type="file" id="impf" accept="application/json,.json" hidden>
+</header>
+<nav class="tabs" data-on="proj" aria-label="Sezioni"><button data-a="tab" data-v="giorni">Giornate</button><button data-a="tab" data-v="rapporto">Rapporto</button><button data-a="tab" data-v="totali">Totali</button></nav>
+<section id="home" class="screen" data-on="home" aria-label="Progetti">
+  <div class="intro">
+    <h2>Il rapporto di fine giornata.</h2>
+    <p>Ogni sera scrivi com’è andata davvero: orari reali, scene e pagine girate, setup, cast, ritardi e incidenti. Il piano arriva da Breakdown, i ciak da Script Supervisor, e i totali dicono se sei in anticipo o in ritardo. Si stampa in una pagina. Funziona anche offline: i dati restano sul tuo dispositivo.</p>
+  </div>
+  <div id="plist" class="pgrid"></div>
+</section>
+<main data-on="proj">
+  <section id="giorni" class="screen">
+    <div class="tool"><button data-a="addday" class="pri">+ Giornata</button><button data-a="fromsp">Importa da Breakdown</button></div>
+    <div id="dsum"></div>
+    <div id="dlist" class="dlist"></div>
+  </section>
+  <section id="rapporto" class="screen" hidden>
+    <div id="form"></div>
+  </section>
+  <section id="totali" class="screen" hidden>
+    <div id="tot"></div>
+  </section>
+</main>
+<div id="sheet" aria-hidden="true"></div>
+<dialog id="dlg" tabindex="-1"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

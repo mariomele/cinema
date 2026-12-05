@@ -1,0 +1,18 @@
+{
+  "name": "Production Report · Rapporto di produzione",
+  "short_name": "Report",
+  "description": "Il rapporto di fine giornata: orari reali, scene e pagine girate, ritardi. Si riempie da Breakdown e Supervisor.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101113",
+  "theme_color": "#101113",
+  "categories": ["productivity", "business"],
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

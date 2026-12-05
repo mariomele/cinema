@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shot List & Storyboard · Inquadrature</title>
+<meta name="description" content="Le inquadrature di ogni scena con ottica, movimento e un disegno o una foto. Storyboard da stampare.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Shot List & Storyboard · Inquadrature">
+<meta property="og:description" content="Le inquadrature di ogni scena con ottica, movimento e un disegno o una foto. Storyboard da stampare.">
+<meta property="og:url" content="https://mariomele.github.io/cinema/shotlist/">
+<meta property="og:image" content="https://mariomele.github.io/cinema/shotlist/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mariomele.github.io/cinema/shotlist/og.png">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shot List">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home" data-tab="list">
+<header class="bar">
+  <button class="home" data-a="back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="vh bk">Indietro</span><span class="hub"><img class="hublogo" src="../assets/logo-mark.svg" alt="" width="26" height="24">Cinema</span></button>
+  <h1 id="ttl" class="notr">Shot List</h1>
+  <div class="btns" data-on="home">
+    <button data-a="newp" class="pri">+ Nuovo progetto</button>
+    <button data-a="bd" title="Crea un progetto dalle scene di Breakdown & Stripboard">Da Breakdown</button>
+    <button data-a="example">Esempio</button>
+    <button data-a="imp" title="Un progetto JSON o un backup completo">Importa</button>
+    <button data-a="backup" title="Tutti i progetti in un file, con i disegni">Backup</button>
+  </div>
+  <div class="btns" data-on="proj">
+    <button data-a="settings">Progetto</button>
+    <button data-a="csv" title="La shot list in un foglio di calcolo">CSV</button>
+    <button data-a="print" title="Stampa o salva in PDF la vista aperta">Stampa</button>
+  </div>
+  <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
+  <input type="file" id="impf" accept="application/json,.json" hidden>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="gal" accept="image/*" hidden>
+</header>
+<nav class="tabs" data-on="proj" aria-label="Sezioni"><button data-a="tab" data-v="list">Inquadrature</button><button data-a="tab" data-v="board">Storyboard</button></nav>
+<section id="home" class="screen" data-on="home" aria-label="Progetti">
+  <div class="intro">
+    <h2>Ogni scena, inquadratura per inquadratura.</h2>
+    <p>Per ogni scena scrivi le inquadrature da girare: formato, ottica, movimento, camera, cast e minuti di setup. Aggiungi a ognuna una foto dal sopralluogo o un disegno fatto col dito, e lo storyboard si compone da solo, pronto da stampare. Le scene arrivano da Breakdown con un tocco. Funziona anche offline: i dati restano sul tuo dispositivo.</p>
+  </div>
+  <div id="plist" class="pgrid"></div>
+</section>
+<main data-on="proj">
+  <section id="list" class="screen">
+    <div class="tool"><button data-a="addscene" class="pri">+ Scena</button><button data-a="bd">Importa scene da Breakdown</button><p id="lprog" class="hint"></p></div>
+    <div id="scenes"></div>
+  </section>
+  <section id="board" class="screen" hidden>
+    <div class="tool"><span class="hint">Per riga</span><div class="seg" role="group" aria-label="Per riga"><button data-a="cols" data-v="2">2</button><button data-a="cols" data-v="3">3</button></div></div>
+    <div id="sb"></div>
+  </section>
+</main>
+<dialog id="dlg" tabindex="-1"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Budget · Preventivo e consuntivo di produzione</title>
+<meta name="description" content="Preventivo per reparto dal piano di Breakdown, poi il consuntivo durante le riprese. Top sheet da stampare.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Budget · Preventivo e consuntivo di produzione">
+<meta property="og:description" content="Preventivo per reparto dal piano di Breakdown, poi il consuntivo durante le riprese. Top sheet da stampare.">
+<meta property="og:url" content="https://mariomele.github.io/cinema/budget/">
+<meta property="og:image" content="https://mariomele.github.io/cinema/budget/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mariomele.github.io/cinema/budget/og.png">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home" data-tab="top">
+<header class="bar">
+  <button class="home" data-a="back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="vh bk">Indietro</span><span class="hub"><img class="hublogo" src="../assets/logo-mark.svg" alt="" width="26" height="24">Cinema</span></button>
+  <h1 id="ttl" class="notr">Budget</h1>
+  <div class="btns" data-on="home">
+    <button data-a="newp" class="pri">+ Nuovo progetto</button>
+    <button data-a="example">Esempio</button>
+    <button data-a="imp" title="Un progetto JSON o un backup completo">Importa</button>
+    <button data-a="backup" title="Tutti i progetti in un file">Backup</button>
+  </div>
+  <div class="btns" data-on="proj">
+    <button id="undo" data-a="undo" title="Annulla (⌘Z)" aria-label="Annulla l’ultima modifica" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button data-a="settings">Progetto</button>
+    <button data-a="fill" title="Giornate di ripresa e cast da un progetto di Breakdown">Da Breakdown</button>
+    <button data-a="csv" title="Tutte le righe in un foglio di calcolo">CSV</button>
+    <button data-a="print" title="Stampa o salva in PDF la scheda aperta">Stampa</button>
+  </div>
+  <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
+  <input type="file" id="impf" accept="application/json,.json" hidden>
+</header>
+<nav class="tabs" data-on="proj" aria-label="Sezioni"><button data-a="tab" data-v="top">Top sheet</button><button data-a="tab" data-v="det">Dettaglio</button><button data-a="tab" data-v="cons">Consuntivo</button></nav>
+<section id="home" class="screen" data-on="home" aria-label="Progetti">
+  <div class="intro">
+    <h2>Il preventivo, reparto per reparto.</h2>
+    <p>Ogni progetto parte con i conti standard di un film, sopra e sotto la linea, post e varie: scrivi quantità, unità, tariffa e persone e il totale si fa da solo, con oneri e imprevisti. Le giornate di ripresa e il cast arrivano dal piano di Breakdown. Durante le riprese scrivi il consuntivo e vedi subito dove sfori. Funziona anche offline: i dati restano sul tuo dispositivo.</p>
+  </div>
+  <div id="plist" class="pgrid"></div>
+</section>
+<main data-on="proj">
+  <section id="top" class="screen"><div id="topv"></div></section>
+  <section id="det" class="screen" hidden>
+    <div class="tool"><button data-a="openall">Apri tutto</button><button data-a="closeall">Chiudi tutto</button><span class="sp"></span><button data-a="addcat" class="pri">+ Categoria</button></div>
+    <div id="detv"></div>
+  </section>
+  <section id="cons" class="screen" hidden><div id="consv"></div></section>
+</main>
+<dialog id="dlg" tabindex="-1"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

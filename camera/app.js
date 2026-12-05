@@ -1,0 +1,384 @@
+'use strict';
+// Camera Report (rapporto di macchina + scarico DIT): giornate → macchine → card → ciak con i dati di camera; ogni card ha il suo scarico.
+// Dati nel localStorage; legge (senza mai scriverci) i ciak di Script Supervisor.
+const KEY = 'camera.v1', CIAK_KEY = 'ciak.v1';
+const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const natCmp = (a, b) => String(a).localeCompare(String(b), undefined, {numeric:true});
+const pad3 = n => String(n).padStart(3, '0');
+const nowHM = () => new Date().toTimeString().slice(0, 5);
+
+// ---------- lingue: l'interfaccia è scritta in italiano; i18n.js traduce ogni testo (o modello con {0}…), come in Call Sheet ----------
+const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
+const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', pt:'pt-PT', zh:'zh-CN'};
+let LANG = 'it', DICT = null;
+const compile = d => d && {d, pats: Object.keys(d).filter(k => /\{\d\}/.test(k)).map(k => {
+  const ids = [...k.matchAll(/\{(\d)\}/g)].map(m => +m[1]);
+  return [new RegExp('^' + k.split(/\{\d\}/).map(x => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('(.*?)') + '$'), k, ids, k.split('{')[0]]; }).sort((x, y) => y[1].replace(/\{\d\}/g, '').length - x[1].replace(/\{\d\}/g, '').length)};
+const trWith = (D, s) => {
+  if (!D || typeof s !== 'string') return s; const core = s.trim(); if (!core) return s;
+  let o = D.d[core];
+  if (o == null) for (const [re, k, ids, pre] of D.pats) { if (!core.startsWith(pre)) continue; const m = re.exec(core); if (m) { o = D.d[k].replace(/\{(\d)\}/g, (_, i) => { const c = m[ids.indexOf(+i) + 1] ?? ''; return D.d[c.trim()] ?? c; }); break; } }
+  if (o == null && core.includes(' · ')) { const parts = core.split(' · '), t = parts.map(x => trWith(D, x)); if (t.some((x, i) => x !== parts[i])) o = t.join(' · '); }
+  return o == null ? s : s.replace(core, o);
+};
+const tr = s => trWith(DICT, s);
+const SKIP_TR = 'textarea,script,style,pre,.notr';
+const trDone = new WeakMap(), trOrig = new WeakMap();
+const trText = n => { if (trDone.get(n) === n.nodeValue) return; const v = tr(n.nodeValue); if (v !== n.nodeValue) { trOrig.set(n, n.nodeValue); n.nodeValue = v; trDone.set(n, v); } };
+function trTree(root) {
+  if (!DICT) return;
+  if (root.nodeType === 3) { if (!root.parentElement?.closest(SKIP_TR)) trText(root); return; }
+  if (root.nodeType !== 1 || root.closest(SKIP_TR)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (!n.parentElement.closest(SKIP_TR)) trText(n);
+  for (const el of [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')]) for (const a of ['placeholder', 'aria-label', 'title']) { const v = el.getAttribute?.(a); if (v) { const t = tr(v); if (t !== v) { const o = trOrig.get(el) || {}; o[a] ??= v; trOrig.set(el, o); el.setAttribute(a, t); } } }
+}
+const trObs = new MutationObserver(ms => { for (const m of ms) if (m.type === 'characterData') trTree(m.target); else m.addedNodes.forEach(trTree); });
+function setLang(l) {
+  LANG = LOCALE[l] ? l : 'it'; DICT = LANG === 'it' ? null : compile(self.L10N?.[LANG]);
+  document.documentElement.lang = LANG; trObs.disconnect();
+  if (DICT) { trObs.observe(document.body, {childList:true, subtree:true, characterData:true}); trTree(document.body); }
+  document.title = tr('Camera Report · Rapporto di macchina');
+  $('#lang').value = LANG;
+}
+function switchLang(l) {
+  localStorage.setItem('cr.lang', l); localStorage.setItem('cinema-lang', l); // una lingua per la home e tutte le app
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
+  for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
+  setLang(l); render();
+}
+const autoLang = () => (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LOCALE[x]) || 'en';
+const dateFmt = (iso, opt = {weekday:'short', day:'numeric', month:'short'}) => { const d = new Date(iso + 'T12:00'); return iso && !isNaN(d) ? d.toLocaleDateString(LOCALE[LANG], opt) : ''; };
+
+// ---------- modello ----------
+// progetto {id, title, prod, dop, dit, fps, upd, ui:{day,cam,card}, days:[{id, date, note, cams:[{id, cam:'A', body, op, cards:[card]}]}]}
+// card {id, roll:'A001', media, takes:[take], dl:{drv, gb, n (copie), ok (checksum), at (ora), fmt (formattata)}}
+// take {id, sc, shot, tk, clip, mm, t, iso, sh, wb, nd, fps, ok (cerchiata), note}
+const SET = ['mm', 't', 'iso', 'sh', 'wb', 'nd', 'fps']; // dati camera che un nuovo take copia dal precedente
+const DEF = {mm:'35', t:'2.8', iso:'800', sh:'180', wb:'5600', nd:'', fps:''};
+const newCard = (roll, media = '') => ({id:uid(), roll, media, takes:[], dl:{drv:'', gb:'', n:0, ok:false, at:'', fmt:false}});
+const safe = k => k.dl.n >= 2 && k.dl.ok; // si può formattare solo con 2 copie verificate
+// prossimo roll di una macchina in tutto il progetto: A001, A002… (ogni card formattata e rimessa in macchina è un roll nuovo)
+const nextRoll = (p, cam) => cam + pad3(1 + Math.max(0, ...p.days.flatMap(d => d.cams).filter(c => c.cam === cam).flatMap(c => c.cards).map(k => parseInt(k.roll.slice(cam.length)) || 0)));
+// clip successiva: A001C007 → A001C008 (aumenta l'ultimo numero, stessa larghezza)
+const incClip = v => /\d/.test(v) ? v.replace(/(\d+)(?!.*\d)/, m => String(+m + 1).padStart(m.length, '0')) : v;
+const nextShot = v => { v = String(v || '').trim(); if (/^\d+$/.test(v)) return String(+v + 1); const m = /^(.*?)([A-Y])$/i.exec(v); return m ? m[1] + String.fromCharCode(m[2].charCodeAt(0) + 1) : v ? v + 'A' : 'A'; };
+const setLine = t => [t.mm && t.mm + 'mm', t.t && 'T' + t.t, t.iso && 'ISO ' + t.iso, t.sh && t.sh + '°', t.wb && t.wb + 'K', t.nd, t.fps && t.fps + 'fps'].filter(Boolean).join(' · ');
+
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!S || !S.projects) S = {cur:null, projects:{}};
+const P = () => S.projects[S.cur];
+function fixP(p) {
+  p.days ||= []; p.ui ||= {}; p.fps ||= '25'; p.upd ||= Date.now();
+  p.days.forEach(d => { d.id ||= uid(); d.cams ||= []; d.cams.forEach(c => { c.id ||= uid(); c.cards ||= []; c.cards.forEach(k => { k.id ||= uid(); k.takes ||= []; k.dl = Object.assign({drv:'', gb:'', n:0, ok:false, at:'', fmt:false}, k.dl); k.takes.forEach(t => { t.id ||= uid(); }); }); }); });
+  if (!p.days.length) p.days.push({id:uid(), date:new Date().toLocaleDateString('sv'), note:'', cams:[]});
+  return p;
+}
+Object.values(S.projects).forEach(fixP);
+if (S.cur && !S.projects[S.cur]) S.cur = null;
+function save() {
+  if (P()) P().upd = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica un backup e togli i progetti vecchi.')); }
+}
+// selezione corrente: giornata, macchina, card (restano valide anche dopo eliminazioni)
+const D = () => { const p = P(); return p.days.find(d => d.id === p.ui.day) || p.days[0]; };
+const C = () => { const d = D(); return d.cams.find(c => c.id === P().ui.cam) || d.cams[0]; };
+const K = () => { const c = C(); return c && (c.cards.find(k => k.id === P().ui.card) || c.cards.at(-1)); };
+const dayN = d => P().days.indexOf(d) + 1;
+const dayLabel = d => [tr(`Giorno ${dayN(d)}`), dateFmt(d.date)].filter(Boolean).join(' · '); // pezzi tradotti a parte: «Giorno {0}» altrimenti si mangia la data
+
+// ---------- schermate ----------
+function go(screen, tab) {
+  if (screen === 'proj' && !P()) screen = 'home';
+  document.body.dataset.screen = screen;
+  if (tab) document.body.dataset.tab = tab;
+  sessionStorage.setItem('cr.screen', screen); sessionStorage.setItem('cr.tab', document.body.dataset.tab);
+  render(); $('main .screen:not([hidden])')?.scrollTo(0, 0);
+}
+function render() {
+  const sc = document.body.dataset.screen, tab = document.body.dataset.tab, p = P();
+  $('#ttl').textContent = sc === 'proj' ? p.title : 'Camera Report';
+  $$('.tabs [data-v]').forEach(b => b.toggleAttribute('aria-current', b.dataset.v === tab));
+  $$('main .screen').forEach(s => { s.hidden = sc !== 'proj' || s.id !== tab; });
+  if (sc === 'home') return renderHome();
+  renderDaybar();
+  ({ciak:renderCiak, dit:renderDit, rep:renderRep})[tab]();
+}
+const parts = (...a) => a.filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); // un pezzo per nodo, così ogni pezzo si traduce da solo
+const allCards = p => p.days.flatMap(d => d.cams.flatMap(c => c.cards));
+
+// ---------- home ----------
+function renderHome() {
+  const list = Object.values(S.projects).sort((a, b) => b.upd - a.upd);
+  $('#plist').innerHTML = list.length ? list.map(p => {
+    const ks = allCards(p), tk = ks.reduce((a, k) => a + k.takes.length, 0), cams = new Set(p.days.flatMap(d => d.cams.map(c => c.cam)));
+    return `<article class="proj"><button class="open" data-a="open" data-id="${p.id}"><span class="ver">${parts(`${tk} ciak`, `${ks.length} card`)}</span><h3 class="notr">${esc(p.title)}</h3>
+      <span class="meta">${parts(`${p.days.length} giornate`, cams.size ? `macchine ${esc([...cams].sort().join(' '))}` : '', `${ks.filter(k => !safe(k)).length} card da mettere al sicuro`)}</span></button>
+      <div class="pops"><button data-a="pjson" data-id="${p.id}">JSON</button><button data-a="pdel" data-id="${p.id}">Elimina</button></div></article>`;
+  }).join('') : `<div class="empty"><p>Nessun progetto. Creane uno nuovo, oppure guarda come funziona con un esempio.</p><div class="dbtns start"><button class="pri" data-a="newp">+ Nuovo progetto</button><button data-a="example">Apri l'esempio</button></div></div>`;
+}
+
+// ---------- barra della giornata (comune alle tre schede) ----------
+function renderDaybar() {
+  const p = P(), d = D();
+  $('#daybar').innerHTML = `<div class="dwrap"><label class="sr" for="dsel">Giornata</label><select id="dsel">${p.days.map(x => `<option value="${x.id}" ${x === d ? 'selected' : ''}>${esc(dayLabel(x))}</option>`).join('')}</select>
+    <button data-a="dayedit" title="Data e note della giornata">Giornata</button><button data-a="addday" title="Nuova giornata con le stesse macchine">+ Giornata</button></div>`;
+}
+
+// ---------- ciak ----------
+function renderCiak() {
+  const d = D(), c = C(), k = K();
+  const camPills = d.cams.map(x => `<button class="pill" data-a="selcam" data-id="${x.id}" ${x === c ? 'aria-current="true"' : ''}><b class="notr">${esc(x.cam)}</b>${x.body ? ` <small class="notr">${esc(x.body)}</small>` : ''}</button>`).join('');
+  let h = `<div class="pills" aria-label="Macchine">${camPills}<button class="pill add" data-a="addcam">+ Macchina</button></div>`;
+  if (!c) return $('#ciak').innerHTML = h + `<div class="empty"><p>Nessuna macchina in questa giornata. Aggiungi la macchina A con il suo corpo macchina, poi le card.</p></div>`;
+  h += `<div class="camline"><span>${parts(c.body ? `<span class="notr">${esc(c.body)}</span>` : 'Corpo macchina da segnare', c.op ? `<span class="notr">${esc(c.op)}</span>` : '')}</span><button data-a="camedit">Macchina</button></div>`;
+  h += `<div class="pills" aria-label="Card">${c.cards.map(x => `<button class="pill card ${safe(x) ? 'safe' : ''}" data-a="selcard" data-id="${x.id}" ${x === k ? 'aria-current="true"' : ''}><b class="notr">${esc(x.roll)}</b> <small>${x.takes.length}</small></button>`).join('')}<button class="pill add" data-a="addcard">+ Card</button></div>`;
+  if (!k) return $('#ciak').innerHTML = h + `<div class="empty"><p>Nessuna card per questa macchina. Aggiungi la prima: il roll si numera da solo (A001, A002…).</p></div>${impBtn()}`;
+  h += `<div class="camline"><span>${parts(k.media ? `<span class="notr">${esc(k.media)}</span>` : '', `${k.takes.length} ciak`, stLabel(k))}</span><button data-a="cardedit">Card</button></div>`;
+  h += k.takes.length ? `<div class="tlist">${k.takes.map(t => takeRow(t)).join('')}</div>` : `<p class="hint">Nessun ciak su questa card. «+ Take» crea il primo; i successivi copiano ottica e dati del precedente.</p>`;
+  h += `<div class="addbar"><button class="pri big" data-a="addtake">+ Take</button><button data-a="addshot" title="Inquadratura successiva, take 1">+ Inquadratura</button></div>${impBtn()}`;
+  $('#ciak').innerHTML = h;
+}
+const impBtn = () => `<p class="hint imp"><button data-a="ciakimp" title="Scene, inquadrature, take e nomi clip registrati in Script Supervisor">Importa da Script Supervisor</button></p>`;
+const takeRow = t => `<div class="tk ${t.ok ? 'ok' : ''}"><button class="circ" data-a="circ" data-id="${t.id}" aria-pressed="${!!t.ok}" title="Buona (cerchiata)"><span class="notr">${esc(t.tk || '–')}</span></button>
+  <button class="tb" data-a="tedit" data-id="${t.id}"><span class="l1"><b>${parts(`Sc. ${esc(t.sc || '–')}`, `Inq. ${esc(t.shot || '–')}`)}</b><span class="clip notr">${esc(t.clip)}</span></span>
+  <span class="l2 notr">${esc(setLine(t))}</span>${t.note ? `<span class="l3 notr">${esc(t.note)}</span>` : ''}</span></button></div>`;
+const copies = n => n === 1 ? '1 copia' : `${n} copie`;
+const stLabel = k => k.dl.fmt ? (safe(k) ? 'Formattata' : '<b class="warn">Formattata senza 2 copie verificate</b>') : safe(k) ? 'Al sicuro' : k.dl.n ? copies(k.dl.n) : 'Da scaricare';
+
+// un take nuovo copia il precedente (stessa card, o l'ultimo della macchina) e cambia solo take e clip
+function addTake(shot) {
+  const p = P(), c = C(), k = K(), prev = k.takes.at(-1) || c.cards.flatMap(x => x.takes).at(-1) || D().cams.flatMap(x => x.cards.flatMap(y => y.takes)).at(-1);
+  const t = {id:uid(), sc:prev?.sc || '1', shot:prev?.shot || 'A', tk:prev ? String((parseInt(prev.tk) || 0) + 1) : '1', clip:k.takes.length ? incClip(k.takes.at(-1).clip || '') : k.roll + 'C001', ok:false, note:'',
+    ...Object.fromEntries(SET.map(f => [f, prev ? prev[f] : f === 'fps' ? p.fps : DEF[f]]))};
+  if (shot && prev) { t.shot = nextShot(prev.shot); t.tk = '1'; }
+  k.takes.push(t); save(); renderCiak();
+  $('.tlist')?.lastElementChild?.scrollIntoView({block:'nearest'});
+}
+const findTake = id => { for (const k of allCards(P())) { const t = k.takes.find(x => x.id === id); if (t) return [t, k]; } return []; };
+function takeDlg(id) {
+  const [t] = findTake(id); if (!t) return;
+  const f = (k, l, ph = '', im = 'decimal') => `<label>${l}<input data-tf="${k}" class="notr" value="${esc(t[k])}" placeholder="${ph}" inputmode="${im}" autocomplete="off"></label>`;
+  dialog(`<div class="dh"><h2><span class="notr">${esc(t.clip || '')}</span></h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div><input type="hidden" id="tid" value="${t.id}">
+    <div class="g3">${f('sc', 'Scena', '12', 'text')}${f('shot', 'Inquadratura', 'A', 'text')}${f('tk', 'Take', '1', 'numeric')}</div>
+    <div class="g3">${f('clip', 'Clip', 'A001C001', 'text')}${f('mm', 'Ottica (mm)', '35')}${f('t', 'T-stop', '2.8')}${f('iso', 'ISO / EI', '800', 'numeric')}${f('sh', 'Otturatore (°)', '180')}${f('wb', 'WB (K)', '5600', 'numeric')}${f('nd', 'ND / filtri', 'ND0.6', 'text')}${f('fps', 'FPS', '25')}
+    <label class="ck"><input type="checkbox" data-tf="ok" ${t.ok ? 'checked' : ''}> Buona (cerchiata)</label></div>
+    <label>Note<textarea data-tf="note" rows="2" placeholder="Fuori fuoco, flare, ripetere…">${esc(t.note)}</textarea></label>
+    <div class="dbtns"><button class="dl" data-a="tdel">Elimina take</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`);
+}
+
+// ---------- scarico DIT ----------
+function renderDit() {
+  const d = D(), ks = d.cams.flatMap(c => c.cards.map(k => [c, k]));
+  if (!ks.length) return $('#dit').innerHTML = `<div class="empty"><p>Nessuna card in questa giornata. Aggiungile nella scheda Ciak.</p></div>`;
+  const gb = ks.reduce((a, [, k]) => a + (parseFloat(String(k.dl.gb).replace(',', '.')) || 0), 0);
+  let h = `<div class="stats"><div class="stat"><b>${ks.length}</b><span>card</span></div><div class="stat"><b>${ks.filter(([, k]) => safe(k)).length}</b><span>al sicuro</span></div>
+    <div class="stat"><b>${ks.filter(([, k]) => !k.dl.n).length}</b><span>da scaricare</span></div><div class="stat"><b>${Math.round(gb * 10) / 10}</b><span>GB</span></div></div>
+    <p class="hint">Una card si formatta solo dopo almeno 2 copie su dischi diversi con il checksum verificato.</p>`;
+  h += ks.map(([c, k]) => { const r = k.takes.length ? [k.takes[0].clip, k.takes.at(-1).clip].filter(Boolean) : [];
+    return `<article class="dcard ${safe(k) ? 'safe' : ''} ${k.dl.fmt && !safe(k) ? 'bad' : ''}" data-k="${k.id}"><header><h3><span class="notr">${esc(k.roll)}</span></h3>
+      <span class="meta">${parts(`Cam <span class="notr">${esc(c.cam)}</span>`, k.media ? `<span class="notr">${esc(k.media)}</span>` : '', `${k.takes.length} ciak`, r.length ? `<span class="notr">${esc([...new Set(r)].join(' – '))}</span>` : '')}</span><span class="st">${stLabel(k)}</span></header>
+      <div class="g4"><label class="w2">Copiato su (dischi)<input data-of="drv" class="notr" value="${esc(k.dl.drv)}" placeholder="RAID-01, SHUTTLE-A"></label>
+      <label>GB<input data-of="gb" inputmode="decimal" value="${esc(k.dl.gb)}" placeholder="0"></label><label>Copie<input data-of="n" type="number" min="0" max="9" inputmode="numeric" value="${k.dl.n || ''}" placeholder="0"></label>
+      <label>Ora<input data-of="at" type="time" value="${esc(k.dl.at)}"></label>
+      <label class="ck"><input type="checkbox" data-of="ok" ${k.dl.ok ? 'checked' : ''}> Checksum verificato</label>
+      <label class="ck"><input type="checkbox" data-of="fmt" ${k.dl.fmt ? 'checked' : ''}> Card formattata</label></div></article>`; }).join('');
+  $('#dit').innerHTML = h;
+}
+
+// ---------- rapporto stampabile: un foglio per macchina ----------
+function renderRep() {
+  const p = P(), d = D(), f = p.ui.rcam || '', cams = d.cams.filter(c => !f || c.cam === f);
+  let h = `<div class="pills noprint"><button class="pill" data-a="rcam" data-v="" ${!f ? 'aria-current="true"' : ''}>Tutte</button>${d.cams.map(c => `<button class="pill" data-a="rcam" data-v="${esc(c.cam)}" ${f === c.cam ? 'aria-current="true"' : ''}>Cam <b class="notr">${esc(c.cam)}</b></button>`).join('')}<button class="pill" data-a="print">Stampa</button></div>`;
+  if (!cams.length) return $('#rep').innerHTML = h + `<div class="empty"><p>Nessuna macchina in questa giornata.</p></div>`;
+  h += cams.map(c => `<article class="sheet"><header class="shd"><div><span class="lbl">Rapporto di macchina</span><h2 class="notr">${esc(p.title)}</h2>
+      <p>${parts(p.prod ? `<span class="notr">${esc(p.prod)}</span>` : '', esc(dayLabel(d)), d.note ? `<span class="notr">${esc(d.note)}</span>` : '')}</p></div><div class="camb notr">${esc(c.cam)}</div></header>
+    <dl class="smeta"><div><dt>Corpo macchina</dt><dd class="notr">${esc(c.body || '—')}</dd></div><div><dt>Operatore</dt><dd class="notr">${esc(c.op || '—')}</dd></div>
+      <div><dt>Direttore della fotografia</dt><dd class="notr">${esc(p.dop || '—')}</dd></div><div><dt>DIT</dt><dd class="notr">${esc(p.dit || '—')}</dd></div></dl>
+    ${c.cards.map(k => `<h3><span class="notr">${esc(k.roll)}</span> <small>${parts(k.media ? `<span class="notr">${esc(k.media)}</span>` : '', `${k.takes.length} ciak`, k.dl.gb ? `<span class="notr">${esc(k.dl.gb)}</span> GB` : '', copies(k.dl.n || 0), k.dl.ok ? 'checksum ✓' : '', k.dl.fmt ? 'Formattata' : '')}</small></h3>
+      <div class="tw"><table><thead><tr><th>Clip</th><th>Sc.</th><th>Inq.</th><th>Take</th><th>mm</th><th>T</th><th>ISO</th><th>°</th><th>K</th><th>ND / filtri</th><th>fps</th><th>Note</th></tr></thead><tbody class="notr">
+      ${k.takes.map(t => `<tr><td>${esc(t.clip)}</td><td>${esc(t.sc)}</td><td>${esc(t.shot)}</td><td>${t.ok ? `<span class="ring">${esc(t.tk)}</span>` : esc(t.tk)}</td><td>${esc(t.mm)}</td><td>${esc(t.t)}</td><td>${esc(t.iso)}</td><td>${esc(t.sh)}</td><td>${esc(t.wb)}</td><td>${esc(t.nd)}</td><td>${esc(t.fps)}</td><td class="nt">${esc(t.note)}</td></tr>`).join('') || '<tr><td colspan="12">—</td></tr>'}
+      </tbody></table></div>`).join('') || '<p class="hint">Nessuna card.</p>'}
+    <p class="foot">${parts(`${c.cards.reduce((a, k) => a + k.takes.length, 0)} ciak`, `${c.cards.reduce((a, k) => a + k.takes.filter(t => t.ok).length, 0)} buone`, 'Camera Report')}</p></article>`).join('');
+  $('#rep').innerHTML = h;
+}
+
+// ---------- CSV di tutto il progetto ----------
+function csv(p) {
+  const yes = v => tr(v ? 'sì' : 'no'), q = v => /[",;\n]/.test(v = String(v ?? '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  const head = ['Giornata', 'Data', 'Macchina', 'Corpo macchina', 'Card', 'Clip', 'Scena', 'Inquadratura', 'Take', 'Ottica (mm)', 'T-stop', 'ISO / EI', 'Otturatore (°)', 'WB (K)', 'ND / filtri', 'FPS', 'Buona', 'Note', 'Copiato su (dischi)', 'GB', 'Copie', 'Checksum verificato', 'Card formattata'].map(tr);
+  const rows = p.days.flatMap((d, i) => d.cams.flatMap(c => c.cards.flatMap(k => k.takes.map(t => [i + 1, d.date, c.cam, c.body, k.roll, t.clip, t.sc, t.shot, t.tk, t.mm, t.t, t.iso, t.sh, t.wb, t.nd, t.fps, yes(t.ok), t.note, k.dl.drv, k.dl.gb, k.dl.n, yes(k.dl.ok), yes(k.dl.fmt)]))));
+  return [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+}
+
+// ---------- Script Supervisor (ciak.v1): solo lettura ----------
+const ciakProjects = () => { try { return JSON.parse(localStorage.getItem(CIAK_KEY))?.projects || []; } catch (e) { return []; } };
+const ciakCams = t => [...new Set([t.cam, ...(t.cams || [])].filter(Boolean))];
+function importCiak(p, d, cp, dayId) {
+  let n = 0;
+  (cp.takes || []).filter(t => t.dayId === dayId && t.kind !== 'void').forEach(t => ciakCams(t).forEach(cam => {
+    const main = cam === t.cam, roll = String((main ? t.card : t.xcards?.[cam]) || '').trim() || nextRoll(p, cam), clip = String((main ? t.clip : t.xclips?.[cam]) || '').trim();
+    let c = d.cams.find(x => x.cam === cam); if (!c) d.cams.push(c = {id:uid(), cam, body:main ? t.body || '' : '', op:'', cards:[]});
+    let k = c.cards.find(x => x.roll === roll); if (!k) c.cards.push(k = newCard(roll));
+    const dup = k.takes.some(x => clip ? x.clip === clip : x.sc === String(t.scene) && x.shot === String(t.shot) && x.tk === String(t.take));
+    if (dup) return;
+    const num = v => String(v || '').replace(/^T|mm$|°$|K$/gi, '').trim(); // «T2.8», «35mm», «180°» → solo il numero
+    k.takes.push({id:uid(), sc:String(t.scene ?? ''), shot:String(t.shot ?? ''), tk:String(t.take ?? ''), clip, mm:num(t.lens), t:num(t.stop), iso:num(t.iso), sh:num(t.shutter), wb:num(t.wb),
+      nd:[t.nd && t.nd !== 'Clear' ? 'ND' + String(t.nd).replace(/^ND/i, '') : '', t.filter].filter(Boolean).join(' '), fps:String(t.fps || ''), ok:t.rating === 'ok' || !!t.fav, note:t.notes || ''});
+    n++;
+  }));
+  d.cams.forEach(c => c.cards.forEach(k => k.takes.sort((a, b) => natCmp(a.clip, b.clip))));
+  return n;
+}
+function ciakDlg() {
+  const ps = ciakProjects();
+  if (!ps.length) return dialog(`<div class="dh"><h2>Script Supervisor</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div><p class="hint">Nessun progetto di Script Supervisor su questo dispositivo. Apri Script Supervisor in questo stesso browser e registra i ciak: poi li ritrovi qui.</p><div class="dbtns"><button class="pri" data-a="close">Chiudi</button></div>`);
+  const opts = ps.map(cp => `<optgroup label="${esc(cp.title)}">${(cp.days || []).map(d => `<option value="${esc(cp.id)}|${esc(d.id)}">${esc([tr(`Giorno ${d.n}`), dateFmt(d.date)].filter(Boolean).join(' · '))} (${(cp.takes || []).filter(t => t.dayId === d.id && t.kind !== 'void').length})</option>`).join('')}</optgroup>`).join('');
+  dialog(`<div class="dh"><h2>Importa da Script Supervisor</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <p class="hint">Porta in questa giornata scene, inquadrature, take e nomi clip, con i dati camera quando ci sono. Ogni macchina e ogni roll vanno al loro posto; i ciak già presenti non si duplicano.</p>
+    <label>Giornata di Script Supervisor<select id="cksel">${opts}</select></label>
+    <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="ciakdo">Importa</button></div>`);
+}
+
+// ---------- esempio (dati inventati) ----------
+function example() {
+  const p = {id:uid(), title:'Il Faro di Ponente', prod:'Produzioni Immaginarie', dop:'Lia Moretti', dit:'Sam Rinaldi', fps:'25', days:[], upd:Date.now()};
+  const day = (date, note) => { const d = {id:uid(), date, note, cams:[]}; p.days.push(d); return d; };
+  const cam = (d, l, body, op) => { const c = {id:uid(), cam:l, body, op, cards:[]}; d.cams.push(c); return c; };
+  const card = (c, media, dl, rows) => { const k = newCard(nextRoll(p, c.cam), media); Object.assign(k.dl, dl); c.cards.push(k);
+    rows.forEach(([sc, shot, tk, mm, t, ok, note = '']) => k.takes.push({id:uid(), sc, shot, tk, clip:k.roll + 'C' + pad3(k.takes.length + 1), mm, t, iso:c.cam === 'A' ? '800' : '1250', sh:'180', wb:/N/.test(sc) ? '3200' : '5600', nd:c.cam === 'A' ? 'ND0.6' : 'ND0.9', fps:'25', ok, note})); };
+  const t = new Date(), iso = n => { const x = new Date(t); x.setDate(t.getDate() + n); return x.toLocaleDateString('sv'); };
+  const d1 = day(iso(-1), 'Faro, scogliera'), a = cam(d1, 'A', 'ARRI Alexa 35', 'Dario Conti'), b = cam(d1, 'B', 'Sony Venice 2', 'Noemi Galli');
+  card(a, 'Codex 1TB', {drv:'RAID-01, SHUTTLE-A', gb:'412', n:2, ok:true, at:'11:40', fmt:true},
+    [['4', 'A', '1', '32', '4', false, 'Gabbiano in campo'], ['4', 'A', '2', '32', '4', true], ['4', 'B', '1', '75', '2.8', false], ['4', 'B', '2', '75', '2.8', true, 'Buona per la voce'], ['5', 'A', '1', '25', '5.6', true]]);
+  card(a, 'Codex 1TB', {drv:'RAID-01', gb:'288', n:1, ok:true, at:'16:05'}, [['5', 'B', '1', '50', '2.8', false, 'Fuori fuoco a metà'], ['5', 'B', '2', '50', '2.8', true], ['6', 'A', '1', '18', '8', true]]);
+  card(b, 'CFexpress 512GB', {}, [['4', 'A', '1', '85', '2', false], ['4', 'A', '2', '85', '2', true], ['4', 'B', '1', '135', '2.8', true, 'Primo piano del guardiano'], ['5', 'A', '1', '85', '2.8', true]]);
+  const d2 = day(iso(0), 'Interni casa del guardiano'), a2 = cam(d2, 'A', 'ARRI Alexa 35', 'Dario Conti');
+  card(a2, 'Codex 1TB', {}, [['12N', 'A', '1', '40', '1.8', false, 'Lampada che sfarfalla'], ['12N', 'A', '2', '40', '1.8', true]]);
+  p.ui = {day:d1.id};
+  return fixP(p);
+}
+
+// ---------- dialoghi ----------
+function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } }
+function open(id) { S.cur = id; save(); go('proj', 'ciak'); }
+const fld = (attr, k, l, v, extra = '') => `<label>${l}<input data-${attr}="${k}" class="notr" value="${esc(v)}" ${extra}></label>`;
+
+// campi: take (tf), macchina (cf), card (kf), giornata (df), progetto (pf), scarico (of)
+function onField(e) {
+  const el = e.target, v = el.type === 'checkbox' ? el.checked : el.value, live = e.type === 'input';
+  if (el.dataset.tf) { const [t] = findTake($('#tid').value); if (!t) return; t[el.dataset.tf] = typeof v === 'string' ? v.trim() : v; save(); if (!live) renderCiak(); if (el.dataset.tf === 'clip') $('#dlg h2 span').textContent = t.clip; }
+  if (el.dataset.cf) { C()[el.dataset.cf] = el.dataset.cf === 'cam' ? v.trim().toUpperCase() : v; save(); if (!live) render(); }
+  if (el.dataset.kf) { K()[el.dataset.kf] = el.dataset.kf === 'roll' ? v.trim().toUpperCase() : v; save(); if (!live) render(); }
+  if (el.dataset.df) { D()[el.dataset.df] = v; if (el.dataset.df === 'date') P().days.sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1); save(); if (!live) render(); }
+  if (el.dataset.pf) { P()[el.dataset.pf] = v; save(); $('#ttl').textContent = P().title; }
+  if (el.dataset.of && !live) {
+    const k = allCards(P()).find(x => x.id === el.closest('[data-k]').dataset.k), f = el.dataset.of;
+    if (f === 'fmt' && v && !(k.dl.n >= 2 && k.dl.ok) && !confirm(tr('Servono almeno 2 copie con il checksum verificato prima di formattare. Segnarla formattata lo stesso?'))) { el.checked = false; return; }
+    k.dl[f] = f === 'n' ? Math.max(0, parseInt(v) || 0) : v;
+    if (!k.dl.at && (f === 'n' || f === 'ok') && v) k.dl.at = nowHM(); // ora dello scarico, se non segnata
+    save(); renderDit();
+  }
+}
+document.addEventListener('input', onField);
+document.addEventListener('change', e => { if (e.target.id === 'dsel') { P().ui.day = e.target.value; save(); return render(); } onField(e); });
+$('#dlg').addEventListener('close', () => { if (document.body.dataset.screen === 'proj') render(); });
+
+// ---------- azioni ----------
+const A = {
+  back: () => document.body.dataset.screen === 'home' ? location.href = '../' : go('home'),
+  tab: b => go('proj', b.dataset.v),
+  open: b => open(b.dataset.id),
+  example: () => { const p = example(); S.projects[p.id] = p; open(p.id); },
+  newp: () => dialog(`<div class="dh"><h2>Nuovo progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <label>Titolo<input id="np_t" class="notr" autofocus placeholder="Titolo del film, dello spot o della serie"></label>
+    <div class="g3"><label>Macchina A<input id="np_b" class="notr" placeholder="Corpo macchina, es. ARRI Alexa 35"></label><label>FPS<input id="np_f" value="25" inputmode="decimal"></label></div>
+    <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="create">Crea</button></div>`),
+  create: () => { const p = fixP({id:uid(), title:$('#np_t').value.trim() || tr('Senza titolo'), prod:'', dop:'', dit:'', fps:$('#np_f').value.trim() || '25', days:[]});
+    p.days[0].cams.push({id:uid(), cam:'A', body:$('#np_b').value.trim(), op:'', cards:[]}); S.projects[p.id] = p; $('#dlg').close(); open(p.id); },
+  pdel: b => { const p = S.projects[b.dataset.id]; if (!confirm(tr(`Eliminare «${p.title}»? Non si può annullare.`))) return; delete S.projects[p.id]; if (S.cur === p.id) S.cur = null; save(); renderHome(); },
+  pjson: b => { const p = b.dataset.id ? S.projects[b.dataset.id] : P(); download(`CameraReport_${p.title.replace(/[^\w]+/g, '_')}.json`, {app:'camera', project:p}); },
+  backup: () => download(`CameraReport_backup_${new Date().toLocaleDateString('sv')}.json`, {app:'camera', projects:S.projects}),
+  imp: () => $('#impf').click(),
+  settings: () => { const p = P(); dialog(`<div class="dh"><h2>Progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    ${fld('pf', 'title', 'Titolo', p.title)}${fld('pf', 'prod', 'Produzione', p.prod)}
+    <div class="g3">${fld('pf', 'dop', 'Direttore della fotografia', p.dop)}${fld('pf', 'dit', 'DIT', p.dit)}${fld('pf', 'fps', 'FPS di progetto', p.fps, 'inputmode="decimal"')}</div>
+    <div class="dbtns"><button data-a="pjson">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
+  csv: () => { const p = P(); download(`CameraReport_${p.title.replace(/[^\w]+/g, '_')}.csv`, '﻿' + csv(p), 'text/csv'); },
+  print: () => { if (document.body.dataset.tab !== 'rep') go('proj', 'rep'); setTimeout(() => window.print(), 50); },
+  // giornate
+  addday: () => { const p = P(), last = p.days.at(-1), t = last?.date ? new Date(last.date + 'T12:00') : new Date(); t.setDate(t.getDate() + 1);
+    const d = {id:uid(), date:t.toLocaleDateString('sv'), note:'', cams:(last?.cams || []).map(c => ({id:uid(), cam:c.cam, body:c.body, op:c.op, cards:[]}))};
+    p.days.push(d); p.ui.day = d.id; save(); render(); toast(tr('Giornata aggiunta con le stesse macchine')); },
+  dayedit: () => { const d = D(); dialog(`<div class="dh"><h2>${esc(dayLabel(d))}</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <label>Data<input type="date" data-df="date" value="${esc(d.date)}"></label>${fld('df', 'note', 'Location e note', d.note, 'placeholder="Es. faro, scogliera"')}
+    <div class="dbtns">${P().days.length > 1 ? '<button class="dl" data-a="daydel">Elimina giornata</button>' : ''}<span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
+  daydel: () => { const p = P(), d = D(), n = d.cams.reduce((a, c) => a + c.cards.reduce((x, k) => x + k.takes.length, 0), 0);
+    if (!confirm(tr(`Eliminare la giornata e i suoi ${n} ciak?`))) return; p.days = p.days.filter(x => x !== d); p.ui.day = p.days[0].id; save(); $('#dlg').close(); },
+  // macchine
+  selcam: b => { P().ui.cam = b.dataset.id; P().ui.card = null; save(); renderCiak(); },
+  addcam: () => { const d = D(), used = new Set(d.cams.map(c => c.cam)), l = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(x => !used.has(x));
+    const c = {id:uid(), cam:l, body:'', op:'', cards:[]}; d.cams.push(c); P().ui.cam = c.id; save(); renderCiak(); A.camedit(); },
+  camedit: () => { const c = C(); dialog(`<div class="dh"><h2>Cam <span class="notr">${esc(c.cam)}</span></h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <div class="g3">${fld('cf', 'cam', 'Lettera', c.cam, 'maxlength="2" autocapitalize="characters"')}<label class="w2">Corpo macchina<input data-cf="body" class="notr" value="${esc(c.body)}" placeholder="ARRI Alexa 35, Sony Venice 2, RED V-Raptor…" autofocus></label></div>
+    ${fld('cf', 'op', 'Operatore', c.op)}
+    <div class="dbtns"><button class="dl" data-a="camdel">Elimina macchina</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
+  camdel: () => { const d = D(), c = C(), n = c.cards.reduce((a, k) => a + k.takes.length, 0); if (!confirm(tr(`Eliminare la macchina ${c.cam} con le sue card e ${n} ciak?`))) return; d.cams = d.cams.filter(x => x !== c); save(); $('#dlg').close(); },
+  // card
+  selcard: b => { P().ui.card = b.dataset.id; save(); renderCiak(); },
+  addcard: () => { const c = C(), k = newCard(nextRoll(P(), c.cam), c.cards.at(-1)?.media || ''); c.cards.push(k); P().ui.card = k.id; save(); renderCiak(); toast(tr(`Nuova card ${k.roll}`)); },
+  cardedit: () => { const k = K(); dialog(`<div class="dh"><h2>Card <span class="notr">${esc(k.roll)}</span></h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <div class="g3">${fld('kf', 'roll', 'Roll', k.roll, 'autocapitalize="characters"')}<label class="w2">Supporto<input data-kf="media" class="notr" value="${esc(k.media)}" placeholder="Codex 1TB, CFexpress 512GB…"></label></div>
+    <p class="hint">Lo scarico, le copie e il checksum di questa card si segnano nella scheda Scarico DIT.</p>
+    <div class="dbtns"><button class="dl" data-a="carddel">Elimina card</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
+  carddel: () => { const c = C(), k = K(); if (!confirm(tr(`Eliminare la card ${k.roll} e i suoi ${k.takes.length} ciak?`))) return; c.cards = c.cards.filter(x => x !== k); P().ui.card = null; save(); $('#dlg').close(); },
+  // ciak
+  addtake: () => addTake(false),
+  addshot: () => addTake(true),
+  circ: b => { const [t] = findTake(b.dataset.id); t.ok = !t.ok; save(); renderCiak(); },
+  tedit: b => takeDlg(b.dataset.id),
+  tdel: () => { const [t, k] = findTake($('#tid').value); k.takes = k.takes.filter(x => x !== t); save(); $('#dlg').close(); toast(tr('Take eliminato')); },
+  ciakimp: ciakDlg,
+  ciakdo: () => { const [pid, did] = $('#cksel').value.split('|'), cp = ciakProjects().find(x => x.id === pid); if (!cp) return;
+    const n = importCiak(P(), D(), cp, did); save(); $('#dlg').close(); toast(tr(`${n} ciak importati`)); },
+  rcam: b => { P().ui.rcam = b.dataset.v; save(); renderRep(); },
+  close: () => $('#dlg').close(),
+  lang: () => switchLang($('#lang').value)
+};
+function download(name, data, type = 'application/json') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([typeof data === 'string' ? data : JSON.stringify(data, null, 1)], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && A[a.dataset.a]) A[a.dataset.a](a, e); });
+$('#lang').addEventListener('change', A.lang);
+$('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'np_t') { e.preventDefault(); A.create(); } });
+$('#impf').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'camera' || !(d.projects || d.project)) throw 0;
+    const list = d.projects ? Object.values(d.projects) : [d.project];
+    list.forEach(p => { if (!Array.isArray(p.days)) throw 0; if (d.project) p.id = uid(); S.projects[p.id] = fixP(p); });
+    save(); renderHome(); toast(tr(`${list.length} progetti importati`));
+  } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Camera Report.')); }
+});
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+// avvio: ?lang=xx sceglie la lingua, ?demo apre l'esempio (per le anteprime)
+const Q = new URLSearchParams(location.search);
+if (LOCALE[Q.get('lang')]) { localStorage.setItem('cr.lang', Q.get('lang')); localStorage.setItem('cinema-lang', Q.get('lang')); }
+$('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
+setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('cr.lang') || autoLang());
+document.body.dataset.tab = Q.get('tab') || sessionStorage.getItem('cr.tab') || 'ciak';
+if (Q.has('demo')) { let p = Object.values(S.projects).find(x => x.title === 'Il Faro di Ponente'); if (!p) { p = example(); S.projects[p.id] = p; } S.cur = p.id; save(); go('proj'); }
+else go(sessionStorage.getItem('cr.screen') || 'home');
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+// self-check: numerazione di roll, clip e inquadrature; esempio coerente; import da Supervisor senza doppioni; CSV
+console.assert(incClip('A001C009') === 'A001C010' && incClip('C0099') === 'C0100' && nextShot('A') === 'B' && nextShot('3') === '4' && nextShot('12B') === '12C', 'camera numbering self-check failed');
+console.assert((() => { const p = example(); return nextRoll(p, 'A') === 'A004' && nextRoll(p, 'B') === 'B002' && nextRoll(p, 'C') === 'C001' && p.days[0].cams[0].cards[0].takes[4].clip === 'A001C005' && safe(p.days[0].cams[0].cards[0]) && !safe(p.days[0].cams[0].cards[1]); })(), 'camera example self-check failed');
+console.assert((() => { const p = example(), d = p.days[1], cp = {takes:[{dayId:'x', scene:'7', shot:'A', take:1, cam:'A', cams:['A', 'B'], card:'A003', clip:'A003C003', xcards:{B:'B002'}, xclips:{B:'B002C001'}, lens:'35mm', stop:'T2', rating:'ok'}]};
+  const n1 = importCiak(p, d, cp, 'x'), n2 = importCiak(p, d, cp, 'x'), b = d.cams.find(c => c.cam === 'B'), t = d.cams[0].cards[0].takes.at(-1);
+  return n1 === 2 && n2 === 0 && b.cards[0].roll === 'B002' && t.mm === '35' && t.t === '2' && t.ok && csv(p).split('\r\n').length === 1 + allCards(p).reduce((a, k) => a + k.takes.length, 0); })(), 'camera import self-check failed');

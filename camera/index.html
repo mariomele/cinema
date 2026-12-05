@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camera Report · Rapporto di macchina</title>
+<meta name="description" content="Rapporto di macchina: card, ottiche, diaframma, ISO e filtri per ciak, con lo scarico e le copie del DIT.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Camera Report · Rapporto di macchina">
+<meta property="og:description" content="Rapporto di macchina: card, ottiche, diaframma, ISO e filtri per ciak, con lo scarico e le copie del DIT.">
+<meta property="og:url" content="https://mariomele.github.io/cinema/camera/">
+<meta property="og:image" content="https://mariomele.github.io/cinema/camera/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mariomele.github.io/cinema/camera/og.png">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Camera Report">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home" data-tab="ciak">
+<header class="bar">
+  <button class="home" data-a="back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="vh bk">Indietro</span><span class="hub"><img class="hublogo" src="../assets/logo-mark.svg" alt="" width="26" height="24">Cinema</span></button>
+  <h1 id="ttl" class="notr">Camera Report</h1>
+  <div class="btns" data-on="home">
+    <button data-a="newp" class="pri">+ Nuovo progetto</button>
+    <button data-a="example">Esempio</button>
+    <button data-a="imp" title="Un progetto JSON o un backup completo">Importa</button>
+    <button data-a="backup" title="Tutti i progetti in un file">Backup</button>
+  </div>
+  <div class="btns" data-on="proj">
+    <button data-a="settings">Progetto</button>
+    <button data-a="csv" title="Tutti i ciak del progetto in un foglio di calcolo">CSV</button>
+    <button data-a="print" title="Stampa o salva in PDF il rapporto della giornata">Stampa</button>
+  </div>
+  <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
+  <input type="file" id="impf" accept="application/json,.json" hidden>
+</header>
+<nav class="tabs" data-on="proj" aria-label="Sezioni"><button data-a="tab" data-v="ciak">Ciak</button><button data-a="tab" data-v="dit">Scarico DIT</button><button data-a="tab" data-v="rep">Rapporto</button></nav>
+<section id="home" class="screen" data-on="home" aria-label="Progetti">
+  <div class="intro">
+    <h2>Il rapporto di macchina, ciak per ciak.</h2>
+    <p>Per ogni giornata e ogni macchina segni le card, poi a ogni ciak ottica, diaframma, ISO, otturatore, bilanciamento e filtri: un nuovo take copia il precedente e cambia solo numero e clip. Il DIT segna scarico, copie e checksum di ogni card prima di formattarla. Stampi il rapporto di ogni macchina o lo esporti in CSV. Funziona anche offline: i dati restano sul tuo dispositivo.</p>
+  </div>
+  <div id="plist" class="pgrid"></div>
+</section>
+<main data-on="proj">
+  <div id="daybar" class="daybar"></div>
+  <section id="ciak" class="screen"></section>
+  <section id="dit" class="screen" hidden></section>
+  <section id="rep" class="screen" hidden></section>
+</main>
+<dialog id="dlg" tabindex="-1"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -130,10 +130,19 @@ function renderHome() {
       <div class="pops"><button data-a="sdel" data-id="${s.id}">Elimina</button></div></article>`).join('')
     : `<div class="empty"><p>Nessuna sessione. Creane una all'inizio della giornata di riprese, oppure guarda come funziona con un esempio.</p><div class="dbtns start"><button class="pri" data-a="news">+ Nuova sessione</button><button data-a="example">Apri l'esempio</button></div></div>`;
 }
+// pulsanti a pagine (2, 4 o 6 per pagina): si scorre di lato; tenendo premuto un pulsante si apre un intervallo di quel tipo
+const perPage = s => [2, 4, 6].includes(+s.per) ? +s.per : 4;
 function renderPads() {
-  const s = P();
-  $('#pads').innerHTML = s.presets.map((p, i) => `<button class="pad" data-a="mark" data-id="${p.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"${i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''}><b>${esc(p.name)}</b>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`).join('');
+  const s = P(), per = perPage(s), pages = [];
+  s.presets.forEach((p, i) => { (pages[Math.floor(i / per)] ||= []).push(`<button class="pad" data-a="mark" data-id="${p.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"${i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''}><b>${esc(p.name)}</b><i class="el notr"></i>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`); });
+  s.page = Math.max(0, Math.min(s.page || 0, pages.length - 1));
+  $('#pads').innerHTML = `<div class="pager" data-per="${per}">${pages.map((pg, k) => `<div class="page" role="group" aria-label="Pagina ${k + 1}">${pg.join('')}</div>`).join('')}</div>`
+    + (pages.length > 1 ? `<div class="dots">${pages.map((_, k) => `<button data-a="pgo" data-k="${k}" aria-label="Pagina ${k + 1}"${k === s.page ? ' aria-current="true"' : ''}></button>`).join('')}</div>` : '');
+  const pg = $('#pads .pager'); pg.scrollLeft = s.page * pg.clientWidth;
+  pg.addEventListener('scroll', () => { clearTimeout(pg.t); pg.t = setTimeout(() => { const k = Math.round(pg.scrollLeft / pg.clientWidth); if (k !== s.page) { s.page = k; save(); } $$('#pads .dots button').forEach((b, i) => b.toggleAttribute('aria-current', i === k)); }, 80); });
+  $('#pads').dataset.lk = '-';
 }
+const goPage = k => { const pg = $('#pads .pager'); if (pg) pg.scrollTo({left: Math.max(0, k) * pg.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
 function renderList() {
   const s = P(), list = sorted(s).reverse(), q = pending(s), recs = [...(s.recs || []), ...(s.rec ? [s.rec] : [])];
   $('#pend').hidden = !q; $('#pads').classList.toggle('assign', !!q);
@@ -158,6 +167,9 @@ function tick() {
     r.dataset.t = want; r.classList.toggle('live', !!o);
     r.innerHTML = (o ? parts('Chiudi intervallo', `<span class="notr">${want}</span>`) : 'Inizia intervallo') + '<kbd class="notr">I</kbd>';
   }
+  const lk = o && o.p != null ? o.p : '', pads = $('#pads');
+  if (pads.dataset.lk !== lk) { pads.dataset.lk = lk; $$('.pad', pads).forEach(b => { b.classList.toggle('lock', b.dataset.id === lk); b.querySelector('.el').textContent = ''; }); }
+  if (lk) { const e = $('#pads .pad.lock .el'); if (e && e.textContent !== want) e.textContent = want; }
   const rb = $('#rec'), rw = s.rec ? hms(tod(s) - s.rec.t) : '-';
   if (rb.dataset.t !== rw) { rb.dataset.t = rw; rb.classList.toggle('live', !!s.rec);
     rb.innerHTML = (s.rec ? parts('Stop registrazione', `<span class="notr">${rw}</span>`) : 'Rec · inizio registrazione') + '<kbd class="notr">R</kbd>'; }
@@ -216,12 +228,13 @@ function mark(pid, d = 0) {
 }
 // l'intervallo si apre e si chiude senza tipo: se era buono o no si sa solo alla fine, quindi il tipo si sceglie dopo
 const pending = s => s.pend && !s.open && s.marks.find(m => m.id === s.pend && m.p == null);
-function range() {
+function range(pid = null) {
   const s = P(), o = s.open && s.marks.find(m => m.id === s.open);
-  if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; if (o.p == null) s.pend = o.id; if (s.clip && !s.recs?.length && !s.rec) { s.clip = incClip(s.clip); renderFn(); } save(); renderList(); navigator.vibrate?.([20, 40, 20]); return toast(tr(`Intervallo chiuso · ${hms(o.d)}`)); }
-  const n = $('#note'), m = {id:uid(), t:tod(s), d:0, p:null, note:n.value.trim(), clip:s.clip || ''};
-  s.marks.push(m); s.open = m.id; s.pend = null; n.value = ''; save(); renderList(); navigator.vibrate?.(25);
-  toast(tr('Intervallo iniziato'), () => { s.marks = s.marks.filter(x => x !== m); if (s.open === m.id) s.open = null; save(); renderList(); });
+  if (o && pid != null && o.p !== pid) range(); // un intervallo alla volta: tenere premuto un altro pulsante chiude quello aperto
+  else if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; if (o.p == null) s.pend = o.id; if (s.clip && !s.recs?.length && !s.rec) { s.clip = incClip(s.clip); renderFn(); } save(); renderList(); navigator.vibrate?.([20, 40, 20]); return toast(o.p == null ? tr(`Intervallo chiuso · ${hms(o.d)}`) : `${tr(preset(s, o.p).name)} · ${hms(o.d)}`); }
+  const n = $('#note'), m = {id:uid(), t:tod(s), d:0, p:pid, note:n.value.trim(), clip:s.clip || ''};
+  s.marks.push(m); s.open = m.id; s.pend = null; if (pid != null) s.last = pid; n.value = ''; save(); renderList(); navigator.vibrate?.(pid != null ? [30, 40, 30] : 25);
+  toast(pid != null ? `${tr(preset(s, pid).name)} · ${tr('bloccato, tocca per chiudere')}` : tr('Intervallo iniziato'), () => { s.marks = s.marks.filter(x => x !== m); if (s.open === m.id) s.open = null; save(); renderList(); });
 }
 // Rec facoltativo: segna inizio e fine di una registrazione della camera; allo stop la clip passa alla successiva
 function rec() {
@@ -241,7 +254,9 @@ function editRec(id) {
   $('#dlg').dataset.id = id;
 }
 function tapPad(pid) { // con un intervallo da assegnare, il pulsante gli dà il tipo invece di creare un marker
-  const s = P(), q = pending(s); if (!q) return mark(pid);
+  const s = P(), q = pending(s), o = s.open && s.marks.find(m => m.id === s.open);
+  if (o && o.p === pid) return range(); // il pulsante bloccato si sblocca con un tocco
+  if (!q) return mark(pid);
   q.p = pid; s.last = pid; s.pend = null; save(); renderList(); navigator.vibrate?.(25);
   toast(`${tr(preset(s, pid).name)} · ${hms(q.d)}`, () => { q.p = null; s.pend = q.id; save(); renderList(); });
 }
@@ -277,6 +292,7 @@ $('#dlg').addEventListener('change', e => {
   }
   // niente nuovo disegno del dialogo: il fuoco resta dov'è
   if (el.dataset.sf === 'fps' && s.marks.length && !confirm(tr('Cambiare gli fps? I marker restano alla stessa ora, ma il loro fotogramma si ricalcola.'))) { el.value = s.fps; return; }
+  if (el.dataset.sf === 'per') { s.per = +el.value; s.page = 0; save(); return renderPads(); }
   if (el.dataset.sf) { s[el.dataset.sf] = el.dataset.sf === 'title' ? el.value.trim() || 'Senza titolo' : el.value; return save(); }
   if (el.dataset.pf) { s.presets.find(x => x.id === el.closest('[data-pid]').dataset.pid).name = el.value.trim() || 'Marker'; return save(); }
 });
@@ -305,6 +321,8 @@ function padsDlg() {
   const s = P();
   dialog(`${head('Pulsanti')}
     <p class="hint">Nome e colore di ogni pulsante. I colori sono quelli dei marker di DaVinci Resolve. Le sessioni nuove partono da questi pulsanti.</p>
+    <label>Pulsanti per pagina<select data-sf="per">${[2, 4, 6].map(n => `<option${n === perPage(s) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <p class="hint">Oltre questo numero i pulsanti vanno su altre pagine: scorri di lato per passare dall’una all’altra. Tieni premuto un pulsante per bloccarlo: diventa un intervallo di quel tipo, finché non lo tocchi di nuovo.</p>
     <div class="plist">${s.presets.map(p => `<div class="prow" data-pid="${p.id}">
       <button class="sw" data-a="pcol" style="--c:${COLORS[p.color]}" aria-label="Colore" aria-expanded="false"></button>
       <label class="sr" for="pn${p.id}">Nome</label><input id="pn${p.id}" data-pf="name" value="${esc(p.name)}" maxlength="24" autocomplete="off">
@@ -312,7 +330,7 @@ function padsDlg() {
       <div class="pal" hidden>${Object.keys(COLORS).map(k => `<button data-a="pset" data-c="${k}" style="--c:${COLORS[k]}"${k === p.color ? ' aria-pressed="true"' : ''}>${CNAME[k]}</button>`).join('')}</div></div>`).join('')}
       <div class="prow" data-pid="rec"><button class="sw" data-a="pcol" style="--c:${COLORS[recCol(s)]}" aria-label="Colore" aria-expanded="false"></button><span class="recn">Rec · Stop</span>
       <div class="pal" hidden>${Object.keys(COLORS).map(k => `<button data-a="pset" data-c="${k}" style="--c:${COLORS[k]}"${k === recCol(s) ? ' aria-pressed="true"' : ''}>${CNAME[k]}</button>`).join('')}</div></div></div>
-    <div class="dbtns"><button data-a="padd"${s.presets.length >= 12 ? ' disabled' : ''}>+ Pulsante</button><span class="sp"></span><button class="pri" data-a="close">Chiudi</button></div>`, 'big');
+    <div class="dbtns"><button data-a="padd"${s.presets.length >= 24 ? ' disabled' : ''}>+ Pulsante</button><span class="sp"></span><button class="pri" data-a="close">Chiudi</button></div>`, 'big');
 }
 
 // ---------- export ----------
@@ -611,11 +629,12 @@ const A = {
   example: () => { const s = example(); S.sessions[s.id] = s; S.cur = s.id; save(); go('sess'); },
   open: b => { S.cur = b.dataset.id; save(); go('sess'); },
   sdel: b => { const s = S.sessions[b.dataset.id]; if (confirm(tr(`Eliminare «${s.title}» e i suoi ${s.marks.length} marker? Non si può annullare.`))) { delete S.sessions[s.id]; if (S.cur === s.id) S.cur = null; save(); renderHome(); } },
-  close: () => $('#dlg').close(),
+  close: () => { $('#dlg').close(); if (P() && document.body.dataset.screen === 'sess') renderPads(); }, // nomi, colori e numero dei pulsanti cambiati nel dialogo
   undo: undoLast,
-  mark: b => tapPad(b.dataset.id),
+  mark: b => { if (held === b) { held = null; return; } tapPad(b.dataset.id); }, // dopo una pressione lunga il click che segue non crea un marker
+  pgo: b => goPage(+b.dataset.k),
   later: () => { P().pend = null; save(); renderList(); },
-  range,
+  range: () => range(),
   rec,
   redit: b => editRec(b.dataset.id),
   rdel: b => { const s = P(), id = b.dataset.id, was = s.rec?.id === id ? s.rec : null, r = was || s.recs.find(x => x.id === id);
@@ -656,6 +675,13 @@ const A = {
 };
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && !a.disabled && A[a.dataset.a]) A[a.dataset.a](a, e); });
 $('#lang').addEventListener('change', A.lang);
+// pressione lunga su un pulsante (450 ms, dito fermo): intervallo bloccato di quel tipo; se il dito scorre è un cambio pagina
+let holdT = 0, held = null, hx = 0, hy = 0;
+document.addEventListener('pointerdown', e => { const b = e.target.closest('.pad'); clearTimeout(holdT); held = null; if (!b || e.button) return;
+  hx = e.clientX; hy = e.clientY; holdT = setTimeout(() => { holdT = 0; const s = P(), o = s.open && s.marks.find(m => m.id === s.open); if (o && o.p === b.dataset.id) return; held = b; range(b.dataset.id); }, 450); });
+document.addEventListener('pointermove', e => { if (holdT && Math.hypot(e.clientX - hx, e.clientY - hy) > 10) { clearTimeout(holdT); holdT = 0; } });
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { clearTimeout(holdT); holdT = 0; }));
+document.addEventListener('contextmenu', e => { if (e.target.closest('.pad')) e.preventDefault(); });
 // campi TC: sempre HH:MM:SS:FF, le cifre entrano da destra come in DaVinci (1 → 00:00:00:01, 104207 → 00:10:42:07)
 const tcMask = v => (v.replace(/\D/g, '').slice(-8).padStart(8, '0').match(/../g)).join(':');
 const isTcm = el => el.classList?.contains('tcm');
@@ -672,6 +698,7 @@ document.addEventListener('keydown', e => { // 1–9: i pulsanti, I: intervallo,
   if (document.body.dataset.screen !== 'sess' || $('#dlg').open || e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const p = P().presets[+e.key - 1];
   if (p && /^[1-9]$/.test(e.key)) { e.preventDefault(); tapPad(p.id); } else if (e.key.toLowerCase() === 'i') { e.preventDefault(); range(); } else if (e.key.toLowerCase() === 'r') { e.preventDefault(); rec(); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); goPage((P().page || 0) + (e.key === 'ArrowRight' ? 1 : -1)); }
 });
 $('#impf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;

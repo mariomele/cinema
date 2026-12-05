@@ -1,43 +1,49 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:BC;src:url(/assets/bc-700.woff2) format("woff2");font-weight:700}
-@font-face{font-family:BC;src:url(/assets/bc-600.woff2) format("woff2");font-weight:600}
-:root{--t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-ink:#141210;
---grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
---l0:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E");
---r0:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E");
---l1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L5.1 0L1.9 8L4.8 19L4.2 24L3.3 30L7.1 34L7.0 45L5.2 48L4.5 56L6.6 61L5.5 66L1.1 69L1.5 75L1.4 80L3.8 86L0.7 97L5.2 105L3.1 110L5.3 115L7.2 120L10 120Z'/%3E%3C/svg%3E");
---r1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L3.6 0L6.5 3L8.9 7L1.4 10L7.3 16L5.5 20L8.8 28L8.4 39L4.9 43L0.2 47L5.8 58L6.7 66L3.9 70L7.4 74L0.3 78L2.6 82L6.9 86L2.3 91L7.5 97L8.2 100L8.1 105L5.3 116L3.8 120L0 120Z'/%3E%3C/svg%3E");
---l2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L0.6 0L8.5 3L6.3 9L0.5 12L2.8 23L8.9 31L2.6 37L8.0 43L0.2 48L3.2 54L1.1 62L2.0 65L1.2 70L3.6 74L0.7 80L3.6 86L8.0 91L7.8 97L6.4 102L6.1 107L8.6 113L0.7 117L2.1 120L10 120Z'/%3E%3C/svg%3E");
---r2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L8.3 0L1.2 8L4.7 12L7.9 15L5.5 19L1.6 23L5.6 29L5.0 32L6.1 37L5.0 45L7.9 48L2.2 51L0.4 56L4.6 59L0.3 67L4.0 70L8.8 78L4.6 86L2.5 97L4.8 105L4.6 111L6.3 115L8.3 120L0 120Z'/%3E%3C/svg%3E");
---l3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.1 0L7.5 6L2.4 10L1.3 13L3.3 21L2.9 29L6.2 33L8.6 41L6.1 52L4.1 55L7.2 66L3.6 72L0.9 78L3.6 89L0.6 93L4.0 97L3.1 100L0.9 103L1.4 111L8.5 114L0.2 120L10 120Z'/%3E%3C/svg%3E");
---r3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L8.0 0L7.6 4L3.7 8L4.0 14L6.0 17L0.7 23L2.7 34L8.1 37L8.5 41L5.9 52L2.3 56L8.7 60L6.7 64L3.6 67L1.5 73L7.5 84L6.4 88L3.6 96L1.8 102L0.8 107L0.2 112L4.1 120L0 120Z'/%3E%3C/svg%3E");
---l4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L7.9 0L3.4 8L2.3 19L5.4 24L1.1 30L8.9 36L4.3 42L0.8 47L6.7 50L2.4 61L1.5 72L1.8 75L3.3 83L4.9 94L6.8 97L8.8 102L6.3 105L4.7 110L3.2 114L4.8 118L3.0 120L10 120Z'/%3E%3C/svg%3E");
---r4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L6.3 0L3.0 6L2.7 14L1.0 17L8.7 21L0.8 24L0.4 29L2.4 33L7.4 37L7.4 48L3.7 53L8.3 61L4.5 69L0.8 74L7.2 77L3.8 81L2.4 84L5.7 87L0.8 92L0.6 96L4.1 99L8.9 104L8.3 110L5.6 115L4.7 118L8.4 120L0 120Z'/%3E%3C/svg%3E");
-}
+:root{--case:#0c0c0d;--ink:#ecebe8;--mute:#9b978f;--rule:#262524;
+--t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa}
 html,body{margin:0;width:1200px;height:630px;overflow:hidden}
-body{background:var(--grain),radial-gradient(120% 80% at 30% 0%,#1d1c1b,#0d0d0e 70%);color:#f1eee7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;position:relative}
-.tape{position:absolute;color:var(--t-ink);background:var(--grain),var(--c,var(--t-white));
- -webkit-mask:var(--el,var(--l0)) left top/12px 100% no-repeat,var(--er,var(--r0)) right top/12px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 23px) 100% no-repeat;
- display:flex;align-items:center;gap:22px;box-sizing:border-box}
-.big{font:700 150px/.86 BC;text-transform:uppercase;padding:16px 54px 4px}
-.nm{font:700 64px/.9 BC;text-transform:uppercase}
-.strip img{width:66px;height:66px;border-radius:15px}
-.no{font:700 15px/1 ui-monospace,Menlo,monospace;writing-mode:vertical-rl;transform:rotate(180deg);opacity:.7}
-.foot{position:absolute;left:64px;right:64px;bottom:44px;display:flex;justify-content:space-between;font:700 26px/1 BC;text-transform:uppercase;letter-spacing:.03em}
-.foot span:last-child{color:#a7a29a;font:500 22px/1 -apple-system,Arial,sans-serif;text-transform:none;letter-spacing:0}
-.lead{position:absolute;font-size:30px;line-height:1.3;color:#f1eee7;text-wrap:balance}
-.lead b{font-weight:600}
+body{background:var(--case);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;position:relative}
+.wm{font:700 150px/.86 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:0}
+.lead{font-size:28px;line-height:1.35;color:var(--mute);margin:22px 0 0;text-wrap:balance}
+.lead b{color:var(--ink);font-weight:600}
+.foot{position:absolute;left:64px;right:64px;bottom:40px;display:flex;justify-content:space-between;align-items:baseline;font-size:20px;color:var(--mute)}
+.foot b{color:var(--ink);font-weight:600}
+/* provino in miniatura, stessa griglia della home */
+.sheet{position:absolute;left:584px;top:48px;width:560px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:86px;gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.sheet div{background:color-mix(in oklab,var(--c) 10%,var(--case));padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between}
+.sheet .xl{grid-column:span 2;grid-row:span 2;background:color-mix(in oklab,var(--c) 14%,var(--case));padding:16px 18px}
+.sheet .w{grid-column:span 2}.sheet .full{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+.sheet .t{display:flex;justify-content:space-between;align-items:center}
+.sheet img{width:26px;height:26px;border-radius:7px}.sheet .xl img{width:40px;height:40px;border-radius:10px}
+.sheet i{font:500 10px/1 ui-monospace,Menlo,monospace;font-style:normal;letter-spacing:.06em;color:var(--c)}
+.sheet b{font-weight:600;font-size:13.5px;line-height:1.15}.sheet .xl b{font-size:24px;letter-spacing:-.02em}
+/* immagine della singola app: un fotogramma grande */
+.frame{position:absolute;left:56px;top:48px;right:56px;bottom:104px;border:1px solid var(--rule);background:color-mix(in oklab,var(--c) 13%,var(--case));padding:44px 52px;display:flex;flex-direction:column;box-sizing:border-box}
+.frame .t{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto}
+.frame img{width:112px;height:112px;border-radius:26px}
+.frame .no{font:500 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--c)}
+.frame h1{font-weight:600;letter-spacing:-.03em;line-height:1.02;margin:0}
+.frame p{font-size:30px;line-height:1.3;color:var(--mute);margin:14px 0 0;max-width:30em;text-wrap:balance}
+.foot .wmS{font:700 34px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
 </style></head><body><script>
 const A={spoglio:{n:'Breakdown & Stripboard',c:'--t-white',i:'/spoglio/icon.svg',no:'A001',j:'Dal copione alle giornate di ripresa: spoglio per scena e piano a strisce.'},
-callsheet:{n:'Call Sheet',c:'--t-yellow',i:'/callsheet/icon.svg',no:'A002',j:'Il foglio di convocazione del set, in PDF per il telefono.'},
-supervisor:{n:'Script Supervisor',c:'--t-blue',i:'/supervisor/icons/icon-192.png',no:'A003',j:'Note di edizione: ciak con timecode, buone, riserve e scarti.'},
-marker:{n:'Marker',c:'--t-red',i:'/marker/icon.svg',no:'A004',j:'Marker col timecode ora del giorno, poi sulle clip di DaVinci Resolve.'}};
-const k=new URLSearchParams(location.search).get('app'), foot='<div class="foot"><span>Mario Mele · NOOR</span><span>mariomele.github.io/cinema</span></div>';
-const strip=(a,x,y,w,r,s=1,i=0)=>`<div class="tape strip" style="--c:var(${a.c});left:${x}px;top:${y}px;width:${w}px;padding:${14*s}px ${34*s}px;--el:var(--l${i+1});--er:var(--r${i+1});transform:rotate(${r}deg)"><span class="no">${a.no}</span><img src="${a.i}"><span class="nm" style="font-size:${56*s}px">${a.n}</span></div>`;
-if(!k){document.body.innerHTML=`<div class="tape big" style="left:58px;top:48px;transform:rotate(-1.6deg)">Cinema</div>
-<p class="lead" style="left:64px;top:232px;width:470px;margin:0">Quattro app per il set, <b>dallo spoglio al montaggio</b>. Gratis, offline, sul telefono.</p>
-${Object.values(A).map((a,i)=>strip(a,560,52+i*112,600,[-.8,.6,-.5,.7][i],.82,i)).join('')}${foot}`}
-else{const a=A[k];document.body.innerHTML=`<div class="tape" style="--c:var(${a.c});left:56px;top:96px;padding:26px 60px 22px;transform:rotate(-1.4deg);max-width:1090px"><span class="no" style="font-size:20px">${a.no}</span><img src="${a.i}" style="width:120px;height:120px;border-radius:27px"><span class="nm" style="font-size:${a.n.length>12?104:128}px">${a.n}</span></div>
-<p class="lead" style="left:64px;top:330px;width:900px;margin:0;font-size:38px">${a.j}</p>
-<div class="tape" style="left:64px;top:452px;padding:8px 26px 4px;font:700 30px/1 BC;text-transform:uppercase;transform:rotate(.8deg)">Cinema · App per il set</div>${foot}`}
+budget:{n:'Budget',c:'--t-teal',i:'/budget/icon.svg',no:'A002',j:'Preventivo per reparto dal piano di lavorazione, poi il consuntivo.'},
+location:{n:'Location Scout',c:'--t-green',i:'/location/icon.svg',no:'A003',j:'Sopralluoghi con foto, GPS, orari del sole, corrente e permessi.'},
+shotlist:{n:'Shot List & Storyboard',c:'--t-violet',i:'/shotlist/icon.svg',no:'A004',j:'Le inquadrature di ogni scena con ottica, movimento e un disegno.'},
+callsheet:{n:'Call Sheet',c:'--t-yellow',i:'/callsheet/icon.svg',no:'A005',j:'Il foglio di convocazione del set, in PDF per il telefono.'},
+supervisor:{n:'Script Supervisor',c:'--t-blue',i:'/supervisor/icons/icon-192.png',no:'A006',j:'Note di edizione: ciak con timecode, buone, riserve e scarti.'},
+camera:{n:'Camera Report',c:'--t-orange',i:'/camera/icon.svg',no:'A007',j:'Card, ottiche, diaframma e ISO per ciak, con lo scarico del DIT.'},
+continuity:{n:'Continuity',c:'--t-pink',i:'/continuity/icon.svg',no:'A008',j:'Foto di raccordo per personaggio e scena, da confrontare prima del ciak.'},
+marker:{n:'Marker',c:'--t-red',i:'/marker/icon.svg',no:'A009',j:'Marker col timecode ora del giorno, poi sulle clip di DaVinci Resolve.'},
+report:{n:'Production Report',c:'--t-grey',i:'/report/icon.svg',no:'A010',j:'Il rapporto di fine giornata: orari reali, scene e pagine girate, ritardi.'}};
+const k=new URLSearchParams(location.search).get('app');
+const SZ={spoglio:'xl',shotlist:'w',supervisor:'xl',report:'full'};
+if(!k){document.body.innerHTML=`<div style="position:absolute;left:64px;top:64px;width:470px"><h1 class="wm">Cinema</h1>
+<p class="lead">Dieci app per il set, <b>dallo spoglio al montaggio</b>. Gratis, offline, sul telefono.</p></div>
+<div class="sheet">${Object.entries(A).map(([id,a])=>`<div class="${SZ[id]||''}" style="--c:var(${a.c})"><span class="t"><img src="${a.i}">${id==='report'?'':`<i>${a.no}</i>`}</span>${id==='report'?`<i>${a.no}</i>`:''}<b>${a.n}</b></div>`).join('')}</div>
+<div class="foot"><b>Mario Mele · NOOR</b><span>mariomele.github.io/cinema</span></div>`}
+else{const a=A[k];document.body.innerHTML=`<div class="frame" style="--c:var(${a.c})"><div class="t"><img src="${a.i}"><span class="no">${a.no}</span></div>
+<h1 style="font-size:${a.n.length>18?84:a.n.length>12?96:116}px">${a.n}</h1><p>${a.j}</p></div>
+<div class="foot"><span class="wmS">Cinema</span><span>mariomele.github.io/cinema</span></div>`}
 </script></body></html>

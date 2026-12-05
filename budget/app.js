@@ -1,0 +1,458 @@
+'use strict';
+// Budget: preventivo per categorie (sopra/sotto la linea, post, altro), oneri e imprevisti, top sheet e consuntivo.
+// Giornate di ripresa e cast si leggono dal Breakdown (spoglio.v1), senza mai scriverci. Dati nel localStorage.
+const KEY = 'budget.v1', SP_KEY = 'spoglio.v1';
+const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const natCmp = (a, b) => String(a).localeCompare(String(b), undefined, {numeric:true});
+const num = (v, d = 0) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : d; };
+
+// ---------- lingue: l'interfaccia è scritta in italiano; i18n.js traduce ogni testo (o modello con {0}…), come in Call Sheet ----------
+const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
+const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', pt:'pt-PT', zh:'zh-CN'};
+let LANG = 'it', DICT = null;
+const compile = d => d && {d, pats: Object.keys(d).filter(k => /\{\d\}/.test(k)).map(k => {
+  const ids = [...k.matchAll(/\{(\d)\}/g)].map(m => +m[1]);
+  return [new RegExp('^' + k.split(/\{\d\}/).map(x => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('(.*?)') + '$'), k, ids, k.split('{')[0]]; }).sort((x, y) => y[1].replace(/\{\d\}/g, '').length - x[1].replace(/\{\d\}/g, '').length)};
+const trWith = (D, s) => {
+  if (!D || typeof s !== 'string') return s; const core = s.trim(); if (!core) return s;
+  let o = D.d[core];
+  if (o == null) for (const [re, k, ids, pre] of D.pats) { if (!core.startsWith(pre)) continue; const m = re.exec(core); if (m) { o = D.d[k].replace(/\{(\d)\}/g, (_, i) => { const c = m[ids.indexOf(+i) + 1] ?? ''; return D.d[c.trim()] ?? c; }); break; } }
+  if (o == null && core.includes(' · ')) { const parts = core.split(' · '), t = parts.map(x => trWith(D, x)); if (t.some((x, i) => x !== parts[i])) o = t.join(' · '); }
+  return o == null ? s : s.replace(core, o);
+};
+const tr = s => trWith(DICT, s);
+const SKIP_TR = 'textarea,script,style,pre,.notr';
+const trDone = new WeakMap(), trOrig = new WeakMap();
+const trText = n => { if (trDone.get(n) === n.nodeValue) return; const v = tr(n.nodeValue); if (v !== n.nodeValue) { trOrig.set(n, n.nodeValue); n.nodeValue = v; trDone.set(n, v); } };
+function trTree(root) {
+  if (!DICT) return;
+  if (root.nodeType === 3) { if (!root.parentElement?.closest(SKIP_TR)) trText(root); return; }
+  if (root.nodeType !== 1 || root.closest(SKIP_TR)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (!n.parentElement.closest(SKIP_TR)) trText(n);
+  for (const el of [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')]) for (const a of ['placeholder', 'aria-label', 'title']) { const v = el.getAttribute?.(a); if (v) { const t = tr(v); if (t !== v) { const o = trOrig.get(el) || {}; o[a] ??= v; trOrig.set(el, o); el.setAttribute(a, t); } } }
+}
+const trObs = new MutationObserver(ms => { for (const m of ms) if (m.type === 'characterData') trTree(m.target); else m.addedNodes.forEach(trTree); });
+function setLang(l) {
+  LANG = LOCALE[l] ? l : 'it'; DICT = LANG === 'it' ? null : compile(self.L10N?.[LANG]);
+  document.documentElement.lang = LANG; trObs.disconnect();
+  if (DICT) { trObs.observe(document.body, {childList:true, subtree:true, characterData:true}); trTree(document.body); }
+  document.title = tr('Budget · Preventivo e consuntivo di produzione');
+  $('#lang').value = LANG;
+}
+function switchLang(l) {
+  localStorage.setItem('bg.lang', l); localStorage.setItem('cinema-lang', l); // una lingua per la home e tutte le app
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
+  for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
+  setLang(l); render();
+}
+const autoLang = () => (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LOCALE[x]) || 'en';
+const dateFmt = (t, opt = {day:'numeric', month:'long', year:'numeric'}) => new Date(t).toLocaleDateString(LOCALE[LANG], opt);
+
+// ---------- importi: numeri nei dati, formato della lingua solo a schermo ----------
+const CURS = ['EUR', 'USD', 'GBP', 'CHF'];
+const fmts = {};
+const nf = (k, o) => fmts[k + LANG] ||= new Intl.NumberFormat(LOCALE[LANG], o);
+const money = (n, cur = P().cur) => nf(cur, {style:'currency', currency:cur}).format(n || 0);
+const smoney = n => nf('s' + P().cur, {style:'currency', currency:P().cur, signDisplay:'exceptZero'}).format(n || 0);
+const pct = n => nf('%', {style:'percent', maximumFractionDigits:1}).format(isFinite(n) ? n : 0);
+
+// ---------- conti standard ----------
+const GROUPS = [['atl', 'Sopra la linea'], ['btl', 'Sotto la linea'], ['post', 'Post-produzione'], ['oth', 'Altro']];
+const UNITS = [['gg', 'giorni'], ['sett', 'settimane'], ['forf', 'forfait'], ['pz', 'pezzi'], ['km', 'km'], ['ore', 'ore']];
+// [codice, gruppo, nome, righe [descrizione, unità, persone, oneri sì/no]]; il cast si riempie dal Breakdown
+const TEMPLATE = [
+  [1100, 'atl', 'Sceneggiatura e diritti', [['Sceneggiatura', 'forf', 1, 0], ['Diritti', 'forf', 1, 0]]],
+  [1200, 'atl', 'Regia', [['Regista', 'forf', 1, 1], ['Aiuto regia', 'gg', 1, 1]]],
+  [1300, 'atl', 'Cast', [], 'cast'],
+  [2100, 'btl', 'Produzione', [['Direttore di produzione', 'gg', 1, 1], ['Ispettore di produzione', 'gg', 1, 1], ['Segretaria di edizione', 'gg', 1, 1], ['Runner', 'gg', 1, 1]]],
+  [2200, 'btl', 'Camera', [['Direttore della fotografia', 'gg', 1, 1], ['Operatore di macchina', 'gg', 1, 1], ['Aiuto operatore', 'gg', 1, 1], ['Noleggio camera e ottiche', 'gg', 1, 0]]],
+  [2300, 'btl', 'Luci e macchinisti', [['Capo elettricista', 'gg', 1, 1], ['Elettricisti', 'gg', 2, 1], ['Capo macchinista', 'gg', 1, 1], ['Noleggio luci', 'gg', 1, 0]]],
+  [2400, 'btl', 'Suono', [['Fonico di presa diretta', 'gg', 1, 1], ['Microfonista', 'gg', 1, 1], ['Noleggio audio', 'gg', 1, 0]]],
+  [2500, 'btl', 'Scenografia', [['Scenografo', 'sett', 1, 1], ['Arredatore', 'sett', 1, 1], ['Materiali e costruzioni', 'forf', 1, 0]]],
+  [2600, 'btl', 'Costumi', [['Costumista', 'sett', 1, 1], ['Sarta di set', 'gg', 1, 1], ['Noleggio costumi', 'forf', 1, 0]]],
+  [2700, 'btl', 'Trucco e capelli', [['Truccatore', 'gg', 1, 1], ['Parrucchiere', 'gg', 1, 1], ['Materiali di trucco', 'forf', 1, 0]]],
+  [2800, 'btl', 'Location', [['Location manager', 'sett', 1, 1], ['Affitto location', 'gg', 1, 0], ['Permessi e occupazione suolo', 'forf', 1, 0]]],
+  [2900, 'btl', 'Trasporti', [['Furgone attrezzatura', 'gg', 1, 0], ['Autista', 'gg', 1, 1], ['Carburante', 'km', 1, 0]]],
+  [3000, 'btl', 'Catering', [['Pasti', 'gg', 25, 0], ['Acqua e caffè', 'gg', 1, 0]]],
+  [3100, 'btl', 'Assicurazioni', [['Assicurazione di produzione', 'forf', 1, 0]]],
+  [4100, 'post', 'Montaggio', [['Montatore', 'sett', 1, 1], ['Sala di montaggio', 'sett', 1, 0]]],
+  [4200, 'post', 'Color', [['Colorist', 'gg', 1, 1], ['Sala color', 'gg', 1, 0]]],
+  [4300, 'post', 'Mix audio', [['Montaggio del suono', 'sett', 1, 1], ['Mix', 'gg', 1, 0]]],
+  [4400, 'post', 'Musica', [['Compositore', 'forf', 1, 0], ['Diritti musicali', 'forf', 1, 0]]],
+  [5100, 'oth', 'Varie', [['Spese bancarie', 'forf', 1, 0], ['Cancelleria e telefoni', 'forf', 1, 0]]]];
+// i nomi entrano nei dati nella lingua del momento: da lì in poi sono testo dell'utente
+const line = (desc, unit = 'gg', mult = 1, fr = false, more) => ({id:uid(), desc, qty:0, unit, rate:0, mult, act:null, fr:!!fr, ...more});
+const template = () => TEMPLATE.map(([code, g, name, ls, k]) => ({id:uid(), code, g, name:tr(name), k, lines:ls.map(([d, u, m, f]) => line(tr(d), u, m, f))}));
+
+// ---------- conti: stima = quantità × tariffa × persone; oneri sulle righe che li hanno; imprevisti su tutto ----------
+const est = l => num(l.qty) * num(l.rate) * num(l.mult, 1);
+const sum = a => a.reduce((x, y) => x + y, 0);
+function totals(p) {
+  const cat = {}, grp = Object.fromEntries(GROUPS.map(([g]) => [g, {e:0, a:0}])); let sub = 0, subA = 0, frB = 0, frBA = 0;
+  for (const c of p.cats) {
+    const e = sum(c.lines.map(est)), a = sum(c.lines.map(l => num(l.act))), spent = c.lines.some(l => l.act != null);
+    cat[c.id] = {e, a, spent}; grp[c.g].e += e; grp[c.g].a += a; sub += e; subA += a;
+    for (const l of c.lines) if (l.fr) { frB += est(l); frBA += num(l.act); }
+  }
+  const fr = frB * p.fringe / 100, frA = frBA * p.fringe / 100, cont = (sub + fr) * p.cont / 100;
+  return {cat, grp, sub, fr, cont, tot:sub + fr + cont, subA, frA, totA:subA + frA, spent:p.cats.some(c => cat[c.id].spent)};
+}
+
+// ---------- stato ----------
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!S || !S.projects) S = {cur:null, projects:{}};
+const P = () => S.projects[S.cur];
+// i dati arrivano anche da file importati: numeri sempre numeri, testi sempre testi
+function fixP(p) {
+  p.id ||= uid(); p.title = String(p.title ?? ''); p.cur = CURS.includes(p.cur) ? p.cur : 'EUR';
+  p.fringe = num(p.fringe); p.cont = num(p.cont, 10); p.upd ||= Date.now();
+  p.cats = (Array.isArray(p.cats) ? p.cats : []).map(c => ({...c, id:c.id || uid(), code:num(c.code), g:GROUPS.some(([g]) => g === c.g) ? c.g : 'oth', name:String(c.name ?? ''),
+    lines:(Array.isArray(c.lines) ? c.lines : []).map(l => ({...l, id:l.id || uid(), desc:String(l.desc ?? ''), qty:num(l.qty), unit:UNITS.some(([u]) => u === l.unit) ? l.unit : 'forf',
+      rate:num(l.rate), mult:num(l.mult, 1), act:l.act == null || l.act === '' ? null : num(l.act), fr:!!l.fr}))}));
+  sortCats(p); return p;
+}
+const sortCats = p => p.cats.sort((a, b) => GROUPS.findIndex(([g]) => g === a.g) - GROUPS.findIndex(([g]) => g === b.g) || a.code - b.code);
+Object.values(S.projects).forEach(fixP);
+if (S.cur && !S.projects[S.cur]) S.cur = null;
+function save() {
+  if (P()) P().upd = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica un backup e togli i progetti vecchi.')); }
+}
+// annulla: istantanee del progetto aperto
+const hist = []; let lastSnap = 0;
+function snap() { const t = Date.now(); if (t - lastSnap > 800) { hist.push(JSON.stringify(P())); if (hist.length > 60) hist.shift(); } lastSnap = t; $('#undo').disabled = false; }
+function undo() {
+  if (!hist.length) return;
+  const p = JSON.parse(hist.pop()); S.projects[p.id] = p; S.cur = p.id; lastSnap = 0; save();
+  if ($('#dlg').open) $('#dlg').close();
+  render(); $('#undo').disabled = !hist.length; toast(tr('Modifica annullata'));
+}
+const mut = fn => { snap(); fn(P()); save(); render(); };
+const findLine = (p, id) => { for (const c of p.cats) { const l = c.lines.find(x => x.id === id); if (l) return [l, c]; } return []; };
+
+// ---------- schermate ----------
+function go(screen, tab) {
+  if (screen === 'proj' && !P()) screen = 'home';
+  document.body.dataset.screen = screen;
+  if (tab) document.body.dataset.tab = tab;
+  sessionStorage.setItem('bg.screen', screen); sessionStorage.setItem('bg.tab', document.body.dataset.tab);
+  render(); $('main .screen:not([hidden])')?.scrollTo(0, 0);
+}
+function render() {
+  const sc = document.body.dataset.screen, tab = document.body.dataset.tab, p = P();
+  $('#ttl').textContent = sc === 'proj' ? p.title : 'Budget';
+  $$('.tabs [data-v]').forEach(b => b.toggleAttribute('aria-current', b.dataset.v === tab));
+  $$('main .screen').forEach(s => { s.hidden = sc !== 'proj' || s.id !== tab; });
+  if (sc === 'home') return renderHome();
+  if (tab === 'top') renderTop(); else if (tab === 'det') renderDet(); else renderCons();
+}
+const parts = (...a) => a.filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); // un pezzo per nodo, così ogni pezzo si traduce da solo
+const unitSel = u => UNITS.map(([k, n]) => `<option value="${k}"${k === u ? ' selected' : ''}>${n}</option>`).join('');
+const grpName = g => GROUPS.find(x => x[0] === g)[1];
+const printHead = what => { const p = P(); return `<div class="phead"><b class="notr">${esc(p.title)}</b> <span>${what}</span> <span class="notr">${esc(dateFmt(Date.now()))}</span></div>`; };
+
+// ---------- home ----------
+function renderHome() {
+  const list = Object.values(S.projects).sort((a, b) => b.upd - a.upd);
+  $('#plist').innerHTML = list.length ? list.map(p => {
+    const T = totals(p), n = sum(p.cats.map(c => c.lines.length));
+    return `<article class="proj"><button class="open" data-a="open" data-id="${p.id}"><span class="ver">${parts(`${n} righe`, p.cur)}</span><h3 class="notr">${esc(p.title)}</h3>
+      <span class="meta">${parts(`Totale ${money(T.tot, p.cur)}`, T.spent ? `Speso ${money(T.totA, p.cur)}` : '', p.from ? `Da Breakdown: ${p.from.days} giornate` : '')}</span></button>
+      <div class="pops"><button data-a="pjson" data-id="${p.id}">JSON</button><button data-a="pdup" data-id="${p.id}">Duplica</button><button data-a="pdel" data-id="${p.id}">Elimina</button></div></article>`;
+  }).join('') : `<div class="empty"><p>Nessun progetto. Creane uno: parte già con i conti standard di un film. Oppure guarda come funziona con un esempio.</p><div class="dbtns start"><button class="pri" data-a="newp">+ Nuovo progetto</button><button data-a="example">Apri l'esempio</button></div></div>`;
+}
+
+// ---------- top sheet: una pagina, categorie per gruppo, oneri, imprevisti, totale ----------
+function renderTop() {
+  const p = P(), T = totals(p), A = T.spent, pc = v => T.tot ? pct(v / T.tot) : '—';
+  const cell = (e, a) => `<td class="n">${money(e)}</td><td class="n pc">${pc(e)}</td>${A ? `<td class="n">${money(a)}</td>` : ''}`;
+  const rows = GROUPS.map(([g, gn]) => {
+    const cs = p.cats.filter(c => c.g === g); if (!cs.length) return '';
+    return `<tr class="gh"><th colspan="${A ? 5 : 4}">${gn}</th></tr>` + cs.map(c => `<tr><td class="cd">${c.code}</td><td class="notr">${esc(c.name)}</td>${cell(T.cat[c.id].e, T.cat[c.id].a)}</tr>`).join('')
+      + `<tr class="gs"><td></td><td>Totale ${gn}</td>${cell(T.grp[g].e, T.grp[g].a)}</tr>`;
+  }).join('');
+  const tot = (lbl, e, a, cls = '') => `<tr class="${cls}"><td></td><td>${lbl}</td>${cell(e, a)}</tr>`;
+  $('#topv').innerHTML = `<article class="sheet">
+    <header><div><p class="kick">Top sheet</p><h2 class="notr">${esc(p.title)}</h2></div><p class="meta">${parts(p.cur, `Oneri e tasse ${p.fringe}%`, `Imprevisti ${p.cont}%`)}<br>${parts(p.from ? `Da Breakdown: ${p.from.days} giornate` : '', `<span class="notr">${esc(dateFmt(Date.now()))}</span>`)}</p></header>
+    <div class="tw"><table class="ts"><thead><tr><th>Conto</th><th>Categoria</th><th class="n">Preventivo</th><th class="n">%</th>${A ? '<th class="n">Consuntivo</th>' : ''}</tr></thead><tbody>${rows}</tbody>
+    <tfoot>${tot('Subtotale', T.sub, T.subA)}${tot(`Oneri e tasse ${p.fringe}%`, T.fr, T.frA)}${tot(`Imprevisti ${p.cont}%`, T.cont, 0)}${tot('Totale generale', T.tot, T.totA, 'gt')}</tfoot></table></div>
+    <div class="big"><span>Totale generale</span><b>${money(T.tot)}</b></div></article>
+    <p class="hint np">Gli oneri si calcolano sulle righe con la casella «Oneri» (di solito le persone); gli imprevisti su subtotale e oneri. Modifica le righe in Dettaglio.</p>`;
+}
+
+// ---------- dettaglio: tutte le righe per categoria, ripiegabili ----------
+const opened = new Set(); let openDefault = matchMedia('(min-width:701px)').matches; // sul telefono le categorie partono chiuse
+const isOpen = id => opened.has(id) !== openDefault; // «opened» tiene le eccezioni al default
+function renderDet() {
+  const p = P(), T = totals(p);
+  $('#detv').innerHTML = printHead('Dettaglio') + (p.cats.length ? GROUPS.map(([g, gn]) => {
+    const cs = p.cats.filter(c => c.g === g); if (!cs.length) return '';
+    return `<h3 class="gt3"><span>${gn}</span><b data-o="g:${g}">${money(T.grp[g].e)}</b></h3>` + cs.map(c => `<details class="cat" data-c="${c.id}"${isOpen(c.id) ? ' open' : ''}>
+      <summary><span class="cd">${c.code}</span><span class="nm notr">${esc(c.name)}</span><span class="cnt">${c.lines.length} righe</span><b data-o="ce:${c.id}">${money(T.cat[c.id].e)}</b></summary>
+      <div class="cbody">
+        <div class="lh" aria-hidden="true"><span>Descrizione</span><span>Quantità</span><span>Unità</span><span></span><span>Tariffa</span><span></span><span>Persone</span><span>Oneri</span><span>Totale</span><span></span></div>
+        ${c.lines.map(l => `<div class="ln${l.src ? ' auto' : ''}" data-l="${l.id}">
+          <input class="d notr" data-k="desc" value="${esc(l.desc)}" placeholder="Descrizione" aria-label="Descrizione">
+          <input class="q" type="number" inputmode="decimal" step="any" min="0" data-k="qty" value="${l.qty}" aria-label="Quantità">
+          <select class="u" data-k="unit" aria-label="Unità">${unitSel(l.unit)}</select><span class="x">×</span>
+          <input class="r" type="number" inputmode="decimal" step="any" min="0" data-k="rate" value="${l.rate}" aria-label="Tariffa">
+          <span class="x">×</span><input class="m" type="number" inputmode="decimal" step="any" min="0" data-k="mult" value="${l.mult}" aria-label="Persone" title="Persone o moltiplicatore">
+          <label class="fr" title="Applica oneri e tasse"><input type="checkbox" data-k="fr"${l.fr ? ' checked' : ''}><span>Oneri</span></label>
+          <b class="t" data-o="le:${l.id}">${money(est(l))}</b>
+          <button class="del" data-a="ldel" data-l="${l.id}" aria-label="Elimina riga">✕</button></div>`).join('')}
+        <div class="cfoot"><button data-a="ladd" data-c="${c.id}">+ Riga</button><span class="sp"></span>
+          <input class="cname notr" data-ck="name" value="${esc(c.name)}" aria-label="Nome della categoria">
+          <input class="ccode" type="number" step="1" data-ck="code" value="${c.code}" aria-label="Conto" title="Conto">
+          <button class="dl" data-a="catdel" data-c="${c.id}">Elimina categoria</button></div>
+      </div></details>`).join('');
+  }).join('') + `<div class="dtot"><span>Subtotale</span><b data-o="sub">${money(T.sub)}</b></div><p class="hint">Le righe con il bordo verde acqua arrivano da Breakdown: se ne cambi quantità, unità o descrizione, Breakdown non le tocca più.</p>`
+    : '<div class="empty"><p>Nessuna categoria.</p></div>');
+}
+
+// ---------- consuntivo: preventivo contro speso, scostamento colorato ----------
+const vcls = (e, a) => a > e + 0.005 ? 'over' : 'ok';
+function renderCons() {
+  const p = P(), T = totals(p), base = T.sub + T.fr;
+  $('#consv').innerHTML = printHead('Consuntivo') + `<div class="stats">
+      <div class="stat"><b data-o="cbase">${money(base)}</b><span>Preventivo senza imprevisti</span></div>
+      <div class="stat"><b data-o="ctot">${money(T.totA)}</b><span>Speso, con oneri</span></div>
+      <div class="stat"><b data-o="cvar" class="${vcls(base, T.totA)}">${smoney(base - T.totA)}</b><span>Scostamento</span></div>
+      <div class="stat"><b data-o="cpct">${pct(base ? T.totA / base : 0)}</b><span>Speso sul preventivo</span></div></div>
+    <p class="hint">Scrivi lo speso di ogni riga quando arriva la fattura. Scostamento = preventivo − speso: rosso quando sfori.</p>
+    <div class="sh" aria-hidden="true"><span></span><span></span><span>Preventivo</span><span>Speso</span><span>Scostamento</span></div>` +
+    GROUPS.map(([g, gn]) => {
+      const cs = p.cats.filter(c => c.g === g && c.lines.length); if (!cs.length) return '';
+      return `<h3 class="gt3"><span>${gn}</span></h3>` + cs.map(c => { const t = T.cat[c.id]; return `<details class="cat" data-c="${c.id}"${isOpen(c.id) ? ' open' : ''}>
+        <summary class="cs"><span class="cd">${c.code}</span><span class="nm notr">${esc(c.name)}</span><span class="n">${money(t.e)}</span><span class="n" data-o="ca:${c.id}">${money(t.a)}</span><b class="n ${t.spent ? vcls(t.e, t.a) : ''}" data-o="cv:${c.id}">${t.spent ? smoney(t.e - t.a) : '—'}</b></summary>
+        <div class="cbody"><div class="ch" aria-hidden="true"><span>Descrizione</span><span>Preventivo</span><span>Speso</span><span>Scostamento</span></div>
+        ${c.lines.map(l => `<div class="cl" data-l="${l.id}"><span class="d notr">${esc(l.desc) || '—'}</span><span class="e">${money(est(l))}</span>
+          <input class="a" type="number" inputmode="decimal" step="any" data-k="act" value="${l.act ?? ''}" placeholder="—" aria-label="Speso">
+          <b class="v ${l.act != null ? vcls(est(l), l.act) : ''}" data-o="lv:${l.id}">${l.act != null ? smoney(est(l) - l.act) : '—'}</b></div>`).join('')}</div></details>`; }).join('');
+    }).join('');
+}
+
+// aggiorna solo i numeri mentre si scrive, così il campo non perde il fuoco
+function paint() {
+  const p = P(), T = totals(p), base = T.sub + T.fr;
+  for (const el of $$('[data-o]')) {
+    const [k, id] = el.dataset.o.split(':'); let v, c = null;
+    if (k === 'le') v = money(est(findLine(p, id)[0]));
+    else if (k === 'lv') { const l = findLine(p, id)[0]; v = l.act != null ? smoney(est(l) - l.act) : '—'; c = l.act != null ? vcls(est(l), l.act) : ''; }
+    else if (k === 'ce') v = money(T.cat[id].e);
+    else if (k === 'ca') v = money(T.cat[id].a);
+    else if (k === 'cv') { const t = T.cat[id]; v = t.spent ? smoney(t.e - t.a) : '—'; c = t.spent ? vcls(t.e, t.a) : ''; }
+    else if (k === 'g') v = money(T.grp[id].e);
+    else if (k === 'sub') v = money(T.sub);
+    else if (k === 'cbase') v = money(base);
+    else if (k === 'ctot') v = money(T.totA);
+    else if (k === 'cvar') { v = smoney(base - T.totA); c = vcls(base, T.totA); }
+    else if (k === 'cpct') v = pct(base ? T.totA / base : 0);
+    if (v != null && el.textContent !== v) el.textContent = v;
+    if (c != null) { el.classList.toggle('over', c === 'over'); el.classList.toggle('ok', c === 'ok'); }
+  }
+}
+function onEdit(e) {
+  const el = e.target, row = el.closest('[data-l]'), p = P();
+  if (row && el.dataset.k) {
+    const [l] = findLine(p, row.dataset.l), k = el.dataset.k; if (!l) return;
+    snap();
+    if (k === 'desc' || k === 'unit') l[k] = el.value;
+    else if (k === 'fr') l.fr = el.checked;
+    else if (k === 'act') l.act = el.value === '' ? null : num(el.value);
+    else l[k] = k === 'mult' ? num(el.value, el.value === '' ? 1 : 0) : num(el.value);
+    if (['qty', 'unit', 'desc'].includes(k)) l.ed = true; // il Breakdown non riscrive più quantità e nome di questa riga
+    save(); paint(); return;
+  }
+  const det = el.closest('details[data-c]');
+  if (det && el.dataset.ck) {
+    const c = p.cats.find(x => x.id === det.dataset.c); snap();
+    if (el.dataset.ck === 'name') { c.name = el.value; det.querySelector('summary .nm').textContent = el.value; }
+    else c.code = num(el.value);
+    save();
+  }
+}
+$('main').addEventListener('input', onEdit);
+$('main').addEventListener('change', e => { if (e.target.dataset.ck === 'code') { sortCats(P()); save(); render(); } });
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details[data-c]') && d.open !== isOpen(d.dataset.c)) opened[opened.has(d.dataset.c) ? 'delete' : 'add'](d.dataset.c); }, true);
+// in stampa il dettaglio esce tutto aperto
+let printOpen = [];
+addEventListener('beforeprint', () => { printOpen = $$('main details:not([open])'); printOpen.forEach(d => { d.open = true; }); });
+addEventListener('afterprint', () => { printOpen.forEach(d => { d.open = false; }); printOpen = []; });
+
+// ---------- dal Breakdown: giornate di ripresa e cast; aggiunge righe, non riscrive quelle toccate a mano ----------
+function spProjects() { try { return Object.values(JSON.parse(localStorage.getItem(SP_KEY))?.projects || {}).filter(x => Array.isArray(x.scenes) && Array.isArray(x.days)); } catch (e) { return []; } }
+function fillFrom(p, sp) {
+  const days = sp.days.filter(d => d.ids?.length), nDays = days.length || sp.days.length, sc = {};
+  sp.scenes.forEach(s => { sc[s.id] = s; });
+  const work = {}; // personaggio → giornate in cui compare (come il day out of days del Breakdown)
+  sp.scenes.forEach(s => (s.el?.cast || []).forEach(n => { work[n] ||= new Set(); }));
+  days.forEach((d, i) => d.ids.forEach(id => (sc[id]?.el?.cast || []).forEach(n => work[n].add(i))));
+  let cast = p.cats.find(c => c.k === 'cast');
+  if (!cast) { cast = {id:uid(), code:1300, g:'atl', name:tr('Cast'), k:'cast', lines:[]}; p.cats.push(cast); sortCats(p); }
+  const r = {add:0, upd:0, crew:0}, cid = n => sp.cast?.[n]?.id ?? 999;
+  Object.keys(work).sort((a, b) => cid(a) - cid(b) || natCmp(a, b)).forEach(n => {
+    const src = 'cast:' + n, actor = sp.cast?.[n]?.actor, desc = actor ? `${n} · ${actor}` : n, qty = work[n].size;
+    const l = cast.lines.find(x => x.src === src);
+    if (!l) { cast.lines.push(line(desc, 'gg', 1, true, {qty, src})); r.add++; }
+    else if (!l.ed && (l.qty !== qty || l.desc !== desc)) { l.qty = qty; l.desc = desc; r.upd++; }
+  });
+  p.cats.filter(c => c.g === 'btl').forEach(c => c.lines.forEach(l => { if (l.unit === 'gg' && !l.ed && !l.src && l.qty !== nDays) { l.qty = nDays; r.crew++; } }));
+  p.from = {id:sp.id, title:sp.title, days:nDays};
+  return r;
+}
+
+// ---------- CSV: separatore e decimali come il foglio di calcolo della lingua ----------
+function csv() {
+  const p = P(), T = totals(p), comma = (1.5).toLocaleString(LOCALE[LANG]).includes(','), sep = comma ? ';' : ',';
+  const n = v => (Math.round(v * 100) / 100).toString().replace('.', comma ? ',' : '.');
+  const q = v => typeof v === 'number' ? n(v) : /[";,\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
+  const rows = [['Gruppo', 'Conto', 'Categoria', 'Descrizione', 'Quantità', 'Unità', 'Tariffa', 'Persone', 'Oneri', 'Preventivo', 'Speso', 'Scostamento'].map(tr)];
+  p.cats.forEach(c => c.lines.forEach(l => rows.push([tr(grpName(c.g)), c.code, c.name, l.desc, l.qty, tr(UNITS.find(u => u[0] === l.unit)[1]), l.rate, l.mult, l.fr ? 'x' : '', est(l), l.act ?? '', l.act != null ? est(l) - l.act : ''])));
+  rows.push([], ['', '', '', tr('Subtotale'), '', '', '', '', '', T.sub, T.subA], ['', '', '', tr(`Oneri e tasse ${p.fringe}%`), '', '', '', '', '', T.fr, T.frA],
+    ['', '', '', tr(`Imprevisti ${p.cont}%`), '', '', '', '', '', T.cont, ''], ['', '', '', tr('Totale generale'), '', '', '', '', '', T.tot, T.totA], ['', '', '', tr('Valuta'), p.cur]);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(sep)).join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = `Budget_${p.title.replace(/[^\w]+/g, '_')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------- esempio: dati inventati ----------
+function example(id = uid()) {
+  const p = fixP({id, title:tr('Esempio · I pomodori della nonna'), upd:Date.now(), cur:'EUR', fringe:28, cont:10, cats:template()});
+  // per conto: [quantità, tariffa, persone, speso] nell'ordine delle righe del modello
+  const V = {1100:[[1, 6000, 1, 6000], [1, 1500, 1, 1500]], 1200:[[1, 9000, 1, 4500], [6, 220, 1, 1320]],
+    2100:[[6, 300, 1, 1800], [6, 200, 1, 1200], [6, 180, 1, 1080], [6, 120, 1, 840]], 2200:[[6, 650, 1, 3900], [6, 350, 1, 2100], [6, 250, 1, 1500], [6, 900, 1, 6100]],
+    2300:[[6, 300, 1, 1800], [6, 220, 2, 2640], [6, 280, 1, 1680], [6, 700, 1, 4400]], 2400:[[6, 350, 1, 2100], [6, 220, 1, 1320], [6, 150, 1, 900]],
+    2500:[[3, 1800, 1, 5400], [3, 1200, 1, 3600], [1, 4000, 1, 4850]], 2600:[[3, 1500, 1, 4500], [6, 180, 1, 1080], [1, 2500, 1, 2200]],
+    2700:[[6, 280, 1, 1680], [6, 260, 1, 1560], [1, 600, 1, 540]], 2800:[[2, 1200, 1, 2400], [6, 500, 1, 3500], [1, 800, 1, 950]],
+    2900:[[6, 140, 1, 840], [6, 160, 1, 960], [900, 0.25, 1, 260]], 3000:[[6, 18, 25, 2900], [6, 40, 1, 210]], 3100:[[1, 2400, 1, 2400]],
+    4100:[[5, 1600, 1, null], [5, 500, 1, null]], 4200:[[3, 600, 1, null], [3, 400, 1, null]], 4300:[[2, 1400, 1, null], [2, 600, 1, null]],
+    4400:[[1, 3500, 1, null], [1, 1200, 1, null]], 5100:[[1, 300, 1, 120], [1, 400, 1, 260]]};
+  p.cats.forEach(c => (V[c.code] || []).forEach(([qty, rate, mult, act], i) => Object.assign(c.lines[i], {qty, rate, mult, act})));
+  // cast come lo darebbe «Da Breakdown» sull'esempio del Breakdown
+  p.cats.find(c => c.k === 'cast').lines = [['NONNA ROSA · Ada Esempio', 2, 900, 1800], ['LUCA · Bruno Finto', 2, 600, 1200], ['PAPÀ · Carlo Prova', 1, 600, 600]]
+    .map(([d, qty, rate, act]) => line(d, 'gg', 1, true, {qty, rate, act, src:'cast:' + d.split(' · ')[0]}));
+  p.from = {id:null, title:tr('Esempio · I pomodori della nonna'), days:6};
+  return p;
+}
+function newProject(title, cur) {
+  const p = fixP({id:uid(), title:title.trim() || tr('Senza titolo'), upd:Date.now(), cur, fringe:0, cont:10, cats:template()});
+  S.projects[p.id] = p; open(p.id);
+}
+function open(id) { S.cur = id; hist.length = 0; $('#undo').disabled = true; save(); go('proj', 'top'); }
+
+// ---------- dialoghi ----------
+function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } }
+const curSel = c => CURS.map(k => `<option${k === c ? ' selected' : ''}>${k}</option>`).join('');
+$('#dlg').addEventListener('input', e => {
+  const el = e.target; if (!el.dataset.pf) return;
+  snap(); const p = P(), f = el.dataset.pf;
+  p[f] = f === 'title' || f === 'cur' ? el.value : Math.max(0, num(el.value));
+  save(); $('#ttl').textContent = p.title;
+});
+$('#dlg').addEventListener('close', () => { if (document.body.dataset.screen === 'proj') render(); });
+$('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'np_t') { e.preventDefault(); A.create(); } });
+
+// ---------- azioni ----------
+const A = {
+  back: () => document.body.dataset.screen === 'home' ? location.href = '../' : go('home'),
+  tab: b => go('proj', b.dataset.v),
+  open: b => open(b.dataset.id),
+  example: () => { const p = example(); S.projects[p.id] = p; open(p.id); },
+  newp: () => dialog(`<div class="dh"><h2>Nuovo progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <label>Titolo<input id="np_t" class="notr" autofocus placeholder="Titolo del film, dello spot o della serie"></label>
+    <label>Valuta<select id="np_c" class="notr">${curSel('EUR')}</select></label>
+    <p class="hint">Il progetto parte con i conti standard di un film. Le giornate di ripresa e il cast si prendono poi da Breakdown.</p>
+    <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="create">Crea</button></div>`),
+  create: () => { const t = $('#np_t').value, c = $('#np_c').value; $('#dlg').close(); newProject(t, c); },
+  pdup: b => { const c = structuredClone(S.projects[b.dataset.id]); c.id = uid(); c.title += ' ' + tr('(copia)'); c.upd = Date.now(); S.projects[c.id] = c; save(); renderHome(); },
+  pdel: b => { const p = S.projects[b.dataset.id]; if (!confirm(tr(`Eliminare «${p.title}»? Non si può annullare.`))) return; delete S.projects[p.id]; if (S.cur === p.id) S.cur = null; save(); renderHome(); },
+  pjson: b => { const p = b?.dataset.id ? S.projects[b.dataset.id] : P(); download(`Budget_${p.title.replace(/[^\w]+/g, '_')}.json`, {app:'budget', project:p}); },
+  backup: () => download(`Budget_backup_${new Date().toLocaleDateString('sv')}.json`, {app:'budget', projects:S.projects}),
+  imp: () => $('#impf').click(),
+  settings: () => { const p = P(); dialog(`<div class="dh"><h2>Progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <label>Titolo<input data-pf="title" class="notr" value="${esc(p.title)}"></label>
+    <div class="g3"><label>Valuta<select data-pf="cur" class="notr">${curSel(p.cur)}</select></label>
+      <label>Oneri e tasse %<input type="number" min="0" step="any" inputmode="decimal" data-pf="fringe" value="${p.fringe}"></label>
+      <label>Imprevisti %<input type="number" min="0" step="any" inputmode="decimal" data-pf="cont" value="${p.cont}"></label></div>
+    <p class="hint">Gli oneri (contributi, tasse sul lavoro) si applicano alle righe con la casella «Oneri». Gli imprevisti sono una riserva sul subtotale più gli oneri: di solito il 10%.</p>
+    <div class="dbtns"><button data-a="pjson">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
+  fill: () => {
+    const list = spProjects();
+    if (!list.length) return dialog(`<div class="dh"><h2>Da Breakdown</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <p>In questo browser non c'è ancora nessun progetto di Breakdown. Crea lo spoglio e il piano lì, poi torna qui.</p><div class="dbtns"><a class="btn" href="../spoglio/">Apri Breakdown</a><button class="pri" data-a="close">Chiudi</button></div>`);
+    const cur = P().from?.id;
+    dialog(`<div class="dh"><h2>Da Breakdown</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <p class="hint">Scegli il piano di lavorazione. Il Cast riceve una riga per attore con le giornate in cui compare; le righe a giorni sotto la linea prendono il numero di giornate di ripresa. Le righe che hai cambiato a mano restano come sono.</p>
+      <div class="mvl">${list.sort((a, b) => (b.upd || 0) - (a.upd || 0)).map(sp => { const d = sp.days.filter(x => x.ids?.length).length || sp.days.length;
+        return `<button data-a="filldo" data-id="${esc(sp.id)}"${sp.id === cur ? ' aria-current="true"' : ''}><span class="notr">${esc(sp.title)}</span> <small>${parts(`${d} giornate`, `${sp.scenes.length} scene`)}</small></button>`; }).join('')}</div>`);
+  },
+  filldo: b => {
+    const sp = spProjects().find(x => x.id === b.dataset.id); if (!sp) return;
+    $('#dlg').close(); let r; mut(p => { r = fillFrom(p, sp); });
+    toast(tr(`Cast: ${r.add} righe nuove, ${r.upd} aggiornate`) + ' · ' + tr(`${r.crew} righe a ${P().from.days} giornate`));
+  },
+  ladd: b => { mut(p => p.cats.find(c => c.id === b.dataset.c).lines.push(line('', 'gg', 1, false, {ed:true}))); $$(`details[data-c="${b.dataset.c}"] .ln .d`).at(-1)?.focus(); },
+  ldel: b => mut(p => { const [l, c] = findLine(p, b.dataset.l); c.lines.splice(c.lines.indexOf(l), 1); }),
+  catdel: b => { const c = P().cats.find(x => x.id === b.dataset.c); if (c.lines.length && !confirm(tr(`Eliminare la categoria «${c.name}» e le sue ${c.lines.length} righe?`))) return; mut(p => { p.cats = p.cats.filter(x => x !== c); }); },
+  addcat: () => dialog(`<div class="dh"><h2>Nuova categoria</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <label>Nome<input id="nc_n" class="notr" autofocus placeholder="Per esempio: Effetti visivi"></label>
+    <label>Gruppo<select id="nc_g">${GROUPS.map(([g, n]) => `<option value="${g}">${n}</option>`).join('')}</select></label>
+    <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="catmk">Aggiungi</button></div>`),
+  catmk: () => {
+    const name = $('#nc_n').value.trim() || tr('Nuova categoria'), g = $('#nc_g').value; $('#dlg').close();
+    const id = uid(); mut(p => { const code = Math.max({atl:1000, btl:2000, post:4000, oth:5000}[g], ...p.cats.filter(c => c.g === g).map(c => c.code)) + 100; p.cats.push({id, code, g, name, lines:[line('', 'gg', 1, false, {ed:true})]}); sortCats(p); });
+    opened[openDefault ? 'delete' : 'add'](id); render();
+  },
+  openall: () => { opened.clear(); openDefault = true; render(); },
+  closeall: () => { opened.clear(); openDefault = false; render(); },
+  csv, close: () => $('#dlg').close(),
+  undo, print: () => window.print(),
+  lang: () => switchLang($('#lang').value)
+};
+function download(name, obj) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && A[a.dataset.a]) A[a.dataset.a](a, e); });
+$('#lang').addEventListener('change', A.lang);
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !e.target.closest('input,textarea') && document.body.dataset.screen === 'proj') { e.preventDefault(); undo(); } });
+$('#impf').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'budget' || !(d.projects || d.project)) throw 0;
+    const list = d.projects ? Object.values(d.projects) : [d.project];
+    list.forEach(p => { if (!p || !Array.isArray(p.cats)) throw 0; });
+    list.forEach(p => { if (d.project) p.id = uid(); p = fixP(p); S.projects[p.id] = p; });
+    save(); renderHome(); toast(tr(`${list.length} progetti importati`));
+  } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Budget.')); }
+});
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+
+// ?lang=xx e ?demo servono alle prove e alle anteprime: l'esempio si apre sempre con lo stesso id
+const Q = new URLSearchParams(location.search);
+if (LOCALE[Q.get('lang')]) localStorage.setItem('cinema-lang', Q.get('lang'));
+$('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
+setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('bg.lang') || autoLang());
+document.body.dataset.tab = Q.get('tab') || sessionStorage.getItem('bg.tab') || 'top';
+if (Q.has('demo')) { S.projects.demo = example('demo'); S.cur = 'demo'; save(); go('proj'); } else go(sessionStorage.getItem('bg.screen') || 'home');
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+// self-check dei conti: 2×100×3 con oneri + 50 senza + 4×25 in post; oneri 20% → 120, imprevisti 10% di 870 → 87, totale 957
+console.assert((() => { const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const T = totals({fringe:20, cont:10, cats:[{id:'a', g:'atl', lines:[{qty:2, rate:100, mult:3, fr:true, act:500}, {qty:1, rate:50, mult:1, fr:false, act:null}]}, {id:'b', g:'post', lines:[{qty:4, rate:25, mult:1, fr:false, act:120}]}]});
+  return T.sub === 750 && T.cat.a.e === 650 && T.grp.post.e === 100 && T.grp.btl.e === 0 && near(T.fr, 120) && near(T.cont, 87) && near(T.tot, 957)
+    && T.subA === 620 && near(T.frA, 100) && near(T.totA, 720) && T.cat.a.spent && T.spent; })(), 'budget totals self-check failed');
+// self-check del Breakdown: cast per giornata, righe a giorni sotto la linea, e una riga toccata a mano non cambia
+console.assert((() => {
+  const sp = {id:'s', title:'t', cast:{A:{id:1, actor:'X'}, B:{id:2}}, scenes:[{id:'1', el:{cast:['A', 'B']}}, {id:'2', el:{cast:['A']}}, {id:'3', el:{cast:['B']}}],
+    days:[{id:'d1', ids:['1']}, {id:'d2', ids:['2']}, {id:'d3', ids:[]}]};
+  const p = fixP({cats:template()}), cam = p.cats.find(c => c.code === 2200), mont = p.cats.find(c => c.code === 4100);
+  cam.lines[1].ed = true; cam.lines[1].qty = 9;
+  const r = fillFrom(p, sp), cast = p.cats.find(c => c.k === 'cast').lines;
+  const r2 = fillFrom(p, sp);
+  return r.add === 2 && cast[0].desc === 'A · X' && cast[0].qty === 2 && cast[1].qty === 1 && cam.lines[0].qty === 2 && cam.lines[1].qty === 9
+    && cam.lines[3].qty === 2 && mont.lines[0].qty === 0 && r2.add === 0 && r2.upd === 0 && cast.length === 2; })(), 'budget breakdown self-check failed');
