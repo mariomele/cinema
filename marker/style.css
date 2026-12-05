@@ -165,7 +165,7 @@ input.big{font-size:22px;text-align:center}
 .sync+.hint{margin-top:8px}
 @media (min-width:700px){.pad{min-height:110px;font-size:20px}}
 .clipf{display:flex;align-items:center;gap:8px}
-.clipf label{margin:0;font-size:14px;flex:none}
+.clipf label{margin:0;font-size:14px;flex:none;min-width:4.5em}
 .clipf input{flex:1;margin:0!important;text-align:center;font-size:18px}
 .clipf button{flex:none;width:48px;font-size:20px;font-weight:700}
 .edp{align-self:center;width:auto!important;background:none;border-color:transparent;color:var(--mute);text-decoration:underline}
@@ -182,3 +182,7 @@ input.big{font-size:22px;text-align:center}
 .home .hub{font:700 19px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin-left:6px}
 body:not([data-screen=home]) .home .hub,body[data-screen=home] .home .bk{display:none}
 .home{display:inline-flex;align-items:center}
+/* Rec facoltativo: rosso della camera, separato dai marker */
+.recb,.recrow{--c:#e8513a}
+.range.recb.live{--c:#e8513a}
+.recb{min-height:52px;font-size:16px}

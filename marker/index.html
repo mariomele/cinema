@@ -48,7 +48,9 @@
 </section>
 <main id="sess" class="screen" data-on="sess">
   <div class="clock"><output id="tc" class="notr" aria-live="off">00:00:00:00</output><p id="tcinfo" class="hint"></p></div>
-  <div class="clipf"><label for="clip">Nome file</label><button data-a="cprev" aria-label="Clip precedente">−</button><input id="clip" class="mono notr" autocapitalize="characters" autocomplete="off" placeholder="es. A001C007"><button data-a="cnext" aria-label="Clip successiva">+</button></div>
+  <div class="clipf"><label for="roll">Roll</label><button data-a="rprev" aria-label="Roll precedente">−</button><input id="roll" class="mono notr" autocapitalize="characters" autocomplete="off" placeholder="A001"><button data-a="rnext" aria-label="Roll successivo">+</button></div>
+  <div class="clipf"><label for="clip">Clip</label><button data-a="cprev" aria-label="Clip precedente">−</button><input id="clip" class="mono notr" autocapitalize="characters" autocomplete="off" placeholder="C001"><button data-a="cnext" aria-label="Clip successiva">+</button></div>
+  <button id="rec" data-a="rec" class="range recb">Rec · inizio registrazione</button>
   <label class="sr" for="note">Nota per il prossimo marker</label>
   <input id="note" type="text" placeholder="Nota per il prossimo marker (facoltativa)" autocomplete="off">
   <div id="pend" class="pend" role="status" hidden></div>

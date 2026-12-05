@@ -139,6 +139,13 @@ const R = [
 ["Nome file", "File name", "Nombre de archivo", "Nom de fichier", "文件名"],
 ["es. A001C007", "e.g. A001C007", "p. ej. A001C007", "ex. A001C007", "例如 A001C007"],
 ["Clip precedente", "Previous clip", "Clip anterior", "Plan précédent", "上一个片段"],
+["Roll precedente", "Previous roll", "Rollo anterior", "Bobine précédente", "上一卷"],
+["Roll successivo", "Next roll", "Rollo siguiente", "Bobine suivante", "下一卷"],
+["Roll", "Roll", "Rollo", "Bobine", "卷"],
+["Rec · inizio registrazione", "Rec · recording start", "Rec · inicio de grabación", "Rec · début d’enregistrement", "Rec · 开始录制"],
+["Stop registrazione", "Stop recording", "Detener grabación", "Arrêter l’enregistrement", "停止录制"],
+["Rec eliminato", "Rec deleted", "Rec eliminado", "Rec supprimé", "已删除录制"],
+["Clip", "Clip", "Clip", "Plan", "片段"],
 ["Clip successiva", "Next clip", "Clip siguiente", "Plan suivant", "下一个片段"],
 ["TC che vedi ora sulla camera", "TC you see on the camera now", "TC que ves ahora en la cámara", "TC affiché sur la caméra", "摄影机上现在显示的时间码"],
 ];

@@ -118,7 +118,7 @@ function render() {
   const s = P(), sc = document.body.dataset.screen;
   $('#ttl').textContent = sc === 'sess' && s ? s.title : 'Marker';
   if (sc === 'home') return renderHome();
-  $('#clip').value = s.clip || ''; renderPads(); renderList(); tick();
+  $('#roll').value = rollOf(s); $('#clip').value = partOf(s); renderPads(); renderList(); tick();
 }
 function renderHome() {
   const list = Object.values(S.sessions).sort((a, b) => b.upd - a.upd);
@@ -134,10 +134,13 @@ function renderPads() {
   $('#pads').innerHTML = s.presets.map((p, i) => `<button class="pad" data-a="mark" data-id="${p.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"${i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''}><b>${esc(p.name)}</b>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`).join('');
 }
 function renderList() {
-  const s = P(), list = sorted(s).reverse(), q = pending(s);
+  const s = P(), list = sorted(s).reverse(), q = pending(s), recs = [...(s.recs || []), ...(s.rec ? [s.rec] : [])];
   $('#pend').hidden = !q; $('#pads').classList.toggle('assign', !!q);
   if (q) $('#pend').innerHTML = `<p>${parts(`Intervallo di ${hms(q.d)}`, 'che tipo era?')}</p><button data-a="later">Più tardi</button>`;
-  $('#mlist').innerHTML = list.length ? `<p class="lbl">${parts(`${list.length} marker`, 'tocca per modificare')}</p>` + list.map(m => {
+  const recRow = r => { const open = r === s.rec; return `<button class="mk recrow${open ? ' live' : ''}" data-a="redit" data-id="${r.id}"><span class="t notr">${tc(r.t, s.fps)}</span>
+      <span class="b"><b>Rec</b>${open ? ' <i>in corso</i>' : ` <i class="notr">${hms(r.d)}</i>`}${r.clip ? ` <i class="notr">${esc(r.clip)}</i>` : ''}</span></button>`; };
+  const all = [...list, ...recs.map(r => ({...r, rec:r}))].sort((a, b) => b.t - a.t);
+  $('#mlist').innerHTML = all.length ? `<p class="lbl">${parts(`${list.length} marker`, 'tocca per modificare')}</p>` + all.map(m => { if (m.rec) return recRow(m.rec);
     const p = preset(s, m.p), open = s.open === m.id;
     return `<button class="mk${open ? ' live' : ''}" data-a="edit" data-id="${m.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"><span class="t notr">${tc(m.t, s.fps)}</span>
       <span class="b"><b>${esc(p.name)}</b>${open ? ' <i>in corso</i>' : m.d ? ` <i class="notr">${hms(m.d)}</i>` : ''}${m.p == null && !open ? ' <i class="todo">da assegnare</i>' : ''}${m.clip ? ` <i class="notr">${esc(m.clip)}</i>` : ''}${m.note ? `<span class="n notr">${esc(m.note)}</span>` : ''}</span></button>`;
@@ -154,6 +157,9 @@ function tick() {
     r.dataset.t = want; r.classList.toggle('live', !!o);
     r.innerHTML = (o ? parts('Chiudi intervallo', `<span class="notr">${want}</span>`) : 'Inizia intervallo') + '<kbd class="notr">I</kbd>';
   }
+  const rb = $('#rec'), rw = s.rec ? hms(tod(s) - s.rec.t) : '-';
+  if (rb.dataset.t !== rw) { rb.dataset.t = rw; rb.classList.toggle('live', !!s.rec);
+    rb.innerHTML = (s.rec ? parts('Stop registrazione', `<span class="notr">${rw}</span>`) : 'Rec · inizio registrazione') + '<kbd class="notr">R</kbd>'; }
   const info = parts(`${s.fps} fps`, 'ora del giorno') + ' ' + (synced(s) ? `<span class="ok">${parts(`sincronizzato ${s.off >= 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s`)}</span>` : '<button class="warn" data-a="settings">Non sincronizzato · tocca per allineare</button>');
   if ($('#tcinfo').dataset.t !== info) { $('#tcinfo').dataset.t = info; $('#tcinfo').innerHTML = info; }
   clockT = requestAnimationFrame(tick);
@@ -161,6 +167,11 @@ function tick() {
 
 // ---------- marker ----------
 const incClip = v => String(v || '').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, +m + 1)).padStart(m.length, '0')); // C0012 → C0013, come in Script Supervisor
+// nome file = roll + clip (A001 + C007 = A001C007), ognuno con i suoi − e +. s.cr è il roll; le sessioni vecchie lo ricavano dal nome
+const ROLLPART = /^[A-Z]+\d+(?=[A-Z]+\d)/i;
+const rollOf = s => s.cr ?? (ROLLPART.exec(s.clip || '') || [''])[0];
+const partOf = s => { const r = rollOf(s), v = s.clip || ''; return r && v.toUpperCase().startsWith(r.toUpperCase()) ? v.slice(r.length) : v; };
+const setCR = (s, r, c) => { s.cr = r; s.clip = r + c; save(); $('#roll').value = r; $('#clip').value = c; };
 const decClip = v => String(v || '').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, +m - 1)).padStart(m.length, '0'));
 const nextP = s => s.last && s.presets.some(p => p.id === s.last) ? s.last : s.presets[0].id;
 const synced = s => !!(s.syncAt || s.off);
@@ -176,10 +187,27 @@ function mark(pid, d = 0) {
 const pending = s => s.pend && !s.open && s.marks.find(m => m.id === s.pend && m.p == null);
 function range() {
   const s = P(), o = s.open && s.marks.find(m => m.id === s.open);
-  if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; if (o.p == null) s.pend = o.id; if (s.clip) s.clip = incClip(s.clip); save(); $('#clip').value = s.clip || ''; renderList(); navigator.vibrate?.([20, 40, 20]); return toast(tr(`Intervallo chiuso · ${hms(o.d)}`)); }
+  if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; if (o.p == null) s.pend = o.id; if (partOf(s) && !s.recs?.length && !s.rec) setCR(s, rollOf(s), incClip(partOf(s))); save(); renderList(); navigator.vibrate?.([20, 40, 20]); return toast(tr(`Intervallo chiuso · ${hms(o.d)}`)); }
   const n = $('#note'), m = {id:uid(), t:tod(s), d:0, p:null, note:n.value.trim(), clip:s.clip || ''};
   s.marks.push(m); s.open = m.id; s.pend = null; n.value = ''; save(); renderList(); navigator.vibrate?.(25);
   toast(tr('Intervallo iniziato'), () => { s.marks = s.marks.filter(x => x !== m); if (s.open === m.id) s.open = null; save(); renderList(); });
+}
+// Rec facoltativo: segna inizio e fine di una registrazione della camera; allo stop la clip passa alla successiva
+function rec() {
+  const s = P(), clip = s.clip;
+  if (s.rec) { const r = s.rec; r.d = Math.max(1 / nom(s.fps), tod(s) - r.t); (s.recs = s.recs || []).push(r); s.rec = null;
+    if (partOf(s)) setCR(s, rollOf(s), incClip(partOf(s))); save(); renderList(); navigator.vibrate?.([20, 40, 20]);
+    return toast(`${tr('Stop')} · ${hms(r.d)}`, () => { s.recs = s.recs.filter(x => x !== r); r.d = 0; s.rec = r; if (clip !== s.clip) setCR(s, rollOf(s), partOf({clip, cr:s.cr})); save(); renderList(); }); }
+  const r = {id:uid(), t:tod(s), d:0, clip:s.clip || ''}; s.rec = r; save(); renderList(); navigator.vibrate?.(25);
+  toast(`Rec · ${tc(r.t, s.fps)}`, () => { if (s.rec === r) s.rec = null; save(); renderList(); });
+}
+function editRec(id) {
+  const s = P(), r = s.rec?.id === id ? s.rec : (s.recs || []).find(x => x.id === id); if (!r) return;
+  dialog(`${head('Rec')}
+    <label>Nome file<input data-rf="clip" class="mono notr" value="${esc(r.clip || '')}" autocapitalize="characters" autocomplete="off" placeholder="A001C007"></label>
+    <p class="hint notr">${tc(r.t, s.fps)}${r === s.rec ? '' : ' → ' + tc(r.t + r.d, s.fps)}</p>
+    <div class="dbtns"><button class="dl" data-a="rdel" data-id="${r.id}">Elimina</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`);
+  $('#dlg').dataset.id = id;
 }
 function tapPad(pid) { // con un intervallo da assegnare, il pulsante gli dà il tipo invece di creare un marker
   const s = P(), q = pending(s); if (!q) return mark(pid);
@@ -207,6 +235,7 @@ function editMark(id) {
 $('#dlg').addEventListener('change', e => {
   const el = e.target, s = P(); if (!s) return;
   const m = s.marks.find(x => x.id === $('#dlg').dataset.id);
+  if (el.dataset.rf) { const r = s.rec?.id === $('#dlg').dataset.id ? s.rec : (s.recs || []).find(x => x.id === $('#dlg').dataset.id); if (r) { r.clip = el.value.trim(); save(); } return; }
   if (el.dataset.mf && m) {
     const f = el.dataset.mf;
     if (f === 'note') m.note = el.value.trim();
@@ -550,6 +579,11 @@ const A = {
   mark: b => tapPad(b.dataset.id),
   later: () => { P().pend = null; save(); renderList(); },
   range,
+  rec,
+  redit: b => editRec(b.dataset.id),
+  rdel: b => { const s = P(), id = b.dataset.id, was = s.rec?.id === id ? s.rec : null, r = was || s.recs.find(x => x.id === id);
+    if (was) s.rec = null; else s.recs = s.recs.filter(x => x !== r); save(); $('#dlg').close();
+    toast(tr('Rec eliminato'), () => { if (was) s.rec = r; else s.recs.push(r); save(); renderList(); }); },
   edit: b => editMark(b.dataset.id),
   mpre: b => { const s = P(), m = s.marks.find(x => x.id === $('#dlg').dataset.id); m.p = b.dataset.id; if (s.pend === m.id) s.pend = null; save(); editMark(m.id); },
   mdel: b => { const s = P(), m = s.marks.find(x => x.id === b.dataset.id), was = s.open === m.id; s.marks = s.marks.filter(x => x !== m); if (was) s.open = null; save(); $('#dlg').close();
@@ -566,8 +600,10 @@ const A = {
   tcok: () => { const s = P(), v = tc2s($('#tcv').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); setOff(s, v - todAt(shotAt)); settings(); toast(tr('Allineato alla foto')); },
   ltc: () => { if (LTC.on) { LTC.stop(); LTC.msg = ''; settings(); } else ltcStart(); },
   pads: padsDlg,
-  cnext: () => { const s = P(); s.clip = incClip(s.clip); save(); $('#clip').value = s.clip; },
-  cprev: () => { const s = P(); s.clip = decClip(s.clip); save(); $('#clip').value = s.clip; },
+  cnext: () => { const s = P(); setCR(s, rollOf(s), incClip(partOf(s) || 'C000')); },
+  cprev: () => { const s = P(); setCR(s, rollOf(s), decClip(partOf(s))); },
+  rnext: () => { const s = P(); setCR(s, incClip(rollOf(s) || 'A000'), partOf(s)); },
+  rprev: () => { const s = P(); setCR(s, decClip(rollOf(s)), partOf(s)); },
   pcol: b => { const pal = b.parentElement.querySelector('.pal'); pal.hidden = !pal.hidden; b.setAttribute('aria-expanded', !pal.hidden); },
   pset: b => { // in posto, senza ridisegnare: il fuoco resta sul colore scelto
     const row = b.closest('[data-pid]'), p = P().presets.find(x => x.id === row.dataset.pid); p.color = b.dataset.c; save();
@@ -594,12 +630,14 @@ document.addEventListener('beforeinput', e => { // le cifre si aggiungono a dest
 document.addEventListener('input', e => { if (isTcm(e.target)) e.target.value = tcMask(e.target.value); }); // incolla e tastiere che non mandano beforeinput
 document.addEventListener('focusin', e => { const el = e.target; if (isTcm(el)) { el.dataset.v0 = el.value; setTimeout(() => el.setSelectionRange(11, 11)); } });
 document.addEventListener('focusout', e => { const el = e.target; if (isTcm(el) && el.value !== el.dataset.v0) el.dispatchEvent(new Event('change', {bubbles: true})); });
-$('#clip').addEventListener('change', e => { P().clip = e.target.value.trim(); save(); });
+$('#roll').addEventListener('change', e => { const s = P(); setCR(s, e.target.value.trim(), partOf(s)); });
+// un nome intero (A002C014) scritto nel campo clip si divide da solo fra roll e clip
+$('#clip').addEventListener('change', e => { const s = P(), v = e.target.value.trim(), r = (ROLLPART.exec(v) || [''])[0]; setCR(s, r || rollOf(s), v.slice(r.length)); });
 $('#note').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mark(nextP(P())); } });
-document.addEventListener('keydown', e => { // 1–9: i pulsanti, I: intervallo (da computer o con una tastiera bluetooth)
+document.addEventListener('keydown', e => { // 1–9: i pulsanti, I: intervallo, R: rec (da computer o con una tastiera bluetooth)
   if (document.body.dataset.screen !== 'sess' || $('#dlg').open || e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const p = P().presets[+e.key - 1];
-  if (p && /^[1-9]$/.test(e.key)) { e.preventDefault(); tapPad(p.id); } else if (e.key.toLowerCase() === 'i') { e.preventDefault(); range(); }
+  if (p && /^[1-9]$/.test(e.key)) { e.preventDefault(); tapPad(p.id); } else if (e.key.toLowerCase() === 'i') { e.preventDefault(); range(); } else if (e.key.toLowerCase() === 'r') { e.preventDefault(); rec(); }
 });
 $('#impf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -643,5 +681,6 @@ function ltcSignal(sr, fps, start, count) { // generatore di prova: count fotogr
 console.assert(['25', '24', '29.97'].every(fps => { const got = [], x = ltcSignal(48000, fps, at3(10, 42, 7) + 12 / nom(fps), 6); ltcDecoder(48000, fps, t => got.push(`${pad(t.h)}:${pad(t.m)}:${pad(t.s)}:${pad(t.f)}`))(x);
   return got.length === 6 && got[0] === '10:42:07:12' && got[5] === '10:42:07:17'; }), 'marker ltc self-check failed');
 console.assert(tcInText('TC 1O:42:O7:12 REC', '25') === '10:42:07:12' && tcInText('10 42 07 12', '25') === '10:42:07:12' && tcInText('25:00:00:00', '25') === null && tcInText('10:42:07:27', '25') === null, 'marker ocr self-check failed');
+{ const t = {clip:'A001C009'}; console.assert(rollOf(t) === 'A001' && partOf(t) === 'C009' && partOf({cr:'A001', clip:'A001'}) === '', 'marker roll split self-check failed'); }
 console.assert(incClip('A001C009') === 'A001C010' && incClip('C0099') === 'C0100' && decClip('C0001') === 'C0001' && incClip('') === '', 'marker clip self-check failed');
 console.assert(tcMask('00:00:00:001') === '00:00:00:01' && tcMask('00:00:00:0') === '00:00:00:00' && tcMask('10420700') === '10:42:07:00', 'marker tc mask self-check failed');
