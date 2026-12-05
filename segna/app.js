@@ -1,0 +1,445 @@
+'use strict';
+// Segna: marker col timecode ora del giorno presi sul set, poi messi sulle clip in DaVinci Resolve (prompt per Claude con
+// l'MCP, script Python, EDL), Final Cut (FCPXML) o in un foglio (CSV). Dati nel localStorage.
+const KEY = 'segna.v1';
+const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const pad = (n, w = 2) => String(n).padStart(w, '0');
+const today = () => new Date().toLocaleDateString('sv');
+
+// ---------- lingue: l'interfaccia è scritta in italiano; i18n.js traduce ogni testo (o modello con {0}…), come nelle altre app ----------
+const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['zh','中文']];
+const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', zh:'zh-CN'};
+let LANG = 'it', DICT = null;
+const compile = d => d && {d, pats: Object.keys(d).filter(k => /\{\d\}/.test(k)).map(k => {
+  const ids = [...k.matchAll(/\{(\d)\}/g)].map(m => +m[1]);
+  return [new RegExp('^' + k.split(/\{\d\}/).map(x => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('(.*?)') + '$'), k, ids, k.split('{')[0]]; }).sort((x, y) => y[1].replace(/\{\d\}/g, '').length - x[1].replace(/\{\d\}/g, '').length)};
+const trWith = (D, s) => {
+  if (!D || typeof s !== 'string') return s; const core = s.trim(); if (!core) return s;
+  let o = D.d[core];
+  if (o == null) for (const [re, k, ids, pre] of D.pats) { if (!core.startsWith(pre)) continue; const m = re.exec(core); if (m) { o = D.d[k].replace(/\{(\d)\}/g, (_, i) => { const c = m[ids.indexOf(+i) + 1] ?? ''; return D.d[c.trim()] ?? c; }); break; } }
+  if (o == null && core.includes(' · ')) { const parts = core.split(' · '), t = parts.map(x => trWith(D, x)); if (t.some((x, i) => x !== parts[i])) o = t.join(' · '); }
+  return o == null ? s : s.replace(core, o);
+};
+const tr = s => trWith(DICT, s);
+const SKIP_TR = 'textarea,script,style,pre,output,.notr';
+const trDone = new WeakMap(), trOrig = new WeakMap();
+const trText = n => { if (trDone.get(n) === n.nodeValue) return; const v = tr(n.nodeValue); if (v !== n.nodeValue) { trOrig.set(n, n.nodeValue); n.nodeValue = v; trDone.set(n, v); } };
+function trTree(root) {
+  if (!DICT) return;
+  if (root.nodeType === 3) { if (!root.parentElement?.closest(SKIP_TR)) trText(root); return; }
+  if (root.nodeType !== 1 || root.closest(SKIP_TR)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (!n.parentElement.closest(SKIP_TR)) trText(n);
+  for (const el of [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')]) for (const a of ['placeholder', 'aria-label', 'title']) { const v = el.getAttribute?.(a); if (v) { const t = tr(v); if (t !== v) { const o = trOrig.get(el) || {}; o[a] ??= v; trOrig.set(el, o); el.setAttribute(a, t); } } }
+}
+const trObs = new MutationObserver(ms => { for (const m of ms) if (m.type === 'characterData') trTree(m.target); else m.addedNodes.forEach(trTree); });
+function setLang(l) {
+  LANG = LOCALE[l] ? l : 'it'; DICT = LANG === 'it' ? null : compile(self.L10N?.[LANG]);
+  document.documentElement.lang = LANG; trObs.disconnect();
+  if (DICT) { trObs.observe(document.body, {childList:true, subtree:true, characterData:true}); trTree(document.body); }
+  document.title = tr('Segna · Marker col timecode');
+  $('#lang').value = LANG;
+}
+function switchLang(l) {
+  localStorage.setItem('sg.lang', l);
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
+  for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
+  setLang(l); render();
+}
+const autoLang = () => (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LOCALE[x]) || 'en';
+const parts = (...a) => a.filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); // un pezzo per nodo, così ogni pezzo si traduce da solo
+
+// ---------- timecode ----------
+// shortcut: per 23.976/29.97/59.94 il TC si conta a 24/30/60 fotogrammi nominali e senza drop frame, come fanno quasi
+// tutte le camere in time of day; se serve il drop frame vero, va gestito in tc()/tc2s() e negli export.
+const FPS = ['23.976', '24', '25', '29.97', '30', '48', '50', '59.94', '60'];
+const nom = fps => Math.round(+fps) || 25;
+const DAY = 86400;
+const wrap = s => ((s % DAY) + DAY) % DAY;
+function tc(s, fps) {
+  const n = nom(fps), f = Math.floor(wrap(s) * n + 1e-6), sec = Math.floor(f / n);
+  return `${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}:${pad(f % n)}`;
+}
+function tc2s(str, fps) { // «10:42:07:12», «10;42;07;12», «10.42.07» o «10420712» → secondi dalla mezzanotte
+  const v = String(str || '').trim(), d = v.replace(/\D/g, '');
+  const p = /[:;.,]/.test(v) ? v.split(/[:;.,]/).map(Number) : d.length >= 6 ? d.match(/\d\d/g).map(Number) : null;
+  if (!p || p.length < 3 || p.some(isNaN)) return null;
+  const [h, m, s, f = 0] = p, n = nom(fps);
+  return h < 24 && m < 60 && s < 60 && f < n ? h * 3600 + m * 60 + s + f / n : null;
+}
+const frames = (s, fps) => Math.round(s * nom(fps));
+const rawTod = () => { const d = new Date(); return (d - new Date(d).setHours(0, 0, 0, 0)) / 1000; };
+const tod = s => wrap(rawTod() + (s.off || 0));
+const hms = s => { s = Math.max(0, Math.round(s)); return s >= 3600 ? `${Math.floor(s / 3600)}h${pad(Math.floor(s / 60) % 60)}` : s >= 60 ? `${Math.floor(s / 60)}′${pad(s % 60)}″` : `${s}″`; };
+
+// ---------- colori dei marker: gli stessi nomi di DaVinci Resolve ----------
+const COLORS = {Blue:'#3c8ce6', Cyan:'#3fd0d8', Green:'#46b85a', Yellow:'#f1d43a', Red:'#e5484d', Pink:'#f08bc0', Purple:'#9b6be0', Fuchsia:'#d63fb0',
+  Rose:'#f0a0a8', Lavender:'#b9a6f0', Sky:'#8fd0f5', Mint:'#8fe0b8', Lemon:'#f2ee8a', Sand:'#cdb38a', Cocoa:'#8a6a4f', Cream:'#f3ead2'};
+const CNAME = {Blue:'Blu', Cyan:'Ciano', Green:'Verde', Yellow:'Giallo', Red:'Rosso', Pink:'Rosa', Purple:'Viola', Fuchsia:'Fucsia', Rose:'Rosa antico',
+  Lavender:'Lavanda', Sky:'Cielo', Mint:'Menta', Lemon:'Limone', Sand:'Sabbia', Cocoa:'Cacao', Cream:'Crema'};
+const PRESETS = () => [['Buona','Green'], ['Da rivedere','Yellow'], ['Errore','Red'], ['Momento','Blue'], ['Audio','Cyan'], ['Idea','Purple']].map(([name, color]) => ({id:uid(), name:tr(name), color})); // nella lingua dell'interfaccia: sono nomi che l'utente poi modifica
+
+// ---------- dati ----------
+const S = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sessions) return s; } catch (e) {} return {sessions:{}, cur:null}; })();
+const save = () => { const s = P(); if (s) s.upd = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); };
+const P = () => S.sessions[S.cur];
+const fixS = s => ({id:uid(), title:'Senza titolo', day:today(), fps:'25', reel:'', off:0, presets:PRESETS(), marks:[], open:null, last:null, upd:Date.now(), ...s});
+const preset = (s, id) => s.presets.find(p => p.id === id) || {name:'Marker', color:'Blue'};
+const sorted = s => [...s.marks].sort((a, b) => a.t - b.t);
+
+function example() {
+  const s = fixS({title:'Corto · Il gatto del faro', day:'2026-12-05', fps:'25', reel:'A001'});
+  const [ok, rev, err, mom, aud, idea] = s.presets.map(p => p.id);
+  const at = (h, m, sec, f) => h * 3600 + m * 60 + sec + f / 25;
+  s.marks = [
+    [at(9, 12, 4, 10), 0, mom, 'Sc. 4 — il gatto entra dalla finestra'],
+    [at(9, 14, 31, 0), 0, err, 'Microfono in campo, in alto a destra'],
+    [at(9, 18, 2, 15), 0, ok, 'Ciak 4/3: la migliore, sguardo in macchina perfetto'],
+    [at(9, 26, 40, 5), 46, aud, 'Barca a motore in lontananza: rifare la battuta in wild track'],
+    [at(10, 3, 12, 0), 0, idea, 'Bel controluce sul vetro: usarlo per i titoli'],
+    [at(10, 21, 55, 20), 12, rev, 'Fuoco morbido sul primo piano del guardiano'],
+    [at(10, 40, 8, 3), 0, ok, 'Sc. 5 — piano sequenza riuscito al primo colpo'],
+  ].map(([t, d, p, note]) => ({id:uid(), t, d, p, note}));
+  s.last = ok;
+  return s;
+}
+
+// ---------- schermate ----------
+function go(screen) {
+  if (screen === 'sess' && !P()) screen = 'home';
+  document.body.dataset.screen = screen; sessionStorage.setItem('sg.screen', screen);
+  render(); wake(screen === 'sess');
+}
+function render() {
+  const s = P(), sc = document.body.dataset.screen;
+  $('#ttl').textContent = sc === 'sess' && s ? s.title : 'Segna';
+  if (sc === 'home') return renderHome();
+  renderPads(); renderList(); tick();
+}
+function renderHome() {
+  const list = Object.values(S.sessions).sort((a, b) => b.upd - a.upd);
+  const day = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? '' : x.toLocaleDateString(LOCALE[LANG], {weekday:'short', day:'numeric', month:'short', year:'numeric'}); };
+  $('#slist').innerHTML = list.length ? list.map(s => `<article class="proj"><button class="open" data-a="open" data-id="${s.id}"><span class="ver">${parts(`${s.marks.length} marker`, `${s.fps} fps`)}</span>
+      <h3 class="notr">${esc(s.title)}</h3><span class="meta">${parts(esc(day(s.day)), s.reel && `<span class="notr">${esc(s.reel)}</span>`)}</span></button>
+      <div class="pops"><button data-a="sdel" data-id="${s.id}">Elimina</button></div></article>`).join('')
+    : `<div class="empty"><p>Nessuna sessione. Creane una all'inizio della giornata di riprese, oppure guarda come funziona con un esempio.</p><div class="dbtns start"><button class="pri" data-a="news">+ Nuova sessione</button><button data-a="example">Apri l'esempio</button></div></div>`;
+}
+function renderPads() {
+  const s = P();
+  $('#pads').innerHTML = s.presets.map((p, i) => `<button class="pad" data-a="mark" data-id="${p.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"${i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''}><b>${esc(p.name)}</b>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`).join('');
+}
+function renderList() {
+  const s = P(), list = sorted(s).reverse();
+  $('#mlist').innerHTML = list.length ? `<p class="lbl">${parts(`${list.length} marker`, 'tocca per modificare')}</p>` + list.map(m => {
+    const p = preset(s, m.p), open = s.open === m.id;
+    return `<button class="mk${open ? ' live' : ''}" data-a="edit" data-id="${m.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"><span class="t notr">${tc(m.t, s.fps)}</span>
+      <span class="b"><b>${esc(p.name)}</b>${open ? ' <i>in corso</i>' : m.d ? ` <i class="notr">${hms(m.d)}</i>` : ''}${m.note ? `<span class="n notr">${esc(m.note)}</span>` : ''}</span></button>`;
+  }).join('') : `<p class="empty">Ancora nessun marker. Tocca un pulsante colorato quando succede qualcosa da ritrovare in montaggio.</p>`;
+}
+let clockT = 0;
+function tick() {
+  cancelAnimationFrame(clockT);
+  const s = P(); if (document.body.dataset.screen !== 'sess' || !s) return;
+  $('#tc').value = tc(tod(s), s.fps);
+  const o = s.open && s.marks.find(m => m.id === s.open);
+  const r = $('#range'), want = o ? `Chiudi intervallo · ${hms(tod(s) - o.t)}` : 'Inizia intervallo';
+  if (r.dataset.t !== want) { r.dataset.t = want; r.innerHTML = o ? parts('Chiudi intervallo', `<span class="notr">${hms(tod(s) - o.t)}</span>`) : 'Inizia intervallo'; r.classList.toggle('live', !!o); }
+  const info = parts(`${s.fps} fps`, 'ora del giorno', s.off ? `sincronizzato ${s.off > 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s` : 'orologio del telefono');
+  if ($('#tcinfo').dataset.t !== info) { $('#tcinfo').dataset.t = info; $('#tcinfo').innerHTML = info; }
+  clockT = requestAnimationFrame(tick);
+}
+
+// ---------- marker ----------
+function mark(pid, d = 0) {
+  const s = P(), n = $('#note'), m = {id:uid(), t:tod(s), d, p:pid, note:n.value.trim()};
+  s.marks.push(m); s.last = pid; n.value = ''; save(); renderList();
+  navigator.vibrate?.(25);
+  toast(`${preset(s, pid).name} · ${tc(m.t, s.fps)}`);
+  return m;
+}
+function range() {
+  const s = P(), o = s.open && s.marks.find(m => m.id === s.open);
+  if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; save(); renderList(); navigator.vibrate?.([20, 40, 20]); return toast(tr(`Intervallo chiuso · ${hms(o.d)}`)); }
+  s.open = mark(s.last && s.presets.some(p => p.id === s.last) ? s.last : s.presets[0].id).id; save(); renderList();
+}
+
+// ---------- dialoghi ----------
+function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } } // sul telefono la tastiera si apre solo dove serve
+const head = t => `<div class="dh"><h2>${t}</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>`;
+const colorOpts = c => Object.keys(COLORS).map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${CNAME[k]}</option>`).join('');
+$('#dlg').addEventListener('close', () => { if (document.body.dataset.screen === 'sess') render(); else renderHome(); });
+
+function editMark(id) {
+  const s = P(), m = s.marks.find(x => x.id === id); if (!m) return;
+  dialog(`${head('Marker')}
+    <div class="pchips">${s.presets.map(p => `<button data-a="mpre" data-id="${p.id}" style="--c:${COLORS[p.color]}"${p.id === m.p ? ' aria-pressed="true"' : ''}><span>${esc(p.name)}</span></button>`).join('')}</div>
+    <label>Nota<textarea data-mf="note" rows="3">${esc(m.note)}</textarea></label>
+    <div class="g2"><label>Timecode<input data-mf="t" class="mono" inputmode="numeric" value="${tc(m.t, s.fps)}"></label>
+      <label>Fine (vuota = marker di un fotogramma)<input data-mf="out" class="mono" inputmode="numeric" value="${m.d && s.open !== m.id ? tc(m.t + m.d, s.fps) : ''}"${s.open === m.id ? ' disabled' : ''}></label></div>
+    <div class="dbtns"><button class="dl" data-a="mdel" data-id="${m.id}">Elimina</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`);
+  $('#dlg').dataset.id = id;
+}
+$('#dlg').addEventListener('change', e => {
+  const el = e.target, s = P(); if (!s) return;
+  const m = s.marks.find(x => x.id === $('#dlg').dataset.id);
+  if (el.dataset.mf && m) {
+    const f = el.dataset.mf;
+    if (f === 'note') m.note = el.value.trim();
+    if (f === 't') { const v = tc2s(el.value, s.fps); if (v == null) { el.value = tc(m.t, s.fps); return toast(tr('Timecode non valido')); } m.t = v; }
+    if (f === 'out') { if (!el.value.trim()) m.d = 0; else { const v = tc2s(el.value, s.fps); if (v == null || wrap(v - m.t) > DAY / 2) { el.value = m.d ? tc(m.t + m.d, s.fps) : ''; return toast(tr('La fine deve venire dopo l’inizio')); } m.d = wrap(v - m.t); } }
+    return save();
+  }
+  if (el.dataset.sf) { s[el.dataset.sf] = el.dataset.sf === 'title' ? el.value.trim() || 'Senza titolo' : el.value; save(); return settings(); }
+  if (el.dataset.pf) { const p = s.presets.find(x => x.id === el.closest('[data-pid]').dataset.pid); p[el.dataset.pf] = el.dataset.pf === 'name' ? el.value.trim() || 'Marker' : el.value; save(); return settings(); }
+});
+
+function settings() {
+  const s = P();
+  dialog(`${head('Sessione')}
+    <label>Titolo<input data-sf="title" value="${esc(s.title)}"></label>
+    <div class="g3"><label>Giornata<input type="date" data-sf="day" value="${esc(s.day)}"></label>
+      <label>Fotogrammi al secondo<select data-sf="fps">${FPS.map(f => `<option${f === s.fps ? ' selected' : ''}>${f}</option>`).join('')}</select></label>
+      <label>Camera o rullo<input data-sf="reel" value="${esc(s.reel)}" placeholder="A001"></label></div>
+    <p class="hint">Gli fps devono essere quelli del girato. Camera o rullo è facoltativo: se lo scrivi, lo script mette i marker solo sulle clip che lo hanno nel nome o nel reel.</p>
+    <p class="lbl">Sincronizza con la camera</p>
+    <div class="sync"><input id="camtc" class="mono" inputmode="numeric" placeholder="TC della camera, es. 10:42:07:12"><button data-a="sync">Allinea adesso</button>${s.off ? '<button data-a="unsync">Azzera</button>' : ''}</div>
+    <p class="hint">${parts(s.off ? `Scarto attuale ${s.off > 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s` : 'Ora segue l’orologio del telefono', 'scrivi il timecode che vedi sulla camera e tocca «Allinea adesso» nello stesso istante')}</p>
+    <p class="lbl">Pulsanti</p>
+    <div class="plist">${s.presets.map(p => `<div class="prow" data-pid="${p.id}"><i style="--c:${COLORS[p.color]}"></i><label class="sr" for="pn${p.id}">Nome</label><input id="pn${p.id}" data-pf="name" value="${esc(p.name)}" class="notr">
+      <label class="sr" for="pc${p.id}">Colore</label><select id="pc${p.id}" data-pf="color">${colorOpts(p.color)}</select><button class="x" data-a="pdel" data-id="${p.id}" aria-label="Elimina pulsante"${s.presets.length < 2 ? ' disabled' : ''}>✕</button></div>`).join('')}</div>
+    <div class="dbtns"><button data-a="padd"${s.presets.length >= 12 ? ' disabled' : ''}>+ Pulsante</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`, 'big');
+}
+
+// ---------- export ----------
+const fname = (s, ext) => `Segna_${s.title.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '')}_${s.day}.${ext}`;
+const rows = s => sorted(s).filter(m => m.id !== s.open).map(m => { const p = preset(s, m.p); return {id:m.id, t:m.t, d:m.d || 0, name:p.name, color:p.color, note:m.note || ''}; });
+const csvCell = v => /[",;\n]/.test(v = String(v)) ? `"${v.replace(/"/g, '""')}"` : v;
+function toCSV(s) {
+  return '﻿' + [['#', 'TC In', 'TC Out', 'Durata (fotogrammi)', 'Marker', 'Colore', 'Nota', 'Sessione', 'Giornata', 'Camera'],
+    ...rows(s).map((m, i) => [i + 1, tc(m.t, s.fps), tc(m.t + (m.d || 1 / nom(s.fps)), s.fps), Math.max(1, frames(m.d, s.fps)), m.name, m.color, m.note, s.title, s.day, s.reel])]
+    .map(r => r.map(csvCell).join(',')).join('\r\n');
+}
+// EDL «a marker» come la esporta DaVinci: si importa da Timeline › Import › Timeline Markers from EDL
+function toEDL(s) {
+  const out = [`TITLE: ${s.title.replace(/[^\x20-\x7e]/g, '_').slice(0, 70)}`, 'FCM: NON-DROP FRAME', ''];
+  rows(s).forEach((m, i) => {
+    const a = tc(m.t, s.fps), b = tc(m.t + 1 / nom(s.fps), s.fps), n = String(i + 1).padStart(3, '0');
+    out.push(`${n}  001      V     C        ${a} ${b} ${a} ${b}  `, ` |C:ResolveColor${m.color} |M:${[m.name, m.note].filter(Boolean).join(' - ').replace(/[|\r\n]/g, ' ')} |D:${Math.max(1, frames(m.d, s.fps))}`, '');
+  });
+  return out.join('\r\n');
+}
+// FCPXML: un progetto con un vuoto lungo quanto la giornata e i marker al loro timecode
+const FD = {'23.976':[1001, 24000], '29.97':[1001, 30000], '59.94':[1001, 60000]};
+const xml = v => esc(v).replace(/\n/g, '&#10;');
+function toFCPXML(s) {
+  const [num, den] = FD[s.fps] || [1, nom(s.fps)], r = (f => `${f * num}/${den}s`), list = rows(s);
+  const f0 = list.length ? Math.max(0, frames(list[0].t, s.fps) - nom(s.fps) * 10) : 0;
+  const f1 = list.length ? Math.max(...list.map(m => frames(m.t + m.d, s.fps))) + nom(s.fps) * 10 : f0 + nom(s.fps);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.10">
+  <resources><format id="r1" frameDuration="${num}/${den}s" width="1920" height="1080"/></resources>
+  <library><event name="Segna ${xml(s.day)}"><project name="${xml(s.title)}">
+    <sequence format="r1" tcStart="${r(f0)}" tcFormat="NDF" duration="${r(f1 - f0)}"><spine>
+      <gap name="Marker" offset="${r(f0)}" start="${r(f0)}" duration="${r(f1 - f0)}">
+${list.map(m => `        <marker start="${r(frames(m.t, s.fps))}" duration="${r(Math.max(1, frames(m.d, s.fps)))}" value="${xml(m.name)}"${m.note ? ` note="${xml(m.note)}"` : ''}/>`).join('\n')}
+      </gap>
+    </spine></sequence>
+  </project></event></library>
+</fcpxml>
+`;
+}
+// Script Python per DaVinci Resolve: per ogni clip del Media Pool con timecode, mette sulla clip (non sulla timeline) i marker
+// che cadono dentro la sua durata. Va dalla Console, da Workspace › Scripts o dal run_script dell'MCP; non duplica i marker.
+function toPY(s) {
+  const data = JSON.stringify({title:s.title, day:s.day, fps:+s.fps, reel:s.reel, markers:rows(s)}, null, 1);
+  return `# Segna -> DaVinci Resolve: marker sulle clip del Media Pool, al timecode ora del giorno.
+# Sessione: ${s.title.replace(/\n/g, ' ')} (${s.day}, ${s.fps} fps)
+# Uso: Workspace > Console > Py3 e incolla tutto, oppure salva il file in Workspace > Scripts,
+# oppure fallo eseguire a Claude con l'MCP di DaVinci Resolve (run_script).
+import json
+
+DATA = json.loads(r'''${data.replace(/'/g, '\\u0027')}''')
+
+try:
+    resolve
+except NameError:
+    import DaVinciResolveScript as bmd
+    resolve = bmd.scriptapp("Resolve")
+
+project = resolve.GetProjectManager().GetCurrentProject()
+pool = project.GetMediaPool()
+REEL = (DATA.get("reel") or "").strip().lower()
+
+
+def tc_frames(tc, fps):
+    h, m, s, f = [int(x) for x in tc.replace(";", ":").split(":")]
+    return ((h * 60 + m) * 60 + s) * round(fps) + f
+
+
+def tod(t):
+    n = round(DATA["fps"])
+    f = round(t * n)
+    s = f // n
+    return "%02d:%02d:%02d:%02d" % (s // 3600 % 24, s // 60 % 60, s % 60, f % n)
+
+
+def clips(folder):
+    for c in folder.GetClipList() or []:
+        yield c
+    for sub in folder.GetSubFolderList() or []:
+        yield from clips(sub)
+
+
+found = {m["id"]: [] for m in DATA["markers"]}
+added = 0
+for clip in clips(pool.GetRootFolder()):
+    p = clip.GetClipProperty() or {}
+    kind = str(p.get("Type", ""))
+    if not p.get("Start TC") or not ("Video" in kind or "Audio" in kind):
+        continue
+    name = str(p.get("Clip Name") or p.get("File Name") or "")
+    if REEL and REEL not in (name + " " + str(p.get("Reel Name", ""))).lower():
+        continue
+    fps = float(p.get("FPS") or DATA["fps"])
+    n = round(fps)
+    start = tc_frames(p["Start TC"], fps)
+    length = int(p.get("Frames") or 0)
+    if length <= 0:
+        continue
+    have = {str(v.get("customData", "")) for v in (clip.GetMarkers() or {}).values()}
+    for m in DATA["markers"]:
+        f = round(m["t"] * n) - start
+        if f < 0:
+            f += 86400 * n  # clip a cavallo della mezzanotte
+        if not 0 <= f < length:
+            continue
+        found[m["id"]].append(name)
+        key = "segna:" + m["id"]
+        if key in have:
+            continue
+        dur = max(1, min(round(m["d"] * n), length - f))
+        if clip.AddMarker(f, m["color"], m["name"], m["note"], dur, key):
+            added += 1
+
+missing = [m for m in DATA["markers"] if not found[m["id"]]]
+result = {
+    "marker_nella_sessione": len(DATA["markers"]),
+    "marker_aggiunti": added,
+    "marker_su_clip": {tod(m["t"]) + " " + m["name"]: found[m["id"]] for m in DATA["markers"] if found[m["id"]]},
+    "senza_clip": [tod(m["t"]) + " " + m["name"] + " - " + m["note"] for m in missing],
+}
+print("Segna: aggiunti %d marker; %d marker senza nessuna clip con quel timecode." % (added, len(missing)))
+`;
+}
+function toPrompt(s) {
+  const list = rows(s);
+  return `# Marker di Segna da mettere in DaVinci Resolve
+
+Ciao Claude, usa l'MCP di DaVinci Resolve per mettere questi marker sulle clip del progetto aperto.
+
+**Sessione:** ${s.title} · ${s.day} · ${s.fps} fps · timecode ora del giorno${s.reel ? ` · camera/rullo «${s.reel}»` : ''}
+**Marker:** ${list.length}
+
+| # | TC | Durata | Marker | Colore | Nota |
+|---|---|---|---|---|---|
+${list.map((m, i) => `| ${i + 1} | ${tc(m.t, s.fps)} | ${m.d ? hms(m.d) : '—'} | ${m.name} | ${m.color} | ${(m.note || '').replace(/\|/g, '/')} |`).join('\n')}
+
+## Cosa fare
+1. Controlla con \`get_resolve_status\` che Resolve sia aperto con un progetto. Se Resolve è chiuso o non c'è un progetto aperto, fermati e chiedimi quale aprire.
+2. Esegui lo script qui sotto con \`run_script\` (\`resolve\` è già disponibile). Per ogni clip del Media Pool che ha un timecode, mette sulla clip (non sulla timeline) i marker che cadono dentro la sua durata, con colore, nome, nota e durata. Non duplica i marker se lo esegui due volte.
+3. Riportami quanti marker sono stati aggiunti e su quali clip, e quali marker non hanno trovato nessuna clip.
+4. Se molti marker non trovano clip, guarda i \`Start TC\` delle clip della giornata: se c'è uno sfasamento costante (per esempio il telefono avanti di qualche secondo rispetto alla camera) proponimi l'offset, ma non applicarlo senza chiedermelo.
+
+Non cambiare nient'altro nel progetto: niente timeline nuove, niente spostamenti di clip.
+
+\`\`\`python
+${toPY(s)}\`\`\`
+`;
+}
+const EXPORTS = [
+  ['prompt', 'Prompt per Claude', 'Da incollare in Claude con l’MCP di DaVinci Resolve collegato: mette i marker sulle clip e ti dice quali non hanno trovato una clip.', 'md', toPrompt, 'text/markdown'],
+  ['py', 'Script Python per DaVinci', 'Workspace › Console › Py3 e incolla, oppure salvalo in Workspace › Scripts. Marker sulle clip del Media Pool, al loro timecode.', 'py', toPY, 'text/x-python'],
+  ['edl', 'EDL dei marker (DaVinci)', 'Su una timeline con lo stesso timecode del girato: Timeline › Import › Timeline Markers from EDL. Marker sulla timeline, non sulle clip.', 'edl', toEDL, 'text/plain'],
+  ['fcpxml', 'FCPXML (Final Cut Pro)', 'File › Importa › XML: crea un progetto con i marker al loro timecode, da mettere sopra le clip sincronizzate.', 'fcpxml', toFCPXML, 'application/xml'],
+  ['csv', 'CSV', 'Per un foglio di calcolo, Premiere (con un convertitore di marker) o il montatore.', 'csv', toCSV, 'text/csv'],
+];
+function exportDlg() {
+  const s = P(), n = rows(s).length;
+  dialog(`${head('Esporta')}
+    <p class="hint">${parts(`${n} marker`, `${s.fps} fps`, 'timecode ora del giorno')}${s.open ? ' · <b>L’intervallo in corso non è incluso</b>' : ''}</p>
+    <div class="xl">${EXPORTS.map(([k, t, d, ext], i) => `<div class="xi${i ? '' : ' top'}"><div><b>${t}</b><span class="hint">${d}</span></div>
+      <div class="xb">${k === 'prompt' ? '<button class="pri" data-a="xcopy" data-k="prompt">Copia</button>' : ''}<button data-a="xdl" data-k="${k}"${n ? '' : ' disabled'}>.${ext}</button></div></div>`).join('')}</div>
+    <div class="dbtns"><button data-a="sjson">Scarica la sessione (JSON)</button><span class="sp"></span><button data-a="close">Chiudi</button></div>`, 'big');
+}
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: type + ';charset=utf-8'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+
+// ---------- schermo acceso mentre si segna ----------
+let lock = null;
+async function wake(on) {
+  try { if (on && !lock && navigator.wakeLock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } else if (!on && lock) { await lock.release(); lock = null; } } catch (e) { lock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.body.dataset.screen === 'sess') { wake(document.visibilityState === 'visible'); tick(); } });
+
+// ---------- azioni ----------
+const A = {
+  back: () => go('home'),
+  news: () => dialog(`${head('Nuova sessione')}<label>Titolo<input id="ns_t" autofocus placeholder="Spot, corto, giornata 3…"></label>
+    <div class="g2"><label>Giornata<input type="date" id="ns_d" value="${today()}"></label><label>Fotogrammi al secondo<select id="ns_f">${FPS.map(f => `<option${f === '25' ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>
+    <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="screate">Crea</button></div>`),
+  screate: () => { const s = fixS({title:$('#ns_t').value.trim() || 'Senza titolo', day:$('#ns_d').value || today(), fps:$('#ns_f').value}); S.sessions[s.id] = s; S.cur = s.id; save(); $('#dlg').close(); go('sess'); },
+  example: () => { const s = example(); S.sessions[s.id] = s; S.cur = s.id; save(); go('sess'); },
+  open: b => { S.cur = b.dataset.id; save(); go('sess'); },
+  sdel: b => { const s = S.sessions[b.dataset.id]; if (confirm(tr(`Eliminare «${s.title}» e i suoi ${s.marks.length} marker? Non si può annullare.`))) { delete S.sessions[s.id]; if (S.cur === s.id) S.cur = null; save(); renderHome(); } },
+  close: () => $('#dlg').close(),
+  mark: b => mark(b.dataset.id),
+  range,
+  edit: b => editMark(b.dataset.id),
+  mpre: b => { const s = P(), m = s.marks.find(x => x.id === $('#dlg').dataset.id); m.p = b.dataset.id; save(); editMark(m.id); },
+  mdel: b => { const s = P(); s.marks = s.marks.filter(m => m.id !== b.dataset.id); if (s.open === b.dataset.id) s.open = null; save(); $('#dlg').close(); toast(tr('Marker eliminato')); },
+  settings,
+  sync: () => { const s = P(), v = tc2s($('#camtc').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); s.off = +(v - rawTod()).toFixed(3); if (s.off > DAY / 2) s.off -= DAY; if (s.off < -DAY / 2) s.off += DAY; save(); settings(); toast(tr('Allineato alla camera')); },
+  unsync: () => { P().off = 0; save(); settings(); },
+  padd: () => { const s = P(), used = new Set(s.presets.map(p => p.color)); s.presets.push({id:uid(), name:'Marker', color:Object.keys(COLORS).find(c => !used.has(c)) || 'Blue'}); save(); settings(); },
+  pdel: b => { const s = P(); if (s.presets.length < 2) return; if (s.marks.some(m => m.p === b.dataset.id) && !confirm(tr('Alcuni marker usano questo pulsante: restano, ma diventano «Marker» blu. Eliminarlo?'))) return; s.presets = s.presets.filter(p => p.id !== b.dataset.id); save(); settings(); },
+  export: exportDlg,
+  xdl: b => { const s = P(), [, , , ext, fn, type] = EXPORTS.find(x => x[0] === b.dataset.k); download(fname(s, ext), fn(s), type); },
+  xcopy: async () => { try { await navigator.clipboard.writeText(toPrompt(P())); toast(tr('Prompt copiato: incollalo in Claude')); } catch (e) { download(fname(P(), 'md'), toPrompt(P()), 'text/markdown'); } },
+  sjson: () => download(fname(P(), 'json'), JSON.stringify({app:'segna', session:P()}, null, 1), 'application/json'),
+  imp: () => $('#impf').click(),
+  lang: () => switchLang($('#lang').value)
+};
+document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && !a.disabled && A[a.dataset.a]) A[a.dataset.a](a, e); });
+$('#lang').addEventListener('change', A.lang);
+$('#note').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mark(P().last && P().presets.some(p => p.id === P().last) ? P().last : P().presets[0].id); } });
+document.addEventListener('keydown', e => { // 1–9: i pulsanti, I: intervallo (da computer o con una tastiera bluetooth)
+  if (document.body.dataset.screen !== 'sess' || $('#dlg').open || e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const p = P().presets[+e.key - 1];
+  if (p && /^[1-9]$/.test(e.key)) { e.preventDefault(); mark(p.id); } else if (e.key.toLowerCase() === 'i') { e.preventDefault(); range(); }
+});
+$('#impf').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (d.app !== 'segna' || !Array.isArray(d.session?.marks)) throw 0;
+    const s = fixS({...d.session, id:uid()}); S.sessions[s.id] = s; save(); renderHome(); toast(tr('Sessione importata'));
+  } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Segna.')); }
+});
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+
+$('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
+setLang(localStorage.getItem('sg.lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
+go(sessionStorage.getItem('sg.screen') || 'home');
+if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+// self-check: timecode avanti e indietro, export dell'esempio coerenti
+console.assert(tc(at3(10, 42, 7) + 12 / 25, '25') === '10:42:07:12' && tc2s('10:42:07:12', '25') === at3(10, 42, 7) + 12 / 25 && tc2s('10420712', '25') === tc2s('10;42;07;12', '25')
+  && tc2s('25:00:00:00', '25') === null && tc2s('10:00:00:25', '25') === null && tc(-1, '25') === '23:59:59:00' && tc(3600.5, '23.976') === '01:00:00:12', 'segna tc self-check failed');
+function at3(h, m, s) { return h * 3600 + m * 60 + s; }
+console.assert((() => { const s = example(), e = toEDL(s), x = toFCPXML(s), c = toCSV(s), py = toPY(s);
+  return e.includes('001  001      V     C        09:12:04:10 09:12:04:11') && /\|C:ResolveColorCyan \|M:[^|]+ - Barca/.test(e) && e.includes('|D:1150')
+    && x.includes('<marker start="828110/25s"') && (x.match(/<marker /g) || []).length === 7 && c.split('\r\n').length === 8 && /09:26:40:05,09:27:26:05,1150,[^,]+,Cyan/.test(c)
+    && py.includes('"color": "Green"') && py.includes('"note": "Ciak 4/3'); })(), 'segna export self-check failed');
