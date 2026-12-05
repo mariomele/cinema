@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 90 360 332">
-<polygon fill="#efebe2" points="404,98 398,114 407,129 397,144 404,160 84,160 90,144 81,129 91,114 84,98"/>
-<polygon fill="#f2c230" points="432,182 421,198 430,213 424,228 433,244 112,244 123,228 114,213 120,198 111,182"/>
-<polygon fill="#5aa6e8" points="412,266 417,282 408,297 418,312 411,328 94,328 89,312 98,297 88,282 95,266"/>
-<polygon fill="#e8513a" points="401,350 397,366 405,381 394,396 402,412 123,412 127,396 119,381 130,366 122,350"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 66 356 356">
+<defs><clipPath id="lo"><rect x="96" y="196" width="320" height="44" rx="6"/></clipPath><clipPath id="up"><rect x="96" y="140" width="320" height="44" rx="6"/></clipPath></defs>
+<g clip-path="url(#lo)"><rect x="96" y="196" width="320" height="44" fill="#ecebe8"/>
+<g fill="#0c0c0d"><polygon points="140,196 186,196 166,240 120,240"/><polygon points="232,196 278,196 258,240 212,240"/><polygon points="324,196 370,196 350,240 304,240"/></g></g>
+<g transform="rotate(-13 100 190)"><g clip-path="url(#up)"><rect x="96" y="140" width="320" height="44" fill="#ecebe8"/>
+<g fill="#0c0c0d"><polygon points="120,140 166,140 186,184 140,184"/><polygon points="212,140 258,140 278,184 232,184"/><polygon points="304,140 350,140 370,184 324,184"/></g></g></g>
+<circle cx="108" cy="190" r="9" fill="#0c0c0d"/>
+<rect x="96" y="252" width="320" height="164" rx="10" fill="#1b1b1c"/>
+<rect x="112" y="268" width="140" height="132" rx="3" fill="#e8513a"/>
+<rect x="262" y="268" width="138" height="61" rx="3" fill="#f2c230"/>
+<rect x="262" y="339" width="64" height="61" rx="3" fill="#5aa6e8"/>
+<rect x="336" y="339" width="64" height="61" rx="3" fill="#7ccf6a"/>
 </svg>

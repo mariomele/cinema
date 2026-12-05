@@ -121,6 +121,13 @@ The world is set on the hub only. The apps keep their own UIs; the shared pieces
 
 A single column, `max-width: 1080px`, side padding `max(18px, env(safe-area-inset-left))`. Language select top right, wordmark, lead, then the sheet: four columns, cells at least 172px tall, outer 1px border. Under 700px: two columns, cells at least 150px; big cells, Marker and the Production Report band take the full width. Below the sheet, after a hairline, a two-up section (data chain; on-device facts), then the install steps with drawn phones, then the footer.
 
+## Logo
+A clapperboard on the near-black rounded square: two sticks in Ink with dark diagonal stripes, the top one open at -13deg, over a slate whose body is a small bento of four app colours (red, yellow, blue, green). Files: `assets/favicon.svg` and `assets/logo.svg` (512, with ground), `assets/logo-mark.svg` (no ground, for dark backgrounds), `assets/apple-touch-icon.png` (180, square, iOS rounds it), `assets/favicon-32.png`.
+
+## Pages
+- **Presentation** (`index.html`): wordmark, lead, the primary "Apri l'app" button (Ink fill, Case text, 48px, arrow that shifts 3px on hover), the contact sheet, data chain, install steps.
+- **App home** (`app/`): a bar with "‹ CINEMA" back to the presentation and the language select; "Progetti" (h1) with the shared project list as hairline cells (title, production and dates in Mute, icons of the apps that hold the project, Edit and Delete as quiet text links), an inline form (no modal) for new or edited projects, and "Trovati nelle app" for titles found in the apps; then "Strumenti", all ten tools as equal tinted cells.
+
 ## Components
 
 ### Frame Cell (primary action)

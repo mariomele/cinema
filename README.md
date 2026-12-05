@@ -4,6 +4,10 @@ Una raccolta di app utili sul set 🎥
 Sito: https://mariomele.github.io/cinema/
 
 ## La home
+La home ha due pagine. La pagina di presentazione ([`index.html`](index.html)) dice cos'è Cinema, mostra le dieci app e spiega come installarle; il pulsante «Apri l'app» porta alla home dell'app ([`app/`](app/)), dove ci sono i tuoi progetti e tutti gli strumenti.
+
+**Progetti condivisi.** Un progetto si crea una volta sola e vale per tutte le app: l'elenco sta in [`assets/progetti.js`](assets/progetti.js) (chiave `cinema.progetti.v1` nel browser, i dati restano sul telefono). Per ogni progetto la home dell'app mostra in quali app ci sono già i suoi dati, riconoscendolo dal titolo, e propone di aggiungere i progetti trovati nelle app. Per ora ogni app tiene ancora il suo elenco: il passo successivo è farle lavorare tutte sul progetto scelto qui. Le dieci app (nome, icona, colore, descrizione nelle 7 lingue) sono in [`assets/apps.js`](assets/apps.js), usato da entrambe le pagine.
+
 La pagina iniziale mette le dieci app nell'ordine in cui si usano, dallo spoglio al montaggio: Breakdown & Stripboard → Budget → Location Scout → Shot List & Storyboard → Call Sheet → Script Supervisor → Camera Report → Continuity → Marker → Production Report. Le app sono disposte come un provino a contatto scuro, in una griglia a tessere (bento): ogni app è un fotogramma con il suo numero (A001…A010) e il colore solo nell'icona; le app che passano i dati alle altre hanno le tessere grandi e dicono a chi li passano. Sotto la lista ci sono due blocchi: come passano i dati (una giornata del piano diventa un call sheet; note di edizione e marker finiscono sulle clip di DaVinci Resolve) e cosa vuol dire che restano sul telefono (offline, installabili, senza account, sette lingue).
 
 In ogni app, nella schermata iniziale, il pulsante **‹ Cinema** in alto a sinistra riporta a questa pagina. Dentro un progetto lo stesso pulsante torna indietro alla schermata iniziale dell'app.
