@@ -167,10 +167,11 @@ function range() {
 }
 
 // ---------- dialoghi ----------
-function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } } // sul telefono la tastiera si apre solo dove serve
+function dialog(html, cls = '') { camStop(); const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } } // sul telefono la tastiera si apre solo dove serve
 const head = t => `<div class="dh"><h2>${t}</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>`;
 const colorOpts = c => Object.keys(COLORS).map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${CNAME[k]}</option>`).join('');
-$('#dlg').addEventListener('close', () => { if (LTC.on) { LTC.stop(); LTC.msg = ''; } if (document.body.dataset.screen === 'sess') render(); else renderHome(); });
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'tcCan') e.target.classList.toggle('zoom'); });
+$('#dlg').addEventListener('close', () => { camStop(); if (LTC.on) { LTC.stop(); LTC.msg = ''; } if (document.body.dataset.screen === 'sess') render(); else renderHome(); });
 
 function editMark(id) {
   const s = P(), m = s.marks.find(x => x.id === id); if (!m) return;
@@ -205,7 +206,7 @@ function settings() {
       <label>Camera o rullo<input data-sf="reel" value="${esc(s.reel)}" placeholder="A001"></label></div>
     <p class="hint">Gli fps devono essere quelli del girato. Camera o rullo è facoltativo: se lo scrivi, lo script mette i marker solo sulle clip che lo hanno nel nome o nel reel.</p>
     <p class="lbl">Sincronizza con la camera</p>
-    <div class="sync"><input id="camtc" class="mono" inputmode="numeric" placeholder="TC della camera, es. 10:42:07:12"><button data-a="sync">Allinea adesso</button>${s.off ? '<button data-a="unsync">Azzera</button>' : ''}</div>
+    <div class="sync"><input id="camtc" class="mono" inputmode="numeric" placeholder="TC della camera, es. 10:42:07:12"><button data-a="sync">Allinea adesso</button><button data-a="photo">Foto del display</button>${s.off ? '<button data-a="unsync">Azzera</button>' : ''}</div>
     <div class="sync"><button data-a="ltc"${LTC.on ? ' class="live"' : ''}>${LTC.on ? 'Ferma l’ascolto' : 'Leggi l’LTC dal microfono'}</button><span id="ltcst" class="hint">${esc(LTC.msg)}</span></div>
     <p class="hint">${parts(s.off ? `Scarto attuale ${s.off > 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s` : 'Ora segue l’orologio del telefono', 'scrivi il timecode che vedi sulla camera e tocca «Allinea adesso» nello stesso istante')}</p>
     <p class="hint">Con l’LTC: collega l’uscita timecode della camera, del registratore o di un generatore all’ingresso microfono del telefono (con un adattatore), oppure avvicina il telefono al suo altoparlante. Bastano due secondi di segnale.</p>
@@ -407,6 +408,8 @@ function ltcDecoder(sr, fps, onFrame) {
 }
 const LTC = {on:false, msg:'', stop:null};
 const midnight = ms => new Date(ms).setHours(0, 0, 0, 0);
+const todAt = ms => (ms - midnight(ms)) / 1000;
+const setOff = (s, o) => { s.off = +(o > DAY / 2 ? o - DAY : o < -DAY / 2 ? o + DAY : o).toFixed(3); save(); };
 async function ltcStart() {
   const s = P(), n = nom(s.fps), say = m => { LTC.msg = m; const el = $('#ltcst'); if (el) el.textContent = m; };
   let stream, ctx;
@@ -430,7 +433,7 @@ async function ltcStart() {
     say(tr(`Ricevo ${pad(t.h)}:${pad(t.m)}:${pad(t.s)}:${pad(t.f)}`));
     if (offs.length >= 25) {
       const o = offs.sort((a, b) => a - b)[12];
-      s.off = +(o > DAY / 2 ? o - DAY : o < -DAY / 2 ? o + DAY : o).toFixed(3); save();
+      setOff(s, o);
       stop(); LTC.msg = ''; toast(tr('Allineato all’LTC')); if ($('#dlg').open) settings();
     }
   });
@@ -439,6 +442,50 @@ async function ltcStart() {
   const timer = setTimeout(() => { if (!seen) say(tr('Nessun LTC: controlla il cavo e il volume')); }, 6000);
   function stop() { clearTimeout(timer); proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop()); ctx.close(); LTC.on = false; LTC.stop = null; }
   LTC.on = true; LTC.stop = stop; LTC.msg = tr('In ascolto…'); settings();
+}
+
+// ---------- TC da una foto del display: l'istante dello scatto è noto al millisecondo, l'OCR legge HH:MM:SS:FF sulla foto ----------
+// Tesseract.js e il modello inglese sono quelli già nella cartella di Script Supervisor (stessa origine): niente doppione da 11 MB.
+// shortcut: offline solo dopo il primo uso (il service worker li tiene quando passano); precaricarli se serve dal primo giorno senza rete
+const TESS = new URL('../supervisor/vendor/tess/', location.href).href;
+let ocrWorker = null, camStream = null, shotAt = 0;
+const loadTess = () => window.Tesseract ? Promise.resolve() : new Promise((res, rej) => { const el = document.createElement('script'); el.src = TESS + 'tesseract.min.js'; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+function tcInText(txt, fps) { // O→0, I/l/|→1; con o senza separatori
+  const t = String(txt).replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+  const m = t.match(/(\d{2})\s*[:;.,]\s*(\d{2})\s*[:;.,]\s*(\d{2})\s*[:;.,]\s*(\d{2})/) || t.replace(/\s/g, '').match(/(\d{2})(\d{2})(\d{2})(\d{2})/);
+  return m && tc2s(m.slice(1).join(':'), fps) != null ? m.slice(1).join(':') : null;
+}
+async function ocrTC(canvas, fps) {
+  if ('TextDetector' in window) try { const r = await new TextDetector().detect(canvas); const v = tcInText(r.map(x => x.rawValue).join(' '), fps); if (v) return v; } catch (e) {}
+  await loadTess();
+  ocrWorker ??= await Tesseract.createWorker('eng', 1, {workerPath:TESS + 'worker.min.js', corePath:TESS, langPath:TESS.slice(0, -1), workerBlobURL:false});
+  // copia ingrandita in grigi, poi il negativo: i display LCD/LED hanno spesso cifre chiare su fondo scuro
+  const w = Math.min(2000, canvas.width * 2), h = Math.round(canvas.height * w / canvas.width), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)'; g.drawImage(canvas, 0, 0, w, h);
+  for (const inv of [false, true]) { if (inv) { g.filter = 'invert(1)'; g.drawImage(c, 0, 0); } const v = tcInText((await ocrWorker.recognize(c)).data.text, fps); if (v) return v; }
+  return null;
+}
+function camStop() { camStream?.getTracks().forEach(t => t.stop()); camStream = null; }
+async function photoDlg() {
+  dialog(`${head('TC da una foto')}
+    <div class="tcph"><video id="tcVid" playsinline autoplay muted></video><canvas id="tcCan" hidden></canvas></div>
+    <button class="pri big" data-a="tcshot">Scatta</button>
+    <div id="tcRead" hidden><p class="hint" id="tcOcr">Leggo il TC nella foto…</p>
+      <label class="sr" for="tcv">Timecode nella foto</label><input id="tcv" class="mono big" inputmode="numeric" placeholder="HH:MM:SS:FF" autocomplete="off">
+      <div class="dbtns"><button data-a="photo">Rifai</button><span class="sp"></span><button class="pri" data-a="tcok">Allinea</button></div></div>
+    <p class="hint">Inquadra il display del timecode: camera, registratore, Tentacle o ciak digitale. L’ora dello scatto è precisa; la lettura sta entro qualche fotogramma. Tocca la foto per ingrandirla.</p>
+    <div class="dbtns"><button data-a="settings">Indietro</button></div>`, 'big');
+  try { camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}}, audio:false}); const v = $('#tcVid'); if (v) v.srcObject = camStream; else camStop(); }
+  catch (e) { toast(tr('Fotocamera non disponibile: controlla i permessi del browser')); }
+}
+async function tcShot(b) {
+  const v = $('#tcVid'), c = $('#tcCan'); if (!v?.videoWidth) return;
+  shotAt = Date.now(); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  camStop(); v.hidden = true; c.hidden = false; b.hidden = true; $('#tcRead').hidden = false;
+  let r = null; try { r = await ocrTC(c, P().fps); } catch (e) {}
+  const inp = $('#tcv'), msg = $('#tcOcr'); if (!inp) return;
+  if (r && !inp.value) { inp.value = r; msg.textContent = tr('Ho letto questo TC: controllalo sulla foto e correggilo se serve.'); navigator.vibrate?.(15); }
+  else if (!r) { msg.textContent = tr('Non riesco a leggerlo: scrivi il TC che vedi nella foto.'); inp.focus(); }
 }
 
 // ---------- schermo acceso mentre si segna ----------
@@ -465,8 +512,11 @@ const A = {
   mpre: b => { const s = P(), m = s.marks.find(x => x.id === $('#dlg').dataset.id); m.p = b.dataset.id; save(); editMark(m.id); },
   mdel: b => { const s = P(); s.marks = s.marks.filter(m => m.id !== b.dataset.id); if (s.open === b.dataset.id) s.open = null; save(); $('#dlg').close(); toast(tr('Marker eliminato')); },
   settings,
-  sync: () => { const s = P(), v = tc2s($('#camtc').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); s.off = +(v - rawTod()).toFixed(3); if (s.off > DAY / 2) s.off -= DAY; if (s.off < -DAY / 2) s.off += DAY; save(); settings(); toast(tr('Allineato alla camera')); },
+  sync: () => { const s = P(), v = tc2s($('#camtc').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); setOff(s, v - rawTod()); settings(); toast(tr('Allineato alla camera')); },
   unsync: () => { P().off = 0; save(); settings(); },
+  photo: photoDlg,
+  tcshot: b => tcShot(b),
+  tcok: () => { const s = P(), v = tc2s($('#tcv').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); setOff(s, v - todAt(shotAt)); settings(); toast(tr('Allineato alla foto')); },
   ltc: () => { if (LTC.on) { LTC.stop(); LTC.msg = ''; settings(); } else ltcStart(); },
   padd: () => { const s = P(), used = new Set(s.presets.map(p => p.color)); s.presets.push({id:uid(), name:'Marker', color:Object.keys(COLORS).find(c => !used.has(c)) || 'Blue'}); save(); settings(); },
   pdel: b => { const s = P(); if (s.presets.length < 2) return; if (s.marks.some(m => m.p === b.dataset.id) && !confirm(tr('Alcuni marker usano questo pulsante: restano, ma diventano «Marker» blu. Eliminarlo?'))) return; s.presets = s.presets.filter(p => p.id !== b.dataset.id); save(); settings(); },
@@ -522,3 +572,4 @@ function ltcSignal(sr, fps, start, count) { // generatore di prova: count fotogr
 }
 console.assert(['25', '24', '29.97'].every(fps => { const got = [], x = ltcSignal(48000, fps, at3(10, 42, 7) + 12 / nom(fps), 6); ltcDecoder(48000, fps, t => got.push(`${pad(t.h)}:${pad(t.m)}:${pad(t.s)}:${pad(t.f)}`))(x);
   return got.length === 6 && got[0] === '10:42:07:12' && got[5] === '10:42:07:17'; }), 'marker ltc self-check failed');
+console.assert(tcInText('TC 1O:42:O7:12 REC', '25') === '10:42:07:12' && tcInText('10 42 07 12', '25') === '10:42:07:12' && tcInText('25:00:00:00', '25') === null && tcInText('10:42:07:27', '25') === null, 'marker ocr self-check failed');

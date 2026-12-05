@@ -118,3 +118,8 @@ dialog h2{display:flex;align-items:center;gap:8px;font:700 28px/1 BC,"Arial Narr
 @media (hover:none){.pad kbd{display:none}}
 .sync .live{background:#c43d27;border-color:#c43d27;color:#fff;font-weight:700}
 #ltcst{align-self:center;margin:0;font-variant-numeric:tabular-nums}
+.tcph{overflow:auto;border-radius:12px;background:#000;margin-top:12px;max-height:55vh}
+.tcph video,.tcph canvas{display:block;width:100%}
+.tcph canvas.zoom{width:250%}
+button.big{width:100%;min-height:52px;margin-top:10px;font-size:16px}
+input.big{font-size:22px;text-align:center}
