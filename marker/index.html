@@ -38,10 +38,13 @@
 </section>
 <main id="sess" class="screen" data-on="sess">
   <div class="clock"><output id="tc" class="notr" aria-live="off">00:00:00:00</output><p id="tcinfo" class="hint"></p></div>
+  <div class="clipf"><label for="clip">Nome file</label><button data-a="cprev" aria-label="Clip precedente">−</button><input id="clip" class="mono notr" autocapitalize="characters" autocomplete="off" placeholder="es. A001C007"><button data-a="cnext" aria-label="Clip successiva">+</button></div>
   <label class="sr" for="note">Nota per il prossimo marker</label>
   <input id="note" type="text" placeholder="Nota per il prossimo marker (facoltativa)" autocomplete="off">
+  <div id="pend" class="pend" role="status" hidden></div>
   <div id="pads" class="pads"></div>
   <button id="range" data-a="range" class="range">Inizia intervallo</button>
+  <button data-a="pads" class="edp">Modifica pulsanti</button>
   <div id="mlist" class="mlist"></div>
 </main>
 <dialog id="dlg" tabindex="-1"></dialog>

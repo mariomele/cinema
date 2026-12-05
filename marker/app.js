@@ -87,7 +87,7 @@ const S = (() => { try { const s = JSON.parse((localStorage.getItem(KEY) || loca
 const save = () => { const s = P(); if (s) s.upd = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); };
 const P = () => S.sessions[S.cur];
 const fixS = s => ({id:uid(), title:'Senza titolo', day:today(), fps:'25', reel:'', off:0, presets:PRESETS(), marks:[], open:null, last:null, upd:Date.now(), ...s});
-const preset = (s, id) => s.presets.find(p => p.id === id) || {name:'Marker', color:'Blue'};
+const preset = (s, id) => id == null ? {name:'Intervallo', color:'Sand'} : s.presets.find(p => p.id === id) || {name:'Marker', color:'Blue'}; // null = intervallo ancora senza tipo
 const sorted = s => [...s.marks].sort((a, b) => a.t - b.t);
 
 function example() {
@@ -103,7 +103,8 @@ function example() {
     [at(10, 21, 55, 20), 12, rev, 'Fuoco morbido sul primo piano del guardiano'],
     [at(10, 40, 8, 3), 0, ok, 'Sc. 5 — piano sequenza riuscito al primo colpo'],
   ].map(([t, d, p, note]) => ({id:uid(), t, d, p, note}));
-  s.last = ok;
+  s.marks.forEach((m, i) => { m.clip = `A001C${pad(i + 3, 3)}`; });
+  s.clip = 'A001C010'; s.last = ok;
   return s;
 }
 
@@ -117,10 +118,11 @@ function render() {
   const s = P(), sc = document.body.dataset.screen;
   $('#ttl').textContent = sc === 'sess' && s ? s.title : 'Marker';
   if (sc === 'home') return renderHome();
-  renderPads(); renderList(); tick();
+  $('#clip').value = s.clip || ''; renderPads(); renderList(); tick();
 }
 function renderHome() {
   const list = Object.values(S.sessions).sort((a, b) => b.upd - a.upd);
+  document.body.classList.toggle('none', !list.length);
   const day = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? '' : x.toLocaleDateString(LOCALE[LANG], {weekday:'short', day:'numeric', month:'short', year:'numeric'}); };
   $('#slist').innerHTML = list.length ? list.map(s => `<article class="proj"><button class="open" data-a="open" data-id="${s.id}"><span class="ver">${parts(`${s.marks.length} marker`, `${s.fps} fps`)}</span>
       <h3 class="notr">${esc(s.title)}</h3><span class="meta">${parts(esc(day(s.day)), s.reel && `<span class="notr">${esc(s.reel)}</span>`)}</span></button>
@@ -132,11 +134,13 @@ function renderPads() {
   $('#pads').innerHTML = s.presets.map((p, i) => `<button class="pad" data-a="mark" data-id="${p.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"${i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''}><b>${esc(p.name)}</b>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`).join('');
 }
 function renderList() {
-  const s = P(), list = sorted(s).reverse();
+  const s = P(), list = sorted(s).reverse(), q = pending(s);
+  $('#pend').hidden = !q; $('#pads').classList.toggle('assign', !!q);
+  if (q) $('#pend').innerHTML = `<p>${parts(`Intervallo di ${hms(q.d)}`, 'che tipo era?')}</p><button data-a="later">Più tardi</button>`;
   $('#mlist').innerHTML = list.length ? `<p class="lbl">${parts(`${list.length} marker`, 'tocca per modificare')}</p>` + list.map(m => {
     const p = preset(s, m.p), open = s.open === m.id;
     return `<button class="mk${open ? ' live' : ''}" data-a="edit" data-id="${m.id}" style="--c:${COLORS[p.color] || COLORS.Blue}"><span class="t notr">${tc(m.t, s.fps)}</span>
-      <span class="b"><b>${esc(p.name)}</b>${open ? ' <i>in corso</i>' : m.d ? ` <i class="notr">${hms(m.d)}</i>` : ''}${m.note ? `<span class="n notr">${esc(m.note)}</span>` : ''}</span></button>`;
+      <span class="b"><b>${esc(p.name)}</b>${open ? ' <i>in corso</i>' : m.d ? ` <i class="notr">${hms(m.d)}</i>` : ''}${m.p == null && !open ? ' <i class="todo">da assegnare</i>' : ''}${m.clip ? ` <i class="notr">${esc(m.clip)}</i>` : ''}${m.note ? `<span class="n notr">${esc(m.note)}</span>` : ''}</span></button>`;
   }).join('') : `<p class="empty">Ancora nessun marker. Tocca un pulsante colorato quando succede qualcosa da ritrovare in montaggio.</p>`;
 }
 let clockT = 0;
@@ -145,31 +149,47 @@ function tick() {
   const s = P(); if (document.body.dataset.screen !== 'sess' || !s) return;
   $('#tc').value = tc(tod(s), s.fps);
   const o = s.open && s.marks.find(m => m.id === s.open);
-  const r = $('#range'), want = o ? `Chiudi intervallo · ${hms(tod(s) - o.t)}` : 'Inizia intervallo';
-  if (r.dataset.t !== want) { r.dataset.t = want; r.innerHTML = o ? parts('Chiudi intervallo', `<span class="notr">${hms(tod(s) - o.t)}</span>`) : 'Inizia intervallo'; r.classList.toggle('live', !!o); }
-  const info = parts(`${s.fps} fps`, 'ora del giorno', s.off ? `sincronizzato ${s.off > 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s` : 'orologio del telefono');
+  const r = $('#range'), want = o ? hms(tod(s) - o.t) : '-';
+  if (r.dataset.t !== want) {
+    r.dataset.t = want; r.classList.toggle('live', !!o);
+    r.innerHTML = (o ? parts('Chiudi intervallo', `<span class="notr">${want}</span>`) : 'Inizia intervallo') + '<kbd class="notr">I</kbd>';
+  }
+  const info = parts(`${s.fps} fps`, 'ora del giorno') + ' ' + (synced(s) ? `<span class="ok">${parts(`sincronizzato ${s.off >= 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s`)}</span>` : '<button class="warn" data-a="settings">Non sincronizzato · tocca per allineare</button>');
   if ($('#tcinfo').dataset.t !== info) { $('#tcinfo').dataset.t = info; $('#tcinfo').innerHTML = info; }
   clockT = requestAnimationFrame(tick);
 }
 
 // ---------- marker ----------
+const incClip = v => String(v || '').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, +m + 1)).padStart(m.length, '0')); // C0012 → C0013, come in Script Supervisor
+const decClip = v => String(v || '').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, +m - 1)).padStart(m.length, '0'));
+const nextP = s => s.last && s.presets.some(p => p.id === s.last) ? s.last : s.presets[0].id;
+const synced = s => !!(s.syncAt || s.off);
 function mark(pid, d = 0) {
-  const s = P(), n = $('#note'), m = {id:uid(), t:tod(s), d, p:pid, note:n.value.trim()};
+  const s = P(), n = $('#note'), m = {id:uid(), t:tod(s), d, p:pid, note:n.value.trim(), clip:s.clip || ''};
   s.marks.push(m); s.last = pid; n.value = ''; save(); renderList();
   navigator.vibrate?.(25);
-  toast(`${preset(s, pid).name} · ${tc(m.t, s.fps)}`);
+  const el = $(`#pads [data-id="${pid}"]`); if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+  toast(`${tr(preset(s, pid).name)} · ${tc(m.t, s.fps)}`, () => { s.marks = s.marks.filter(x => x !== m); if (s.open === m.id) s.open = null; save(); renderList(); });
   return m;
 }
+// l'intervallo si apre e si chiude senza tipo: se era buono o no si sa solo alla fine, quindi il tipo si sceglie dopo
+const pending = s => s.pend && !s.open && s.marks.find(m => m.id === s.pend && m.p == null);
 function range() {
   const s = P(), o = s.open && s.marks.find(m => m.id === s.open);
-  if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; save(); renderList(); navigator.vibrate?.([20, 40, 20]); return toast(tr(`Intervallo chiuso · ${hms(o.d)}`)); }
-  s.open = mark(s.last && s.presets.some(p => p.id === s.last) ? s.last : s.presets[0].id).id; save(); renderList();
+  if (o) { o.d = Math.max(1 / nom(s.fps), tod(s) - o.t); s.open = null; if (o.p == null) s.pend = o.id; if (s.clip) s.clip = incClip(s.clip); save(); $('#clip').value = s.clip || ''; renderList(); navigator.vibrate?.([20, 40, 20]); return toast(tr(`Intervallo chiuso · ${hms(o.d)}`)); }
+  const n = $('#note'), m = {id:uid(), t:tod(s), d:0, p:null, note:n.value.trim(), clip:s.clip || ''};
+  s.marks.push(m); s.open = m.id; s.pend = null; n.value = ''; save(); renderList(); navigator.vibrate?.(25);
+  toast(tr('Intervallo iniziato'), () => { s.marks = s.marks.filter(x => x !== m); if (s.open === m.id) s.open = null; save(); renderList(); });
+}
+function tapPad(pid) { // con un intervallo da assegnare, il pulsante gli dà il tipo invece di creare un marker
+  const s = P(), q = pending(s); if (!q) return mark(pid);
+  q.p = pid; s.last = pid; s.pend = null; save(); renderList(); navigator.vibrate?.(25);
+  toast(`${tr(preset(s, pid).name)} · ${hms(q.d)}`, () => { q.p = null; s.pend = q.id; save(); renderList(); });
 }
 
 // ---------- dialoghi ----------
 function dialog(html, cls = '') { camStop(); const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } } // sul telefono la tastiera si apre solo dove serve
 const head = t => `<div class="dh"><h2>${t}</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>`;
-const colorOpts = c => Object.keys(COLORS).map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${CNAME[k]}</option>`).join('');
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'tcCan') e.target.classList.toggle('zoom'); });
 $('#dlg').addEventListener('close', () => { camStop(); if (LTC.on) { LTC.stop(); LTC.msg = ''; } if (document.body.dataset.screen === 'sess') render(); else renderHome(); });
 
@@ -178,8 +198,9 @@ function editMark(id) {
   dialog(`${head('Marker')}
     <div class="pchips">${s.presets.map(p => `<button data-a="mpre" data-id="${p.id}" style="--c:${COLORS[p.color]}"${p.id === m.p ? ' aria-pressed="true"' : ''}><span>${esc(p.name)}</span></button>`).join('')}</div>
     <label>Nota<textarea data-mf="note" rows="3">${esc(m.note)}</textarea></label>
+    <label>Nome file<input data-mf="clip" class="mono notr" value="${esc(m.clip || '')}" autocapitalize="characters" autocomplete="off" placeholder="A001C007"></label>
     <div class="g2"><label>Timecode<input data-mf="t" class="mono" inputmode="numeric" value="${tc(m.t, s.fps)}"></label>
-      <label>Fine (vuota = marker di un fotogramma)<input data-mf="out" class="mono" inputmode="numeric" value="${m.d && s.open !== m.id ? tc(m.t + m.d, s.fps) : ''}"${s.open === m.id ? ' disabled' : ''}></label></div>
+      <label>Fine dell’intervallo (vuota = marker singolo)<input data-mf="out" class="mono" inputmode="numeric" value="${m.d && s.open !== m.id ? tc(m.t + m.d, s.fps) : ''}"${s.open === m.id ? ' disabled' : ''}></label></div>
     <div class="dbtns"><button class="dl" data-a="mdel" data-id="${m.id}">Elimina</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`);
   $('#dlg').dataset.id = id;
 }
@@ -189,40 +210,56 @@ $('#dlg').addEventListener('change', e => {
   if (el.dataset.mf && m) {
     const f = el.dataset.mf;
     if (f === 'note') m.note = el.value.trim();
+    if (f === 'clip') m.clip = el.value.trim();
     if (f === 't') { const v = tc2s(el.value, s.fps); if (v == null) { el.value = tc(m.t, s.fps); return toast(tr('Timecode non valido')); } m.t = v; }
     if (f === 'out') { if (!el.value.trim()) m.d = 0; else { const v = tc2s(el.value, s.fps); if (v == null || wrap(v - m.t) > DAY / 2) { el.value = m.d ? tc(m.t + m.d, s.fps) : ''; return toast(tr('La fine deve venire dopo l’inizio')); } m.d = wrap(v - m.t); } }
     return save();
   }
-  if (el.dataset.sf) { s[el.dataset.sf] = el.dataset.sf === 'title' ? el.value.trim() || 'Senza titolo' : el.value; save(); return settings(); }
-  if (el.dataset.pf) { const p = s.presets.find(x => x.id === el.closest('[data-pid]').dataset.pid); p[el.dataset.pf] = el.dataset.pf === 'name' ? el.value.trim() || 'Marker' : el.value; save(); return settings(); }
+  // niente nuovo disegno del dialogo: il fuoco resta dov'è
+  if (el.dataset.sf === 'fps' && s.marks.length && !confirm(tr('Cambiare gli fps? I marker restano alla stessa ora, ma il loro fotogramma si ricalcola.'))) { el.value = s.fps; return; }
+  if (el.dataset.sf) { s[el.dataset.sf] = el.dataset.sf === 'title' ? el.value.trim() || 'Senza titolo' : el.value; return save(); }
+  if (el.dataset.pf) { s.presets.find(x => x.id === el.closest('[data-pid]').dataset.pid).name = el.value.trim() || 'Marker'; return save(); }
 });
 
 function settings() {
   const s = P();
   dialog(`${head('Sessione')}
+    <p class="lbl">Sincronizza con la camera</p>
+    <p class="state${synced(s) ? ' ok' : ''}">${synced(s) ? parts(`Sincronizzato: scarto ${s.off >= 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s`) : 'Non sincronizzato: il timecode segue l’orologio del telefono.'}</p>
+    <div class="sync"><button class="pri" data-a="photo">Foto del display</button><button data-a="ltc"${LTC.on ? ' class="live"' : ''}>${LTC.on ? 'Ferma l’ascolto' : 'Leggi l’LTC dal microfono'}</button>${synced(s) ? '<button data-a="unsync">Azzera</button>' : ''}<span id="ltcst" class="hint">${esc(LTC.msg)}</span></div>
+    <p class="hint">Foto: inquadra il display del timecode e scatta, è il modo più preciso. LTC: collega l’uscita timecode di camera, registratore o generatore all’ingresso microfono (con un adattatore), oppure avvicina il telefono al suo altoparlante.</p>
+    <p class="lbl">Oppure a mano</p>
+    <div class="sync" id="manual"><input id="camtc" class="mono" inputmode="numeric" placeholder="TC che vedi ora sulla camera, es. 10:42:07"><button data-a="sync">Prepara</button></div>
+    <p class="hint">Scrivi il TC che vedi e tocca «Prepara»: Marker ti mostra un TC di qualche secondo dopo. Tocca «Adesso» quando la camera ci arriva.</p>
+    <p class="lbl">Sessione</p>
     <label>Titolo<input data-sf="title" value="${esc(s.title)}"></label>
     <div class="g3"><label>Giornata<input type="date" data-sf="day" value="${esc(s.day)}"></label>
       <label>Fotogrammi al secondo<select data-sf="fps">${FPS.map(f => `<option${f === s.fps ? ' selected' : ''}>${f}</option>`).join('')}</select></label>
       <label>Camera o rullo<input data-sf="reel" value="${esc(s.reel)}" placeholder="A001"></label></div>
     <p class="hint">Gli fps devono essere quelli del girato. Camera o rullo è facoltativo: se lo scrivi, lo script mette i marker solo sulle clip che lo hanno nel nome o nel reel.</p>
-    <p class="lbl">Sincronizza con la camera</p>
-    <div class="sync"><input id="camtc" class="mono" inputmode="numeric" placeholder="TC della camera, es. 10:42:07:12"><button data-a="sync">Allinea adesso</button><button data-a="photo">Foto del display</button>${s.off ? '<button data-a="unsync">Azzera</button>' : ''}</div>
-    <div class="sync"><button data-a="ltc"${LTC.on ? ' class="live"' : ''}>${LTC.on ? 'Ferma l’ascolto' : 'Leggi l’LTC dal microfono'}</button><span id="ltcst" class="hint">${esc(LTC.msg)}</span></div>
-    <p class="hint">${parts(s.off ? `Scarto attuale ${s.off > 0 ? '+' : '−'}${Math.abs(s.off).toFixed(2)} s` : 'Ora segue l’orologio del telefono', 'scrivi il timecode che vedi sulla camera e tocca «Allinea adesso» nello stesso istante')}</p>
-    <p class="hint">Con l’LTC: collega l’uscita timecode della camera, del registratore o di un generatore all’ingresso microfono del telefono (con un adattatore), oppure avvicina il telefono al suo altoparlante. Bastano due secondi di segnale.</p>
     <p class="lbl">Pulsanti</p>
-    <div class="plist">${s.presets.map(p => `<div class="prow" data-pid="${p.id}"><i style="--c:${COLORS[p.color]}"></i><label class="sr" for="pn${p.id}">Nome</label><input id="pn${p.id}" data-pf="name" value="${esc(p.name)}" class="notr">
-      <label class="sr" for="pc${p.id}">Colore</label><select id="pc${p.id}" data-pf="color">${colorOpts(p.color)}</select><button class="x" data-a="pdel" data-id="${p.id}" aria-label="Elimina pulsante"${s.presets.length < 2 ? ' disabled' : ''}>✕</button></div>`).join('')}</div>
-    <div class="dbtns"><button data-a="padd"${s.presets.length >= 12 ? ' disabled' : ''}>+ Pulsante</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`, 'big');
+    <button data-a="pads">Modifica pulsanti</button>
+    <div class="dbtns"><span class="sp"></span><button class="pri" data-a="close">Chiudi</button></div>`, 'big');
+}
+function padsDlg() {
+  const s = P();
+  dialog(`${head('Pulsanti')}
+    <p class="hint">Nome e colore di ogni pulsante. I colori sono quelli dei marker di DaVinci Resolve. Le sessioni nuove partono da questi pulsanti.</p>
+    <div class="plist">${s.presets.map(p => `<div class="prow" data-pid="${p.id}">
+      <button class="sw" data-a="pcol" style="--c:${COLORS[p.color]}" aria-label="Colore" aria-expanded="false"></button>
+      <label class="sr" for="pn${p.id}">Nome</label><input id="pn${p.id}" data-pf="name" value="${esc(p.name)}" maxlength="24" autocomplete="off">
+      <button class="x" data-a="pdel" data-id="${p.id}" aria-label="Elimina pulsante"${s.presets.length < 2 ? ' disabled' : ''}>✕</button>
+      <div class="pal" hidden>${Object.keys(COLORS).map(k => `<button data-a="pset" data-c="${k}" style="--c:${COLORS[k]}"${k === p.color ? ' aria-pressed="true"' : ''}>${CNAME[k]}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="dbtns"><button data-a="padd"${s.presets.length >= 12 ? ' disabled' : ''}>+ Pulsante</button><span class="sp"></span><button class="pri" data-a="close">Chiudi</button></div>`, 'big');
 }
 
 // ---------- export ----------
 const fname = (s, ext) => `Marker_${s.title.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '')}_${s.day}.${ext}`;
-const rows = s => sorted(s).filter(m => m.id !== s.open).map(m => { const p = preset(s, m.p); return {id:m.id, t:m.t, d:m.d || 0, name:p.name, color:p.color, note:m.note || ''}; });
+const rows = s => sorted(s).filter(m => m.id !== s.open).map(m => { const p = preset(s, m.p); return {id:m.id, t:m.t, d:m.d || 0, clip:m.clip || '', name:p.name, color:p.color, note:m.note || ''}; });
 const csvCell = v => /[",;\n]/.test(v = String(v)) ? `"${v.replace(/"/g, '""')}"` : v;
 function toCSV(s) {
-  return '﻿' + [['#', 'TC In', 'TC Out', 'Durata (fotogrammi)', 'Marker', 'Colore', 'Nota', 'Sessione', 'Giornata', 'Camera'],
-    ...rows(s).map((m, i) => [i + 1, tc(m.t, s.fps), tc(m.t + (m.d || 1 / nom(s.fps)), s.fps), Math.max(1, frames(m.d, s.fps)), m.name, m.color, m.note, s.title, s.day, s.reel])]
+  return '﻿' + [['#', 'TC In', 'TC Out', 'Durata (fotogrammi)', 'Marker', 'Colore', 'Nota', 'Nome file', 'Sessione', 'Giornata', 'Camera'],
+    ...rows(s).map((m, i) => [i + 1, tc(m.t, s.fps), tc(m.t + (m.d || 1 / nom(s.fps)), s.fps), Math.max(1, frames(m.d, s.fps)), m.name, m.color, m.note, m.clip, s.title, s.day, s.reel])]
     .map(r => r.map(csvCell).join(',')).join('\r\n');
 }
 // EDL «a marker» come la esporta DaVinci: si importa da Timeline › Import › Timeline Markers from EDL
@@ -320,6 +357,8 @@ for clip in clips(pool.GetRootFolder()):
             f += 86400 * n  # clip a cavallo della mezzanotte
         if not 0 <= f < length:
             continue
+        if m.get("clip") and m["clip"].lower() not in name.lower():
+            continue  # col nome file segnato, solo la clip con quel nome
         found[m["id"]].append(name)
         key = "marker:" + m["id"]
         if key in have:
@@ -347,15 +386,16 @@ Ciao Claude, usa l'MCP di DaVinci Resolve per mettere questi marker sulle clip d
 **Sessione:** ${s.title} · ${s.day} · ${s.fps} fps · timecode ora del giorno${s.reel ? ` · camera/rullo «${s.reel}»` : ''}
 **Marker:** ${list.length}
 
-| # | TC | Durata | Marker | Colore | Nota |
-|---|---|---|---|---|---|
-${list.map((m, i) => `| ${i + 1} | ${tc(m.t, s.fps)} | ${m.d ? hms(m.d) : '—'} | ${m.name} | ${m.color} | ${(m.note || '').replace(/\|/g, '/')} |`).join('\n')}
+| # | TC | Durata | Nome file | Marker | Colore | Nota |
+|---|---|---|---|---|---|---|
+${list.map((m, i) => `| ${i + 1} | ${tc(m.t, s.fps)} | ${m.d ? hms(m.d) : '—'} | ${m.clip || '—'} | ${m.name} | ${m.color} | ${(m.note || '').replace(/\|/g, '/')} |`).join('\n')}
 
 ## Cosa fare
 1. Controlla con \`get_resolve_status\` che Resolve sia aperto con un progetto. Se Resolve è chiuso o non c'è un progetto aperto, fermati e chiedimi quale aprire.
-2. Esegui lo script qui sotto con \`run_script\` (\`resolve\` è già disponibile). Per ogni clip del Media Pool che ha un timecode, mette sulla clip (non sulla timeline) i marker che cadono dentro la sua durata, con colore, nome, nota e durata. Non duplica i marker se lo esegui due volte.
+2. Esegui lo script qui sotto con \`run_script\` (\`resolve\` è già disponibile). Per ogni clip del Media Pool che ha un timecode, mette sulla clip (non sulla timeline) i marker che cadono dentro la sua durata, con colore, nome, nota e durata. Un marker con il nome file va solo sulla clip che ha quel nome. Non duplica i marker se lo esegui due volte.
 3. Riportami quanti marker sono stati aggiunti e su quali clip, e quali marker non hanno trovato nessuna clip.
-4. Se molti marker non trovano clip, guarda i \`Start TC\` delle clip della giornata: se c'è uno sfasamento costante (per esempio il telefono avanti di qualche secondo rispetto alla camera) proponimi l'offset, ma non applicarlo senza chiedermelo.
+4. Se un marker con il nome file non trova la sua clip, dimmi se quella clip esiste nel Media Pool e a che timecode inizia.
+5. Se molti marker non trovano clip, guarda i \`Start TC\` delle clip della giornata: se c'è uno sfasamento costante (per esempio il telefono avanti di qualche secondo rispetto alla camera) proponimi l'offset, ma non applicarlo senza chiedermelo.
 
 Non cambiare nient'altro nel progetto: niente timeline nuove, niente spostamenti di clip.
 
@@ -374,6 +414,7 @@ function exportDlg() {
   const s = P(), n = rows(s).length;
   dialog(`${head('Esporta')}
     <p class="hint">${parts(`${n} marker`, `${s.fps} fps`, 'timecode ora del giorno')}${s.open ? ' · <b>L’intervallo in corso non è incluso</b>' : ''}</p>
+    ${synced(s) ? '' : '<p class="state">Non sincronizzato: i marker seguono l’orologio del telefono e possono cadere qualche secondo fuori. <button class="warn" data-a="settings">Sincronizza</button></p>'}
     <div class="xl">${EXPORTS.map(([k, t, d, ext], i) => `<div class="xi${i ? '' : ' top'}"><div><b>${t}</b><span class="hint">${d}</span></div>
       <div class="xb">${k === 'prompt' ? '<button class="pri" data-a="xcopy" data-k="prompt">Copia</button>' : ''}<button data-a="xdl" data-k="${k}"${n ? '' : ' disabled'}>.${ext}</button></div></div>`).join('')}</div>
     <div class="dbtns"><button data-a="sjson">Scarica la sessione (JSON)</button><span class="sp"></span><button data-a="close">Chiudi</button></div>`, 'big');
@@ -409,7 +450,7 @@ function ltcDecoder(sr, fps, onFrame) {
 const LTC = {on:false, msg:'', stop:null};
 const midnight = ms => new Date(ms).setHours(0, 0, 0, 0);
 const todAt = ms => (ms - midnight(ms)) / 1000;
-const setOff = (s, o) => { s.off = +(o > DAY / 2 ? o - DAY : o < -DAY / 2 ? o + DAY : o).toFixed(3); save(); };
+const setOff = (s, o) => { s.off = +(o > DAY / 2 ? o - DAY : o < -DAY / 2 ? o + DAY : o).toFixed(3); s.syncAt = Date.now(); save(); };
 async function ltcStart() {
   const s = P(), n = nom(s.fps), say = m => { LTC.msg = m; const el = $('#ltcst'); if (el) el.textContent = m; };
   let stream, ctx;
@@ -446,7 +487,7 @@ async function ltcStart() {
 
 // ---------- TC da una foto del display: l'istante dello scatto è noto al millisecondo, l'OCR legge HH:MM:SS:FF sulla foto ----------
 // Tesseract.js e il modello inglese sono quelli già nella cartella di Script Supervisor (stessa origine): niente doppione da 11 MB.
-// shortcut: offline solo dopo il primo uso (il service worker li tiene quando passano); precaricarli se serve dal primo giorno senza rete
+// Il service worker li scarica all'installazione (cache «marker-ocr»), così l'OCR va anche senza rete dal primo giorno.
 const TESS = new URL('../supervisor/vendor/tess/', location.href).href;
 let ocrWorker = null, camStream = null, shotAt = 0;
 const loadTess = () => window.Tesseract ? Promise.resolve() : new Promise((res, rej) => { const el = document.createElement('script'); el.src = TESS + 'tesseract.min.js'; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
@@ -501,25 +542,38 @@ const A = {
   news: () => dialog(`${head('Nuova sessione')}<label>Titolo<input id="ns_t" autofocus placeholder="Spot, corto, giornata 3…"></label>
     <div class="g2"><label>Giornata<input type="date" id="ns_d" value="${today()}"></label><label>Fotogrammi al secondo<select id="ns_f">${FPS.map(f => `<option${f === '25' ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>
     <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="screate">Crea</button></div>`),
-  screate: () => { const s = fixS({title:$('#ns_t').value.trim() || 'Senza titolo', day:$('#ns_d').value || today(), fps:$('#ns_f').value}); S.sessions[s.id] = s; S.cur = s.id; save(); $('#dlg').close(); go('sess'); },
+  screate: () => { const tpl = Object.values(S.sessions).sort((a, b) => b.upd - a.upd)[0]; const s = fixS({presets:tpl ? tpl.presets.map(p => ({...p, id:uid()})) : PRESETS(), title:$('#ns_t').value.trim() || 'Senza titolo', day:$('#ns_d').value || today(), fps:$('#ns_f').value}); S.sessions[s.id] = s; S.cur = s.id; save(); $('#dlg').close(); go('sess'); settings(); },
   example: () => { const s = example(); S.sessions[s.id] = s; S.cur = s.id; save(); go('sess'); },
   open: b => { S.cur = b.dataset.id; save(); go('sess'); },
   sdel: b => { const s = S.sessions[b.dataset.id]; if (confirm(tr(`Eliminare «${s.title}» e i suoi ${s.marks.length} marker? Non si può annullare.`))) { delete S.sessions[s.id]; if (S.cur === s.id) S.cur = null; save(); renderHome(); } },
   close: () => $('#dlg').close(),
-  mark: b => mark(b.dataset.id),
+  mark: b => tapPad(b.dataset.id),
+  later: () => { P().pend = null; save(); renderList(); },
   range,
   edit: b => editMark(b.dataset.id),
-  mpre: b => { const s = P(), m = s.marks.find(x => x.id === $('#dlg').dataset.id); m.p = b.dataset.id; save(); editMark(m.id); },
-  mdel: b => { const s = P(); s.marks = s.marks.filter(m => m.id !== b.dataset.id); if (s.open === b.dataset.id) s.open = null; save(); $('#dlg').close(); toast(tr('Marker eliminato')); },
+  mpre: b => { const s = P(), m = s.marks.find(x => x.id === $('#dlg').dataset.id); m.p = b.dataset.id; if (s.pend === m.id) s.pend = null; save(); editMark(m.id); },
+  mdel: b => { const s = P(), m = s.marks.find(x => x.id === b.dataset.id), was = s.open === m.id; s.marks = s.marks.filter(x => x !== m); if (was) s.open = null; save(); $('#dlg').close();
+    toast(tr('Marker eliminato'), () => { s.marks.push(m); if (was) s.open = m.id; save(); renderList(); }); },
   settings,
-  sync: () => { const s = P(), v = tc2s($('#camtc').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); setOff(s, v - rawTod()); settings(); toast(tr('Allineato alla camera')); },
-  unsync: () => { P().off = 0; save(); settings(); },
+  // a mano in due tempi: nessuno riesce a scrivere e toccare nello stesso istante, ma tutti sanno toccare quando un numero compare sul display
+  sync: () => { const s = P(), v = tc2s($('#camtc').value, s.fps); if (v == null) return toast(tr('Timecode non valido'));
+    const t = wrap(Math.ceil((v + 10) / 5) * 5);
+    $('#manual').innerHTML = `<p class="tgt"><span>Quando la camera segna</span><output class="notr">${tc(t, s.fps)}</output></p><button class="pri big" data-a="syncnow" data-t="${t}">Adesso</button><button data-a="settings">Annulla</button>`; },
+  syncnow: b => { setOff(P(), +b.dataset.t - rawTod()); settings(); toast(tr('Allineato alla camera')); },
+  unsync: () => { const s = P(); s.off = 0; s.syncAt = 0; save(); settings(); },
   photo: photoDlg,
   tcshot: b => tcShot(b),
   tcok: () => { const s = P(), v = tc2s($('#tcv').value, s.fps); if (v == null) return toast(tr('Timecode non valido')); setOff(s, v - todAt(shotAt)); settings(); toast(tr('Allineato alla foto')); },
   ltc: () => { if (LTC.on) { LTC.stop(); LTC.msg = ''; settings(); } else ltcStart(); },
-  padd: () => { const s = P(), used = new Set(s.presets.map(p => p.color)); s.presets.push({id:uid(), name:'Marker', color:Object.keys(COLORS).find(c => !used.has(c)) || 'Blue'}); save(); settings(); },
-  pdel: b => { const s = P(); if (s.presets.length < 2) return; if (s.marks.some(m => m.p === b.dataset.id) && !confirm(tr('Alcuni marker usano questo pulsante: restano, ma diventano «Marker» blu. Eliminarlo?'))) return; s.presets = s.presets.filter(p => p.id !== b.dataset.id); save(); settings(); },
+  pads: padsDlg,
+  cnext: () => { const s = P(); s.clip = incClip(s.clip); save(); $('#clip').value = s.clip; },
+  cprev: () => { const s = P(); s.clip = decClip(s.clip); save(); $('#clip').value = s.clip; },
+  pcol: b => { const pal = b.parentElement.querySelector('.pal'); pal.hidden = !pal.hidden; b.setAttribute('aria-expanded', !pal.hidden); },
+  pset: b => { // in posto, senza ridisegnare: il fuoco resta sul colore scelto
+    const row = b.closest('[data-pid]'), p = P().presets.find(x => x.id === row.dataset.pid); p.color = b.dataset.c; save();
+    row.querySelector('.sw').style.setProperty('--c', COLORS[p.color]); $$('.pal button', row).forEach(x => x.toggleAttribute('aria-pressed', x === b)); },
+  padd: () => { const s = P(), used = new Set(s.presets.map(p => p.color)); s.presets.push({id:uid(), name:'Marker', color:Object.keys(COLORS).find(c => !used.has(c)) || 'Blue'}); save(); padsDlg(); $('.plist .prow:last-child input')?.select(); },
+  pdel: b => { const s = P(); if (s.presets.length < 2) return; if (s.marks.some(m => m.p === b.dataset.id) && !confirm(tr('Alcuni marker usano questo pulsante: restano, ma diventano «Marker» blu. Eliminarlo?'))) return; s.presets = s.presets.filter(p => p.id !== b.dataset.id); save(); padsDlg(); },
   export: exportDlg,
   xdl: b => { const s = P(), [, , , ext, fn, type] = EXPORTS.find(x => x[0] === b.dataset.k); download(fname(s, ext), fn(s), type); },
   xcopy: async () => { try { await navigator.clipboard.writeText(toPrompt(P())); toast(tr('Prompt copiato: incollalo in Claude')); } catch (e) { download(fname(P(), 'md'), toPrompt(P()), 'text/markdown'); } },
@@ -529,21 +583,26 @@ const A = {
 };
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && !a.disabled && A[a.dataset.a]) A[a.dataset.a](a, e); });
 $('#lang').addEventListener('change', A.lang);
-$('#note').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mark(P().last && P().presets.some(p => p.id === P().last) ? P().last : P().presets[0].id); } });
+$('#clip').addEventListener('change', e => { P().clip = e.target.value.trim(); save(); });
+$('#note').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mark(nextP(P())); } });
 document.addEventListener('keydown', e => { // 1–9: i pulsanti, I: intervallo (da computer o con una tastiera bluetooth)
   if (document.body.dataset.screen !== 'sess' || $('#dlg').open || e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const p = P().presets[+e.key - 1];
-  if (p && /^[1-9]$/.test(e.key)) { e.preventDefault(); mark(p.id); } else if (e.key.toLowerCase() === 'i') { e.preventDefault(); range(); }
+  if (p && /^[1-9]$/.test(e.key)) { e.preventDefault(); tapPad(p.id); } else if (e.key.toLowerCase() === 'i') { e.preventDefault(); range(); }
 });
 $('#impf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); if (!['marker', 'segna'].includes(d.app) || !Array.isArray(d.session?.marks)) throw 0;
     const s = fixS({...d.session, id:uid()}); S.sessions[s.id] = s; save(); renderHome(); toast(tr('Sessione importata'));
-  } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Marker.')); }
+  } catch (err) { toast(tr('File non valido: serve un JSON scaricato da Marker.')); }
 });
 let toastT;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+function toast(m, undo) {
+  const t = $('#toast'); t.innerHTML = `<span>${esc(m)}</span>${undo ? `<button class="notr">${{it:'Annulla', en:'Undo', es:'Deshacer', fr:'Annuler', zh:'撤销'}[LANG]}</button>` : ''}`; t.classList.toggle('act', !!undo);
+  if (undo) t.lastChild.onclick = () => { undo(); t.classList.remove('on', 'act'); clearTimeout(toastT); };
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on', 'act'), undo ? 5000 : 2200);
+}
 
 $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
 setLang(localStorage.getItem('mk.lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
@@ -573,3 +632,4 @@ function ltcSignal(sr, fps, start, count) { // generatore di prova: count fotogr
 console.assert(['25', '24', '29.97'].every(fps => { const got = [], x = ltcSignal(48000, fps, at3(10, 42, 7) + 12 / nom(fps), 6); ltcDecoder(48000, fps, t => got.push(`${pad(t.h)}:${pad(t.m)}:${pad(t.s)}:${pad(t.f)}`))(x);
   return got.length === 6 && got[0] === '10:42:07:12' && got[5] === '10:42:07:17'; }), 'marker ltc self-check failed');
 console.assert(tcInText('TC 1O:42:O7:12 REC', '25') === '10:42:07:12' && tcInText('10 42 07 12', '25') === '10:42:07:12' && tcInText('25:00:00:00', '25') === null && tcInText('10:42:07:27', '25') === null, 'marker ocr self-check failed');
+console.assert(incClip('A001C009') === 'A001C010' && incClip('C0099') === 'C0100' && decClip('C0001') === 'C0001' && incClip('') === '', 'marker clip self-check failed');
