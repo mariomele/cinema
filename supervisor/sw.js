@@ -1,4 +1,4 @@
-const V = 'scriptsup-v67';
+const V = 'scriptsup-v68';
 const ASSETS = ['../assets/logo-mark.svg', './', './index.html', './app.js', './i18n.js', './style.css', './manifest.webmanifest',
   './vendor/jspdf.umd.min.js', './vendor/jspdf.plugin.autotable.min.js', './vendor/xlsx.full.min.js',
   './vendor/tess/tesseract.min.js', './vendor/tess/worker.min.js', './vendor/tess/tesseract-core-simd-lstm.wasm.js', './vendor/tess/eng.traineddata.gz',

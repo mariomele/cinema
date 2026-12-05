@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cinema · App per il set</title>
-<meta name="description" content="Quattro app gratuite per il set, dallo spoglio al montaggio: Spoglio & Piano, Call Sheet, Script Supervisor e Marker. Offline, senza account, in 7 lingue.">
+<meta name="description" content="Quattro app gratuite per il set, dallo spoglio al montaggio: Breakdown & Stripboard, Call Sheet, Script Supervisor e Marker. Offline, senza account, in 7 lingue.">
 <meta name="theme-color" content="#0d0d0e">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -161,7 +161,7 @@ footer a:hover{text-decoration-color:currentColor}
     <div>
       <h2 data-t="1">Si passano i dati</h2>
       <ul class="chain" aria-label="Il percorso dei dati">
-        <li><span class="c" style="--c:var(--t-white)">Spoglio</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-yellow)">Call Sheet</span></li>
+        <li><span class="c" style="--c:var(--t-white)">Breakdown</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-yellow)">Call Sheet</span></li>
       </ul>
       <ul class="chain" aria-label="Dal set al montaggio">
         <li><span class="c" style="--c:var(--t-blue)">Supervisor</span></li><li><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 2v10M2 7h10"/></svg><span class="c" style="--c:var(--t-red)">Marker</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c dv">DaVinci Resolve</span></li>
@@ -218,7 +218,7 @@ footer a:hover{text-decoration-color:currentColor}
 {
   // Per aggiungere una nuova app: crea la sua cartella nel repo e aggiungi una riga qui (nell'ordine del lavoro).
   const APPS = [
-    {href:'spoglio/', icon:'spoglio/icon.svg', name:'Spoglio & Piano', c:'--t-white', job:'Incolli il copione: ogni scena diventa una scheda con cast e reparti, poi trascini le strisce nelle giornate.'},
+    {href:'spoglio/', icon:'spoglio/icon.svg', name:'Breakdown & Stripboard', c:'--t-white', job:'Incolli il copione: ogni scena diventa una scheda con cast e reparti, poi trascini le strisce nelle giornate.'},
     {href:'callsheet/', icon:'callsheet/icon.svg', name:'Call Sheet', c:'--t-yellow', job:'Foglio di convocazione: orari, convocati con contatti, shot list, location. PDF per il telefono.'},
     {href:'supervisor/', icon:'supervisor/icons/icon-192.png', name:'Script Supervisor', c:'--t-blue', job:'Note di edizione: ciak con timecode, buone e scarti anche dalla schermata di blocco, report di giornata.'},
     {href:'marker/', icon:'marker/icon.svg', name:'Marker', c:'--t-red', job:'Marker col timecode ora del giorno, con un tocco. A fine giornata vanno sulle clip di DaVinci Resolve.'}

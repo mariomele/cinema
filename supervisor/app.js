@@ -362,7 +362,7 @@ function setLang(l) {
   const b = $('#langBtn'); if (b) b.textContent = LANG === 'zh' ? '中' : LANG.toUpperCase();
 }
 function switchLang(l) {
-  if (l === LANG) return; S.lang = l; save();
+  if (l === LANG) return; S.lang = l; save(); try { localStorage.setItem('cinema-lang', l); } catch {} // una lingua per la home e tutte le app
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; // back to Italian, then translate again
   while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
   for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
@@ -2527,7 +2527,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.cl
 
 /* ---------- boot ---------- */
 load();
-setLang(S.lang || autoLang());
+setLang((() => { try { return localStorage.getItem('cinema-lang'); } catch { return null; } })() || S.lang || autoLang());
 navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear the data when space runs low
 // on set the phone kills the app in background: reopen straight into the project used in the last 12 h
 const lastP = S.projects.find(x => x.id === S.cur), lastAt = lastP ? Math.max(lastP.opened || 0, ...lastP.takes.map(t => t.created || 0)) : 0;

@@ -7,7 +7,7 @@ Platform: web
 Film and video crew on set: script supervisors, assistant directors, production coordinators, DITs and editors. They use the apps on a phone in hand, often outdoors, in a hurry, sometimes in the dark between takes; the planning apps also get used on a laptop or iPad before the shoot.
 
 ## Product Purpose
-A free collection of small set apps, made by Mario Mele · NOOR, that cover one shoot from script to edit: Spoglio & Piano (breakdown and schedule) → Call Sheet (call sheets) → Script Supervisor (continuity and take notes) → Marker (time-of-day timecode markers) → DaVinci Resolve. The hub page is the front door: it says what each app does and gets the visitor into the right one in one tap.
+A free collection of small set apps, made by Mario Mele · NOOR, that cover one shoot from script to edit: Breakdown & Stripboard (script breakdown and shooting schedule) → Call Sheet (call sheets) → Script Supervisor (continuity and take notes) → Marker (time-of-day timecode markers) → DaVinci Resolve. The hub page is the front door: it says what each app does and gets the visitor into the right one in one tap.
 
 ## Positioning
 No account, no subscription, no server: every app runs in the browser, works offline, installs on the phone, keeps data on the device. Apps hand data to each other (a schedule day becomes a call sheet; take notes and markers go to DaVinci Resolve).

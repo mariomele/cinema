@@ -1,5 +1,5 @@
 'use strict';
-// Spoglio & Piano di lavorazione: il copione diventa scene con i loro elementi, le scene diventano strisce da mettere
+// Breakdown & Stripboard (spoglio e piano di lavorazione): il copione diventa scene con i loro elementi, le scene diventano strisce da mettere
 // nelle giornate, ogni giornata diventa un foglio di Call Sheet. Dati nel localStorage.
 const KEY = 'spoglio.v1', CS_KEY = 'callsheet.v1';
 const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -45,11 +45,11 @@ function setLang(l) {
   LANG = LOCALE[l] ? l : 'it'; DICT = LANG === 'it' ? null : compile(self.L10N?.[LANG]);
   document.documentElement.lang = LANG; trObs.disconnect();
   if (DICT) { trObs.observe(document.body, {childList:true, subtree:true, characterData:true}); trTree(document.body); }
-  document.title = tr('Spoglio & Piano · Piano di lavorazione');
+  document.title = tr('Breakdown & Stripboard · Piano di lavorazione');
   $('#lang').value = LANG;
 }
 function switchLang(l) {
-  localStorage.setItem('sp.lang', l);
+  localStorage.setItem('sp.lang', l); localStorage.setItem('cinema-lang', l); // una lingua per la home e tutte le app
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
   for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
@@ -167,7 +167,7 @@ function go(screen, tab) {
 }
 function render() {
   const sc = document.body.dataset.screen, tab = document.body.dataset.tab, p = P();
-  $('#ttl').textContent = sc === 'proj' ? p.title : 'Spoglio';
+  $('#ttl').textContent = sc === 'proj' ? p.title : 'Breakdown';
   $$('.tabs [data-v]').forEach(b => b.toggleAttribute('aria-current', b.dataset.v === tab));
   $$('main .screen').forEach(s => { s.hidden = sc !== 'proj' || s.id !== tab; });
   if (sc === 'home') return renderHome();
@@ -548,13 +548,13 @@ $('#impf').addEventListener('change', async e => {
     const list = d.projects ? Object.values(d.projects) : [d.project];
     list.forEach(p => { if (!Array.isArray(p.scenes)) throw 0; if (d.project) p.id = uid(); S.projects[p.id] = fixP(p); });
     save(); renderHome(); toast(tr(`${list.length} progetti importati`));
-  } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Spoglio.')); }
+  } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Breakdown & Stripboard.')); }
 });
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 
 $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
-setLang(localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
+setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
 document.body.dataset.tab = sessionStorage.getItem('sp.tab') || 'scene';
 go(sessionStorage.getItem('sp.screen') || 'home');
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

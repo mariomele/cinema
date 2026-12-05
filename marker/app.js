@@ -43,7 +43,7 @@ function setLang(l) {
   $('#lang').value = LANG;
 }
 function switchLang(l) {
-  localStorage.setItem('mk.lang', l);
+  localStorage.setItem('mk.lang', l); localStorage.setItem('cinema-lang', l); // una lingua per la home e tutte le app
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
   for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
@@ -692,7 +692,7 @@ function undoBtn() { const b = $('#undo'), top = UNDO.filter(x => x.ctx === S.cu
 function undoLast() { const i = UNDO.findLastIndex(x => x.ctx === S.cur); if (i < 0) return; const [e] = UNDO.splice(i, 1); e.fn(); undoBtn(); toast(`${tr('Annullato')}: ${e.m}`); }
 
 $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
-setLang(localStorage.getItem('mk.lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
+setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('mk.lang') || localStorage.getItem('sp.lang') || localStorage.getItem('cs.lang') || autoLang());
 go(sessionStorage.getItem('mk.screen') || 'home');
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 

@@ -96,7 +96,7 @@ components:
 
 **Creative North Star: "Tape on the Road Case"**
 
-The hub is a strip of camera tape on a black road case. Every app is a hand-written tape label in its own colour, laid down in the order of the shoot (A001 Spoglio & Piano, A002 Call Sheet, A003 Script Supervisor, A004 Marker), and the whole label is the button. The page reads like gear prepped for a shoot day, not like a product site: a wide white "CINEMA" label across the case, one plain line under it, then the four strips stacked full width, then a short account of how the apps hand data to each other and to DaVinci Resolve.
+The hub is a strip of camera tape on a black road case. Every app is a hand-written tape label in its own colour, laid down in the order of the shoot (A001 Breakdown & Stripboard, A002 Call Sheet, A003 Script Supervisor, A004 Marker), and the whole label is the button. The page reads like gear prepped for a shoot day, not like a product site: a wide white "CINEMA" label across the case, one plain line under it, then the four strips stacked full width, then a short account of how the apps hand data to each other and to DaVinci Resolve.
 
 Density is low and the hierarchy is blunt. Rank comes from weight, case and reversal (dark ink on bright tape against off-white on black), with few sizes. The material does the decorating: matte black with faint grain, paper tape with irregular torn ends and a slight tilt, a soft drop under each strip where it sits on the case. Nothing floats, glows or glasses over.
 
@@ -119,7 +119,7 @@ Two families: the case (near-black, off-white ink, a muted grey for secondary pr
 ### Secondary
 - **Slate Yellow** (#f2c230): Call Sheet's tape; also the text-selection background and the global focus outline (3px, 4px offset), because it reads in bad light.
 - **Monitor Blue** (#5aa6e8): Script Supervisor's tape.
-- **Camera-Tape White** (#efebe2): Spoglio & Piano's tape and the "CINEMA" title label. Warm paper, not screen white.
+- **Camera-Tape White** (#efebe2): Breakdown & Stripboard's tape and the "CINEMA" title label. Warm paper, not screen white.
 
 ### Tertiary
 - **Grip Green** (#7ccf6a): declared in the spot set and reserved for the next app in the chain; not assigned on the hub today.

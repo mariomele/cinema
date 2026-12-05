@@ -45,7 +45,7 @@ function setLang(l) {
   $('#roles').innerHTML = ROLES.map(([n]) => `<option value="${esc(tr(n))}">`).join('');
 }
 function switchLang(l) {
-  localStorage.setItem('cs.lang', l);
+  localStorage.setItem('cs.lang', l); localStorage.setItem('cinema-lang', l); // una lingua per la home e tutte le app
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; // torna all'italiano, poi traduce di nuovo
   while ((n = w.nextNode())) if (trOrig.has(n) && trDone.get(n) === n.nodeValue) { n.nodeValue = trOrig.get(n); trOrig.delete(n); trDone.delete(n); }
   for (const el of document.body.querySelectorAll('[placeholder],[aria-label],[title]')) { const o = trOrig.get(el); if (o) { for (const a in o) el.setAttribute(a, o[a]); trOrig.delete(el); } }
@@ -720,7 +720,7 @@ $('#impf').addEventListener('change', async e => {
 
 document.body.insertAdjacentHTML('beforeend', '<datalist id="roles"></datalist><datalist id="people"></datalist><datalist id="places"></datalist>');
 $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
-setLang(localStorage.getItem('cs.lang') || autoLang());
+setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('cs.lang') || autoLang());
 if (!Object.keys(st.mem.people).length) Object.values(st.sheets).forEach(learn);
 fetch('sheet.css').then(r => r.text()).then(t => { CSS = t; go(sessionStorage.getItem('cs.screen') || 'home'); hbtn(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
