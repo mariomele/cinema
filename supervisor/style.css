@@ -836,3 +836,7 @@ body.homemode .pchev{display:none}
 body:not(.homemode) .back .hub,body.homemode .back .bk{display:none}
 body.homemode .back{width:auto;padding:0 12px 0 6px;gap:4px}
 .back .hub{font:700 19px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
+/* a Motore spento il Marker è solo un'icona, spenta; sul telefono stretto non c'è posto e compare col Motore */
+.ptbtn.off{opacity:.45;width:48px;padding:0;justify-content:center}
+.ptbtn.off svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:429px){.ptbtn.off{display:none}}

@@ -1,5 +1,5 @@
-// offline: tiene in cache i file dell'app; prima la cache, poi aggiorna dalla rete. Alza V a ogni modifica dei file.
-const V = 'spoglio-v2';
+// offline: tiene in cache i file dell'app; prima la rete, la cache quando manca. Alza V a ogni modifica dei file.
+const V = 'spoglio-v3';
 const ASSETS = ['./', './index.html', './app.js', './i18n.js', './style.css', './icon.svg', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', '../assets/bc-700.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
@@ -9,7 +9,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(caches.open(V).then(async c => {
     const hit = await c.match(req, {ignoreSearch: true}) || (req.mode === 'navigate' ? await c.match('./index.html') : null);
-    const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
+    // prima la rete, così una versione nuova si vede subito; senza campo, o se la rete tarda più di 3 s, la copia in cache
+    const net = fetch(req, {cache: 'no-cache'}).then(r => { if (r.ok) c.put(req, r.clone()); return r; });
+    if (!hit) return net;
+    return Promise.race([net.catch(() => hit), new Promise(ok => setTimeout(() => ok(hit), 3000))]);
   }));
 });

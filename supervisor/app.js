@@ -566,7 +566,7 @@ function vCiak() { mkMeta();
     <div class="drow">
       <div class="dclock"><span class="rec" aria-hidden="true"></span><b id="clock">${fmtClock(clockMs())}</b><small>${live?'IN REGISTRAZIONE':judge?'Valuta il take ↓':'Sc. '+esc(s.scene)+' · '+esc(s.shot)+' · T'+esc(s.take)}</small></div>
       ${live || judge ? '' : `<div class="dquick"><button type="button" data-a="sc+"><small>Nuova</small><b>+ Scena</b></button><button type="button" data-a="sh+"><small>Nuova</small><b>+ Inq.</b></button></div>`}
-      ${live ? `<button type="button" class="ptbtn" data-a="pt">Marker<small>${(s.pts || []).length || ''}</small></button>` : ''}
+      ${judge ? '' : (live ? `<button type="button" class="ptbtn" data-a="pt">Marker<small>${(s.pts || []).length || ''}</small></button>` : `<button type="button" class="ptbtn off" data-a="pt" aria-disabled="true" aria-label="Marker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.5 4L17 12H6"/></svg></button>`)}
       <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button>
     </div>
     <div class="rate3">
@@ -2375,7 +2375,7 @@ document.addEventListener('click', async e => {
       const re = new RegExp('^' + old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([A-Z])(\\d+)');
       if (old && re.test(v)) setClip(s, c, v.replace(re, (m, l, d) => nw + l + '1'.padStart(d.length, '0')));
       save(); vCiak(); toast(`Cam ${c || 'A'}: nuova card ${nw}`); break; }
-    case 'pt': { if (!s.recStart) break; const x = {o: Math.round((Date.now() - s.recStart) / 100) / 10, n: ''}; (s.pts = s.pts || []).push(x); save(); buzz(25);
+    case 'pt': { if (!s.recStart) { toast('Il Marker segna un punto durante il take: prima premi Motore'); break; } const x = {o: Math.round((Date.now() - s.recStart) / 100) / 10, n: ''}; (s.pts = s.pts || []).push(x); save(); buzz(25);
       const c = b.querySelector('small'); if (c) c.textContent = s.pts.length;
       toast(`Marker ${fmtClock(x.o * 1000)}`, 'Annulla', () => { s.pts = s.pts.filter(y => y !== x); save(); vCiak(); }); break; }
     case 'rec':
