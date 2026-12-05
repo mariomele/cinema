@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "callsheet/sheet.css"
+        ],
+        "createdAt": "2026-12-04T01:03:24.711Z",
+        "reason": "Claude: rounded cards with a top accent border copy the existing La Fiammante v21 call sheet the user asked to replicate"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "spoglio/style.css"
+        ],
+        "createdAt": "2026-12-04T14:08:59.772Z",
+        "reason": "Claude: the left colour bar on .scn is the stripboard colour code (INT/EXT x day/night), a film-production convention matching the strips in the Piano tab"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "marker/style.css"
+        ],
+        "createdAt": "2026-12-05T18:30:00.000Z",
+        "reason": "Claude: the left colour bar on marker rows and preset chips is the DaVinci Resolve marker colour, the app's colour code; same convention as the Spoglio strips"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "marker/*"
+        ],
+        "createdAt": "2026-12-05T17:53:55.909Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "courier new",
+        "createdAt": "2026-12-05T18:14:49.225Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "sf mono",
+        "createdAt": "2026-12-05T18:14:49.241Z"
+      }
+    ]
+  }
+}

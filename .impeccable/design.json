@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T18:15:06+00:00",
+  "title": "Design System: Cinema",
+  "extensions": {
+    "colorMeta": {
+      "case": {
+        "role": "neutral",
+        "displayName": "Road Case Black",
+        "canonical": "oklch(15% 0.002 285)",
+        "tonalRamp": [
+          "oklch(15% 0.002 285)",
+          "oklch(25% 0.002 285)",
+          "oklch(35% 0.003 285)",
+          "oklch(48% 0.003 285)",
+          "oklch(60% 0.004 285)",
+          "oklch(72% 0.003 285)",
+          "oklch(84% 0.003 285)",
+          "oklch(95% 0.002 285)"
+        ]
+      },
+      "case-glow": {
+        "role": "neutral",
+        "displayName": "Case Highlight",
+        "canonical": "oklch(22% 0.003 60)",
+        "tonalRamp": [
+          "oklch(15% 0.003 60)",
+          "oklch(25% 0.004 60)",
+          "oklch(35% 0.004 60)",
+          "oklch(48% 0.005 60)",
+          "oklch(60% 0.006 60)",
+          "oklch(72% 0.005 60)",
+          "oklch(84% 0.004 60)",
+          "oklch(95% 0.004 60)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Chalk Ink",
+        "canonical": "oklch(95% 0.008 85)",
+        "tonalRamp": [
+          "oklch(15% 0.006 85)",
+          "oklch(25% 0.007 85)",
+          "oklch(35% 0.008 85)",
+          "oklch(48% 0.01 85)",
+          "oklch(60% 0.012 85)",
+          "oklch(72% 0.01 85)",
+          "oklch(84% 0.009 85)",
+          "oklch(95% 0.007 85)"
+        ]
+      },
+      "mute": {
+        "role": "neutral",
+        "displayName": "Worn Grey",
+        "canonical": "oklch(71% 0.012 80)",
+        "tonalRamp": [
+          "oklch(15% 0.007 80)",
+          "oklch(25% 0.008 80)",
+          "oklch(35% 0.01 80)",
+          "oklch(48% 0.012 80)",
+          "oklch(60% 0.014 80)",
+          "oklch(72% 0.012 80)",
+          "oklch(84% 0.01 80)",
+          "oklch(95% 0.008 80)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Seam Grey",
+        "canonical": "oklch(29% 0.003 60)",
+        "tonalRamp": [
+          "oklch(15% 0.003 60)",
+          "oklch(25% 0.004 60)",
+          "oklch(35% 0.004 60)",
+          "oklch(48% 0.005 60)",
+          "oklch(60% 0.006 60)",
+          "oklch(72% 0.005 60)",
+          "oklch(84% 0.004 60)",
+          "oklch(95% 0.004 60)"
+        ]
+      },
+      "tape-white": {
+        "role": "secondary",
+        "displayName": "Camera-Tape White",
+        "canonical": "oklch(94% 0.012 85)",
+        "tonalRamp": [
+          "oklch(15% 0.01 85)",
+          "oklch(25% 0.012 85)",
+          "oklch(35% 0.014 85)",
+          "oklch(48% 0.017 85)",
+          "oklch(60% 0.02 85)",
+          "oklch(72% 0.017 85)",
+          "oklch(84% 0.014 85)",
+          "oklch(95% 0.012 85)"
+        ]
+      },
+      "tape-yellow": {
+        "role": "secondary",
+        "displayName": "Slate Yellow",
+        "canonical": "oklch(84% 0.16 88)",
+        "tonalRamp": [
+          "oklch(15% 0.076 88)",
+          "oklch(25% 0.095 88)",
+          "oklch(35% 0.113 88)",
+          "oklch(48% 0.138 88)",
+          "oklch(60% 0.16 88)",
+          "oklch(72% 0.138 88)",
+          "oklch(84% 0.115 88)",
+          "oklch(95% 0.095 88)"
+        ]
+      },
+      "tape-red": {
+        "role": "primary",
+        "displayName": "Gaffer Red",
+        "canonical": "oklch(64% 0.19 33)",
+        "tonalRamp": [
+          "oklch(15% 0.09 33)",
+          "oklch(25% 0.112 33)",
+          "oklch(35% 0.135 33)",
+          "oklch(48% 0.163 33)",
+          "oklch(60% 0.19 33)",
+          "oklch(72% 0.163 33)",
+          "oklch(84% 0.137 33)",
+          "oklch(95% 0.112 33)"
+        ]
+      },
+      "tape-blue": {
+        "role": "secondary",
+        "displayName": "Monitor Blue",
+        "canonical": "oklch(70% 0.13 250)",
+        "tonalRamp": [
+          "oklch(15% 0.062 250)",
+          "oklch(25% 0.077 250)",
+          "oklch(35% 0.092 250)",
+          "oklch(48% 0.112 250)",
+          "oklch(60% 0.13 250)",
+          "oklch(72% 0.112 250)",
+          "oklch(84% 0.094 250)",
+          "oklch(95% 0.077 250)"
+        ]
+      },
+      "tape-green": {
+        "role": "tertiary",
+        "displayName": "Grip Green",
+        "canonical": "oklch(78% 0.16 140)",
+        "tonalRamp": [
+          "oklch(15% 0.076 140)",
+          "oklch(25% 0.095 140)",
+          "oklch(35% 0.113 140)",
+          "oklch(48% 0.138 140)",
+          "oklch(60% 0.16 140)",
+          "oklch(72% 0.138 140)",
+          "oklch(84% 0.115 140)",
+          "oklch(95% 0.095 140)"
+        ]
+      },
+      "tape-ink": {
+        "role": "neutral",
+        "displayName": "Marker Ink",
+        "canonical": "oklch(17% 0.006 60)",
+        "tonalRamp": [
+          "oklch(15% 0.004 60)",
+          "oklch(25% 0.005 60)",
+          "oklch(35% 0.006 60)",
+          "oklch(48% 0.007 60)",
+          "oklch(60% 0.008 60)",
+          "oklch(72% 0.007 60)",
+          "oklch(84% 0.006 60)",
+          "oklch(95% 0.005 60)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The CINEMA title label only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "App names on the tape strips."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heads on the case."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose on the case and strip job lines."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The single line under the title."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Data-chain chips and the shared CINEMA back button."
+      },
+      "roll-number": {
+        "displayName": "Roll Number",
+        "purpose": "Roll numbers A001 onward, vertical on the strip edge."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tape-rest",
+        "value": "0 10px 24px -14px #000",
+        "purpose": "Every tape label lying on the case."
+      },
+      {
+        "name": "tape-lifted",
+        "value": "0 18px 30px -16px #000",
+        "purpose": "Strip on hover/focus, with translateY(-2px)."
+      },
+      {
+        "name": "paper-sheen",
+        "value": "linear-gradient(180deg,#ffffff1f,#0000 40%,#00000014)",
+        "purpose": "::after overlay giving tape a paper surface."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-tape",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Strip lift/straighten (0.35s) and lay-in (0.6s)."
+      },
+      {
+        "name": "lay-stagger",
+        "value": "70ms",
+        "purpose": "Delay between strips laid on load; visible by default, removed under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "560px"
+      },
+      {
+        "name": "container",
+        "value": "1080px"
+      }
+    ],
+    "textures": [
+      {
+        "name": "grain",
+        "value": "SVG feTurbulence fractalNoise, baseFrequency .9, 2 octaves, alpha .05, 180px tile",
+        "purpose": "Over the case and every tape."
+      },
+      {
+        "name": "torn-ends",
+        "value": "--l0..--l4 / --r0..--r4 SVG edge masks, 10px on strips, 6px on chips",
+        "purpose": "Irregular tape ends; each strip takes its own pair."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tape Strip",
+      "kind": "custom",
+      "refersTo": "tape-strip",
+      "description": "An app as a torn-end tape label; the whole strip is the link. Lifts and straightens on hover/focus.",
+      "html": "<a class=\"ds-strip\" href=\"#\" style=\"--c:#f2c230\"><span class=\"ds-no\">A002</span><span class=\"ds-tx\"><span class=\"ds-nm\">Call Sheet</span><span class=\"ds-job\">Foglio di convocazione: orari, convocati, shot list, location.</span></span><svg class=\"ds-go\" viewBox=\"0 0 40 24\" width=\"34\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 12h34M26 3l10 9-10 9\"/></svg></a>",
+      "css": ".ds-strip{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding:18px 34px;background:var(--c,#efebe2);color:#141210;text-decoration:none;-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E\") left top/10px 100% no-repeat,url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E\") right top/10px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 19px) 100% no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E\") left top/10px 100% no-repeat,url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E\") right top/10px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 19px) 100% no-repeat;box-shadow:0 10px 24px -14px #000;transform:rotate(-.7deg);transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s cubic-bezier(.16,1,.3,1)} .ds-strip::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#ffffff1f,#0000 40%,#00000014)} .ds-strip:hover,.ds-strip:focus-visible{transform:rotate(0) translateY(-2px);box-shadow:0 18px 30px -16px #000;outline:none} .ds-strip:focus-visible .ds-nm{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px} .ds-no{font:700 15px/1 ui-monospace,Menlo,monospace;letter-spacing:.04em;writing-mode:vertical-rl;transform:rotate(180deg);opacity:.72} .ds-tx{display:flex;flex-direction:column;gap:2px} .ds-nm{font:700 44px/.92 BC,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.01em} .ds-job{font:15px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif} .ds-go{flex:none} @media (prefers-reduced-motion:reduce){.ds-strip{transition:none}.ds-strip:hover,.ds-strip:focus-visible{transform:rotate(-.7deg)}}"
+    },
+    {
+      "name": "Title Tape",
+      "kind": "custom",
+      "refersTo": "title-tape",
+      "description": "The white CINEMA label across the case.",
+      "html": "<div class=\"ds-title\"><span>Cinema</span></div>",
+      "css": ".ds-title{display:inline-block;padding:6px 32px 14px;background:#efebe2;color:#141210;-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E\") left top/10px 100% no-repeat,url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E\") right top/10px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 19px) 100% no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E\") left top/10px 100% no-repeat,url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E\") right top/10px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 19px) 100% no-repeat;box-shadow:0 10px 24px -14px #000;transform:rotate(-1.6deg);font:700 96px/.86 BC,'Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.01em}"
+    },
+    {
+      "name": "Data-Chain Chip",
+      "kind": "chip",
+      "refersTo": "chain-chip",
+      "description": "Small tape carrying an app's short name in the data chain.",
+      "html": "<span class=\"ds-chip\" style=\"--c:#5aa6e8\">Supervisor</span>",
+      "css": ".ds-chip{display:inline-block;padding:7px 14px 5px;background:var(--c,#f2c230);color:#141210;font:600 20px/1 BC,'Arial Narrow',sans-serif;text-transform:uppercase;-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E\") left top/6px 100% no-repeat,url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E\") right top/6px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 11px) 100% no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E\") left top/6px 100% no-repeat,url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E\") right top/6px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 11px) 100% no-repeat;}"
+    },
+    {
+      "name": "Destination Chip",
+      "kind": "chip",
+      "refersTo": "chain-chip-destination",
+      "description": "DaVinci Resolve, outside the set: outline, not tape.",
+      "html": "<span class=\"ds-dest\">DaVinci Resolve</span>",
+      "css": ".ds-dest{display:inline-block;padding:6px 12px 4px;border:1.5px solid #2c2b2a;color:#f1eee7;background:transparent;font:600 20px/1 BC,'Arial Narrow',sans-serif;text-transform:uppercase}"
+    },
+    {
+      "name": "Fact Row",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Stroked SVG icon beside a sentence with a Chalk Ink lead-in.",
+      "html": "<p class=\"ds-fact\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/></svg><span><b>Niente account.</b> I dati restano sul dispositivo.</span></p>",
+      "css": ".ds-fact{display:grid;grid-template-columns:22px 1fr;gap:10px;margin:0;color:#a7a29a;font:17px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif} .ds-fact svg{margin-top:3px} .ds-fact b{color:#f1eee7;font-weight:600}"
+    },
+    {
+      "name": "App Back Button",
+      "kind": "nav",
+      "refersTo": "app-back-button",
+      "description": "Shared across the apps: chevron plus CINEMA in BC caps, links to ../.",
+      "html": "<a class=\"ds-back\" href=\"../\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg><span>Cinema</span></a>",
+      "css": ".ds-back{display:inline-flex;align-items:center;min-height:44px;padding:2px 6px;color:#f1eee7;text-decoration:none;font:700 20px/1 BC,'Arial Narrow',sans-serif;text-transform:uppercase} .ds-back:hover span{text-decoration:underline;text-underline-offset:4px} .ds-back:focus-visible{outline:3px solid #f2c230;outline-offset:4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Tape on the Road Case",
+    "overview": "The hub is a strip of camera tape on a black road case. Every app is a hand-written tape label in its own colour, laid down in the order of the shoot (A001 Spoglio & Piano, A002 Call Sheet, A003 Script Supervisor, A004 Marker), and the whole label is the button. The page reads like gear prepped for a shoot day, not like a product site: a wide white \"CINEMA\" label across the case, one plain line under it, then the four strips stacked full width, then a short account of how the apps hand data to each other and to DaVinci Resolve.\n\nDensity is low and the hierarchy is blunt. Rank comes from weight, case and reversal (dark ink on bright tape against off-white on black), with few sizes. The material does the decorating: matte black with faint grain, paper tape with irregular torn ends and a slight tilt, a soft drop under each strip where it sits on the case. Nothing floats, glows or glasses over.\n\nThe world is set on the hub page only. The four apps keep their own older dark UIs; the shared pieces across all five surfaces are the BC condensed face and the \"← CINEMA\" back control on each app's home screen.",
+    "keyCharacteristics": [
+      "Matte black case ground with a fixed grain overlay and a faint top-lit radial.",
+      "Paper tape in a fixed spot set (white, yellow, red, blue, green), each strip rotated under a degree, torn left and right ends.",
+      "BC condensed caps for every label; system sans for sentences; monospace only for roll numbers.",
+      "Roll numbers A001 onward carry shoot order.",
+      "The tape strip is the primary action; it lifts and straightens when touched."
+    ],
+    "rules": [
+      {
+        "name": "The Spot Set Rule",
+        "body": "Tape colours come only from the five spot tokens, one per app, assigned in shoot order and kept the same everywhere that app appears (strip, data-chain chip, OG image). Never tint, gradient or mix them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Reversal Rule",
+        "body": "Tape carries Marker Ink; the case carries Chalk Ink or Worn Grey. Coloured text on the black case is not used.",
+        "section": "colors"
+      },
+      {
+        "name": "The Marker Pen Rule",
+        "body": "Anything written on tape or naming a thing is BC uppercase. Sentences are never BC; labels are never sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Not Plastic Rule",
+        "body": "Depth comes from soft, low shadows under tape and the grain texture. No glows, no blur panels, no coloured shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do give every new app one spot colour (Grip Green is next) and the next roll number (A005), and use that colour wherever the app appears.",
+      "Do make the whole tape strip the link; keep it full width and stacked in shoot order.",
+      "Do keep Marker Ink on tape and Chalk Ink or Worn Grey on the case.",
+      "Do write names and labels in BC uppercase, and sentences in the system sans.",
+      "Do keep the yellow focus outline (3px, 4px offset) and the reduced-motion fallback.",
+      "Do draw icons and arrows as inline stroked SVG."
+    ],
+    "donts": [
+      "Don't build a centred hero over a grid of equal app cards; the hub is a stacked roll of tape.",
+      "Don't add colours outside the spot set, or put coloured text on the case.",
+      "Don't round the tape's corners or straighten its torn ends; the icon's 16px radius stays on the icon.",
+      "Don't use glows, glass panels or hard-edged offset shadows; the tape sits on the case with one soft shadow.",
+      "Don't set sentences in BC or labels in the system sans."
+    ]
+  }
+}

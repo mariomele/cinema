@@ -237,7 +237,13 @@ const parseDur = v => { v = String(v||'').trim(); if (!v) return null; if (v.inc
 const ptTC = (t, o, c) => { const v = (c ? tcFor(t, c) : '') || t.tc || '', m = /^(\d\d)[:;.](\d\d)[:;.](\d\d)[:;.](\d\d)$/.exec(v); if (!m) return '';
   const r = Math.round(Number(t.fps) || Number(P()?.fps) || 25), f = (((+m[1] * 60 + +m[2]) * 60 + +m[3]) * r + +m[4] + Math.round(o * r)) % (86400 * r);
   return [Math.floor(f / r / 3600), Math.floor(f / r / 60) % 60, Math.floor(f / r) % 60, f % r].map(x => String(x).padStart(2, '0')).join(':'); };
-const ptsTxt = (t, c) => (t.pts || []).map(x => `${ptTC(t, x.o, c) || '+' + fmtDur(x.o)}${x.n ? ' ' + x.n : ''}`).join(', ');
+// marker buttons of the project: name and DaVinci Resolve colour; points saved before these existed are the first button
+const MKCOL = {Blue:'#3c8ce6', Cyan:'#3fd0d8', Green:'#46b85a', Yellow:'#f1d43a', Red:'#e5484d', Pink:'#f08bc0', Purple:'#9b6be0', Fuchsia:'#d63fb0', Rose:'#f0a0a8', Lavender:'#b9a6f0', Sky:'#8fd0f5', Mint:'#8fe0b8', Lemon:'#f2ee8a', Sand:'#cdb38a', Cocoa:'#8a6a4f', Cream:'#f3ead2'};
+const MKNAME = {Blue:'Blu', Cyan:'Ciano', Green:'Verde', Yellow:'Giallo', Red:'Rosso', Pink:'Rosa', Purple:'Viola', Fuchsia:'Fucsia', Rose:'Rosa antico', Lavender:'Lavanda', Sky:'Cielo', Mint:'Menta', Lemon:'Limone', Sand:'Sabbia', Cocoa:'Cacao', Cream:'Crema'};
+const mkTypes = p => p?.mk?.length ? p.mk : [{id:'m', name:'Marker', color:'Blue'}];
+const mkOf = (p, x) => mkTypes(p).find(k => k.id === x.k) || mkTypes(p)[0];
+// "10:42:07:12 Fuoco — note"; with col the Resolve colour goes in brackets, for Claude
+const ptsTxt = (t, c, col) => (t.pts || []).map(x => { const k = mkOf(P(), x); return `${ptTC(t, x.o, c) || '+' + fmtDur(x.o)}${col ? ` [${k.color}]` : ''} ${k.name}${x.n ? ' — ' + x.n : ''}`; }).join(', ');
 const fmtClock = ms => { const t = Math.max(0, ms)/1000; return `${pad(Math.floor(t/60))}:${pad(Math.floor(t%60))}.${Math.floor((t*10)%10)}`; };
 const tcNow = (fps = 25, off = 0) => { const d = new Date(Date.now() + off), r = Math.round(Number(fps)) || 25; return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}:${pad(Math.min(r-1, Math.floor(d.getMilliseconds()/1000*r)))}`; };
 const incClip = v => String(v||'').replace(/(\d+)(?!.*\d)/, m => String(Number(m)+1).padStart(m.length, '0'));
@@ -587,10 +593,11 @@ function vCiak() { mkMeta();
     </div>
   </section>
   <div class="dock ${live?'live':''} ${judge?'judge':''}" role="region" aria-label="Comandi ciak">
+    ${live && mkTypes(p).length > 1 ? `<div class="ptpick">${mkTypes(p).map(k => `<button type="button" class="ptchip" data-a="pt" data-k="${esc(k.id)}" style="--c:${MKCOL[k.color] || MKCOL.Blue}">${esc(k.name)}<small>${(s.pts || []).filter(x => mkOf(p, x) === k).length || ''}</small></button>`).join('')}</div>` : ''}
     <div class="drow">
       <div class="dclock"><span class="rec" aria-hidden="true"></span><b id="clock">${fmtClock(clockMs())}</b><small>${live?'IN REGISTRAZIONE':judge?'Valuta il take ↓':'Sc. '+esc(s.scene)+' · '+esc(s.shot)+' · T'+esc(s.take)}</small></div>
       ${live || judge ? '' : `<div class="dquick"><button type="button" data-a="sc+"><small>Nuova</small><b>+ Scena</b></button><button type="button" data-a="sh+"><small>Nuova</small><b>+ Inq.</b></button></div>`}
-      ${judge ? '' : (live ? `<button type="button" class="ptbtn" data-a="pt">Marker<small>${(s.pts || []).length || ''}</small></button>` : `<button type="button" class="ptbtn off" data-a="pt" aria-disabled="true" aria-label="Marker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.5 4L17 12H6"/></svg></button>`)}
+      ${judge ? '' : (live ? (mkTypes(p).length > 1 ? '' : `<button type="button" class="ptbtn" data-a="pt" style="--c:${MKCOL[mkTypes(p)[0].color]}">${esc(mkTypes(p)[0].name)}<small>${(s.pts || []).length || ''}</small></button>`) : `<button type="button" class="ptbtn off" data-a="pt" aria-disabled="true" aria-label="Marker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.5 4L17 12H6"/></svg></button>`)}
       <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button>
     </div>
     <div class="rate3">
@@ -684,6 +691,7 @@ document.addEventListener('input', e => {
   if (t.dataset.sk) { s[t.dataset.sk] = t.value.trim(); save(); return; }
   if (t.dataset.xclip) { setClip(s, t.dataset.xclip, t.value.trim()); save(); return; }
   if (t.dataset.xcard) { (s.xcards = s.xcards || {})[t.dataset.xcard] = t.value.trim(); save(); return; }
+  if (t.dataset.mk === 'name') { const p = P(); p.mk = mkTypes(p); const k = p.mk.find(x => x.id === t.dataset.id); if (k) { k.name = t.value.trim() || 'Marker'; save(); } return; }
   if (t.dataset.pf) { P()[t.dataset.pf] = t.value; save(); if (t.dataset.pf === 'title' || t.dataset.pf === 'client') renderTop(); return; }
   if (t.dataset.df) { const d = dayOf(P(), t.dataset.day); if (d) { d[t.dataset.df] = t.value; save(); if (t.dataset.df === 'date' || t.dataset.df === 'location') renderTop(); } }
 });
@@ -760,7 +768,7 @@ async function editTake(id) {
       <div class="dhead"><div class="dh"><h2>${isVoid(w) ? 'Clip a vuoto · ' + esc(w.clip||'') : `Sc. ${esc(w.scene)} · ${esc(w.shot)} · T${esc(w.take)}`}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
       <div class="rseg4">${Object.keys(R).map(k=>`<button type="button" class="${k} ${w.rating===k?'on':''}" data-a="r" data-r="${k}">${R[k].l}</button>`).join('')}<button type="button" class="fv ${w.fav?'on':''}" data-a="fv" aria-pressed="${w.fav}" aria-label="Scelta della regia">★</button></div></div>
       <label class="fld" style="margin-top:4px"><span>Note</span>${dwrap(`<textarea name="notes" placeholder="Cosa è successo in questo take">${esc(w.notes)}</textarea>`)}</label>
-      ${w.pts?.length ? `<p class="fld" style="margin:16px 0 6px"><span>Marker durante il take</span></p><div class="ptlist">${w.pts.map((x, i) => `<div class="ptrow"><b>${esc(ptTC(w, x.o) || '+' + fmtClock(x.o * 1000))}</b><input name="pt_${i}" value="${esc(x.n)}" placeholder="Cosa succede qui" aria-label="Nota del marker" autocomplete="off"><button type="button" class="x" data-a="ptdel" data-i="${i}" aria-label="Elimina marker">✕</button></div>`).join('')}</div>` : ''}
+      ${w.pts?.length ? `<p class="fld" style="margin:16px 0 6px"><span>Marker durante il take</span></p><div class="ptlist">${w.pts.map((x, i) => `<div class="ptrow" style="--c:${MKCOL[mkOf(P(), x).color] || MKCOL.Blue}"><b>${esc(ptTC(w, x.o) || '+' + fmtClock(x.o * 1000))}</b>${mkTypes(P()).length > 1 ? `<select name="ptk_${i}" aria-label="Tipo di marker">${mkTypes(P()).map(k => `<option value="${esc(k.id)}"${k === mkOf(P(), x) ? ' selected' : ''}>${esc(k.name)}</option>`).join('')}</select>` : ''}<input name="pt_${i}" value="${esc(x.n)}" placeholder="Cosa succede qui" aria-label="Nota del marker" autocomplete="off"><button type="button" class="x" data-a="ptdel" data-i="${i}" aria-label="Elimina marker">✕</button></div>`).join('')}</div>` : ''}
       <div class="dtags" style="margin-top:10px">${TAGS.map(x=>`<button type="button" class="chip ${w.tags.includes(x)?'on':''}" data-a="tg" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
       <p class="fld" style="margin:16px 0 6px"><span>Foto di continuity</span></p>
       <div class="photos" id="phs">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt="" data-a="view" data-pid="${esc(pid)}"><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
@@ -781,7 +789,8 @@ async function editTake(id) {
     for (const [k, v] of fd) if (k.startsWith('xclip_')) { const c = k.slice(6), nv = String(v).trim(); if (nv !== clipFor(t, c) && w.xok) delete w.xok[c]; setClip(w, c, nv); }
       else if (k.startsWith('xcard_')) (w.xcards = w.xcards || {})[k.slice(6)] = String(v).trim();
       else if (k.startsWith('xtc_')) (w.xtc = w.xtc || {})[k.slice(4)] = String(v).trim();
-      else if (k.startsWith('pt_') && w.pts?.[+k.slice(3)]) w.pts[+k.slice(3)].n = String(v).trim(); };
+      else if (k.startsWith('pt_') && w.pts?.[+k.slice(3)]) w.pts[+k.slice(3)].n = String(v).trim();
+      else if (k.startsWith('ptk_') && w.pts?.[+k.slice(4)]) w.pts[+k.slice(4)].k = String(v); };
   const onClick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') { softClose(); return; }
@@ -1167,6 +1176,13 @@ function vProgetto() {
       <div class="seg" style="margin-bottom:8px">${SHOT_STYLES.map(([k, code, l]) => `<button type="button" class="${p.shotStyle===k?'on':''}" data-a="shotstyle" data-v="${k}">${code}</button>`).join('')}</div>
       <div class="tog"><div><b>Timecode automatico</b><span>Al Motore registra il TC di ogni camera: ora del telefono, oppure allineato alla camera con Sincronizza. Spegnilo per scriverlo a mano.</span><button type="button" class="linkbtn" data-a="tcsync">Sincronizza con le camere ›</button></div><button type="button" class="sw ${p.tcAuto?'on':''}" data-a="tcauto" aria-pressed="${!!p.tcAuto}" aria-label="Timecode automatico"></button></div>
       <div class="tog"><div><b>Marker sullo schermo bloccato</b><span>Con il telefono in stand-by usi i comandi musicali: ⏮ Scarto · ⏯ Buona · ⏭ Riserva. Ogni tasto salva il ciak e passa al take dopo. Resta attivo finché l’app è aperta.</span></div><button type="button" class="sw ${lockMk?'on':''}" data-a="lockmk" aria-pressed="${!!lockMk}" aria-label="Marker sullo schermo bloccato"></button></div>
+    </div>
+    <div class="card"><div class="lhead"><h3>Pulsanti Marker</h3>${mkTypes(p).length < 8 ? '<button type="button" class="btn sm" data-a="mkadd">+ Pulsante</button>' : ''}</div>
+      <p class="note" style="margin:0 0 10px">Durante il take segnano un punto col suo nome. I colori sono quelli dei marker di DaVinci Resolve.</p>
+      <div class="mklist">${mkTypes(p).map(k => `<div class="mkrow" style="--c:${MKCOL[k.color]}"><i aria-hidden="true"></i>
+        <input data-mk="name" data-id="${esc(k.id)}" value="${esc(k.name)}" maxlength="20" aria-label="Nome del pulsante" autocomplete="off">
+        <select data-mk="color" data-id="${esc(k.id)}" aria-label="Colore">${Object.keys(MKCOL).map(c => `<option value="${c}"${c === k.color ? ' selected' : ''}>${MKNAME[c]}</option>`).join('')}</select>
+        ${mkTypes(p).length > 1 ? `<button type="button" class="btn sm danger" data-a="mkdel" data-id="${esc(k.id)}" aria-label="Elimina pulsante">✕</button>` : ''}</div>`).join('')}</div>
     </div>
     <div class="card"><div class="lhead"><h3>Cestino</h3><span class="n">${p.trash.length} ${p.trash.length===1?'ciak':'ciak'}</span></div>
       ${p.trash.length ? `<div class="plist">${[...p.trash].sort((x,y)=>y.deletedAt-x.deletedAt).map(t => `<div class="pi"><div class="t"><b>Sc. ${esc(t.scene)} / ${esc(t.shot)} / T${esc(t.take)}${t.rating?' · '+R[t.rating].l:''}</b>
@@ -1951,7 +1967,7 @@ function exportClaude(all) {
   if (!ts.length) { toast('Nessun ciak da esportare'); return; }
   const cell = v => String(v ?? '').replace(/\|/g, '/').replace(/[\r\n]+/g, ' ').trim() || '—';
   const st = t => isVoid(t) ? 'void' : ({ok:'good', hold:'hold', ng:'ng'})[t.rating] || 'unrated';
-  const rows = ts.flatMap(t => (camsOf(t).length ? camsOf(t) : [t.cam]).map(c => [clipFor(t, c), c, cardFor(t, c), t.scene, t.shot, t.take, st(t), t.fav ? 'yes' : '', tcFor(t, c), fmtDur(t.dur), t.sound, t.lens, (t.tags || []).map(x => tr(x)).join(', '), t.notes, ptsTxt(t, c), 'G' + (dayOf(p, t.dayId)?.n || '')].map(cell).join(' | ')));
+  const rows = ts.flatMap(t => (camsOf(t).length ? camsOf(t) : [t.cam]).map(c => [clipFor(t, c), c, cardFor(t, c), t.scene, t.shot, t.take, st(t), t.fav ? 'yes' : '', tcFor(t, c), fmtDur(t.dur), t.sound, t.lens, (t.tags || []).map(x => tr(x)).join(', '), t.notes, ptsTxt(t, c, true), 'G' + (dayOf(p, t.dayId)?.n || '')].map(cell).join(' | ')));
   const days = all ? p.days : [D()], lang = (LANGS.find(([k]) => k === LANG) || [, 'Italiano'])[1];
   const md = `# ${p.title} · Script supervisor notes for DaVinci Resolve
 
@@ -1969,7 +1985,7 @@ You have access to DaVinci Resolve through its MCP server. Use the table below, 
    - \`SetClipColor\`: good → **Green**, hold → **Yellow**, ng → **Orange**, void → **Brown**, unrated → leave as is. (Resolve clip colours have no red: Orange stands for NG.)
    - \`AddFlag\`: good → **Green**, hold → **Yellow**, ng → **Red**. Director's pick (\`Pick\` = yes) also gets a **Blue** flag.
    - \`SetMetadata\`: \`Scene\`, \`Shot\`, \`Take\`, \`Camera #\` (Cam), \`Roll Card #\` (Card), \`Good Take\` = "true" for good or picked takes, \`Comments\` = Notes, \`Keywords\` = Tags plus the status word (Good, Hold, NG), \`Description\` = lens.
-   - \`AddMarker\` for each entry in the \`Markers\` column (points the script supervisor tapped during the take): **Blue**, name "Marker", note = the text after the timecode. A timecode entry goes at frame = that TC minus the clip's \`Start TC\`; a \`+m:ss\` entry is that far from the start of the clip. Skip a marker that is already there.
+   - \`AddMarker\` for each entry in the \`Markers\` column (points the script supervisor tapped during the take): colour = the Resolve colour in brackets, name = the words after it, note = the text after " — ". A timecode entry goes at frame = that TC minus the clip's \`Start TC\`; a \`+m:ss\` entry is that far from the start of the clip. Skip a marker that is already there.
 5. **Ask before extra steps**, then offer them: bins \`Good\`, \`Hold\`, \`NG\` with the matched clips; a timeline of the good takes in scene and shot order, synced audio included.
 6. **Finish with a short summary**: clips matched, synced, coloured and flagged, and everything left unmatched.
 
@@ -2407,9 +2423,9 @@ document.addEventListener('click', async e => {
       const re = new RegExp('^' + old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([A-Z])(\\d+)');
       if (old && re.test(v)) setClip(s, c, v.replace(re, (m, l, d) => nw + l + '1'.padStart(d.length, '0')));
       save(); vCiak(); toast(`Cam ${c || 'A'}: nuova card ${nw}`); break; }
-    case 'pt': { if (!s.recStart) { toast('Il Marker segna un punto durante il take: prima premi Motore'); break; } const x = {o: Math.round((Date.now() - s.recStart) / 100) / 10, n: ''}; (s.pts = s.pts || []).push(x); save(); buzz(25);
-      const c = b.querySelector('small'); if (c) c.textContent = s.pts.length;
-      toast(`Marker ${fmtClock(x.o * 1000)}`, 'Annulla', () => { s.pts = s.pts.filter(y => y !== x); save(); vCiak(); }); break; }
+    case 'pt': { if (!s.recStart) { toast('Il Marker segna un punto durante il take: prima premi Motore'); break; } const k = mkTypes(p).find(y => y.id === b.dataset.k) || mkTypes(p)[0], x = {o: Math.round((Date.now() - s.recStart) / 100) / 10, n: '', k: k.id}; (s.pts = s.pts || []).push(x); save(); buzz(25);
+      const c = b.querySelector('small'); if (c) c.textContent = b.dataset.k ? s.pts.filter(y => mkOf(p, y) === k).length : s.pts.length;
+      toast(`${k.name} ${fmtClock(x.o * 1000)}`, 'Annulla', () => { s.pts = s.pts.filter(y => y !== x); save(); vCiak(); }); break; }
     case 'rec':
       if (s.recStart) { s.lastDur = (Date.now() - s.recStart)/1000; s.recStart = null; buzz(15); }
       else { if (s.lastDur > 0) saveTake(null); s.recStart = Date.now(); s.lastDur = 0; s.pts = []; if (p.tcAuto) startTC(p, s, s.fps || p.fps); else { s.tcStart = ''; s.xtcStart = {}; } buzz(40); }
@@ -2486,6 +2502,9 @@ document.addEventListener('click', async e => {
     case 'newproj': newProjectDlg(); break;
     case 'openproj': openProject(b.dataset.id); break;
     case 'undo': undoLast(); break;
+    case 'mkadd': { p.mk = [...mkTypes(p)]; const used = new Set(p.mk.map(k => k.color)); p.mk.push({id: uid(), name: 'Marker', color: Object.keys(MKCOL).find(c => !used.has(c)) || 'Blue'}); save(); vProgetto(); break; }
+    case 'mkdel': { const k = mkTypes(p).find(x => x.id === b.dataset.id), was = [...mkTypes(p)];
+      p.mk = mkTypes(p).filter(x => x !== k); save(); vProgetto(); toast(`Pulsante ${k.name} eliminato`, 'Annulla', () => { p.mk = was; save(); vProgetto(); }); break; }
     case 'home': if (S.view === 'home') location.href = '../'; else goHome(); break;
     case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await holdConfirm({title:`Eliminare “${x.title}”?`, msg:`Si cancellano definitivamente ${x.takes.length} ciak, scene, foto e note vocali. Questa operazione non si può annullare: fai prima un backup dalla scheda Progetto.`, label:'Tieni premuto per eliminare il progetto'}))) break;
       [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));
