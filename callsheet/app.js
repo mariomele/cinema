@@ -9,8 +9,8 @@ const col = (c, d) => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : d;
 const maps = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 
 // ---------- lingue: l'interfaccia è scritta in italiano; i18n.js traduce ogni testo (o modello con {0}…) ----------
-const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['zh','中文']];
-const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', zh:'zh-CN'};
+const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
+const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', pt:'pt-PT', zh:'zh-CN'};
 let LANG = 'it', DICT = null;
 const compile = d => d && {d, pats: Object.keys(d).filter(k => /\{\d\}/.test(k)).map(k => {
   const ids = [...k.matchAll(/\{(\d)\}/g)].map(m => +m[1]);

@@ -323,8 +323,8 @@ function undoBtn() { const b = $('#undo'); if (!b) return; const top = UNDO.filt
 function undoLast() { const i = UNDO.findLastIndex(x => x.ctx === S.cur); if (i < 0) return; const [e] = UNDO.splice(i, 1); e.fn(); undoBtn(); toast(`Annullato: ${e.m}`); }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 /* ---------- languages: the UI is written in Italian; i18n.js maps each Italian text (or pattern with {0}…) to the other languages ---------- */
-const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['zh','中文']];
-const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', zh:'zh-CN'};
+const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
+const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', pt:'pt-PT', zh:'zh-CN'};
 let LANG = 'it';
 let pdfOn = false; // Chinese dates would print as empty boxes in Helvetica
 const loc = () => pdfOn && LANG === 'zh' ? 'en-GB' : LOCALE[LANG];
@@ -463,6 +463,11 @@ function fillCams(s) { const mp = ROLLPART.exec(s.clip || ''); if (!mp) return;
   camsOf(s).forEach(c => { if (clipFor(s, c)) return; const r = cardFor(s, c) || c + '001'; if (c === s.cam) s.card = r; else (s.xcards = s.xcards || {})[c] = r; setClip(s, c, r + 'C' + '1'.padStart(w, '0')); }); }
 // standard file name A003C031: camera index (A–Z), reel counter (001–999, +1 with every newly formatted card), C, clip counter on that reel (001–999)
 const FN = /^([A-Z])(\d{3})(C)(\d{3})$/i, LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], N999 = Array.from({length: 999}, (_, i) => String(i + 1).padStart(3, '0'));
+// names saved in an earlier form (C031 with roll A003, A3C31, A003C0031) → A003C031, so every camera gets the drums; anything else stays as typed
+const fnNorm = (v, card) => { v = String(v || '').trim(); if (!v || FN.test(v)) return v; const r = /^([A-Z])(\d{1,3})$/i.exec(card || ''), n = x => String(+x).padStart(3, '0');
+  let m = /^C?(\d{1,4})$/i.exec(v); if (m && r && +m[1] >= 1 && +m[1] <= 999) return r[1].toUpperCase() + n(r[2]) + 'C' + n(m[1]);
+  m = /^([A-Z])(\d{1,4})C(\d{1,4})$/i.exec(v); if (m && +m[2] >= 1 && +m[2] <= 999 && +m[3] >= 1 && +m[3] <= 999) return m[1].toUpperCase() + n(m[2]) + 'C' + n(m[3]);
+  return v; };
 const fnParts = (v, c, card) => { const m = FN.exec(v || ''); if (m) return m.slice(1).map(x => x.toUpperCase());
   const r = /^([A-Z])(\d{3})$/i.exec(card || ''); return [r ? r[1].toUpperCase() : (c || 'A'), r ? r[2] : '001', 'C', '001']; };
 const decClip = v => String(v||'').replace(/(\d+)(?!.*\d)/, m => String(Math.max(1, Number(m)-1)).padStart(m.length, '0'));
@@ -570,9 +575,10 @@ function vCiak() { mkMeta();
         return `<span class="rl ${v ? '' : 'need'}"><i>${esc(c || '·')}</i><span>${esc(cd || '—')}</span><b>${esc(v || 'nome file?')}</b></span>`; }).join('')}</button>
     <div class="cpanel" ${rollsOpen ? '' : 'hidden'}>
       <div class="camrow2"><span>Girano</span>${camChips(s)}</div>
-    <div class="clips"><div class="chead"><span>Cam</span><span>Roll</span><span>Nome file</span></div>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c), cd = main ? s.card : cardFor(s, c);
+    <div class="clips"><div class="chead"><span>Cam</span><span>Roll</span><span>Nome file</span></div>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c; let v = main ? s.clip : clipFor(s, c); const id = main ? 'sClip' : 'xc' + esc(c), cd = main ? s.card : cardFor(s, c);
       const inputs = `<input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><input class="cfile" id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${esc((cd || (c || 'A') + '001') + 'C001')}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}">`;
       const drum = (kind, cur, list) => `<div class="cdial rd" data-kind="${kind}" data-c="${esc(c)}">${list.map(x => `<div class="di" data-v="${esc(x)}">${esc(x)}</div>`).join('')}</div>`;
+      const nv = fnNorm(v, cd); if (nv !== v) { setClip(s, c || s.cam, nv); v = nv; save(); }
       const std = !v || FN.test(v), typing = rollType || !std, fp = fnParts(v, c, cd);
       const fdrum = (i, list) => `<div class="cdial rd" data-kind="fn" data-i="${i}" data-c="${esc(c)}">${list.map(x => `<div class="di" data-v="${x}">${x}</div>`).join('')}</div>`;
       return `<div class="rrow ${typing ? '' : 'fn'} ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i>${typing ? inputs

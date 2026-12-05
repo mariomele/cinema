@@ -15,8 +15,8 @@ const fmtE = e => { e = Math.max(0, Math.round(e || 0)); const p = Math.floor(e 
 const parseE = s => { s = String(s || '').trim().replace(',', '.'); const m = s.match(/^(\d+)?\s*(?:(\d+)\/8)?$/); if (m && (m[1] || m[2])) return (+m[1] || 0) * 8 + (+m[2] || 0); const f = parseFloat(s); return isNaN(f) ? null : Math.round(f * 8); };
 
 // ---------- lingue: l'interfaccia è scritta in italiano; i18n.js traduce ogni testo (o modello con {0}…), come in Call Sheet ----------
-const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['zh','中文']];
-const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', zh:'zh-CN'};
+const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
+const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', pt:'pt-PT', zh:'zh-CN'};
 let LANG = 'it', DICT = null;
 const compile = d => d && {d, pats: Object.keys(d).filter(k => /\{\d\}/.test(k)).map(k => {
   const ids = [...k.matchAll(/\{(\d)\}/g)].map(m => +m[1]);
