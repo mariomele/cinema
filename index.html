@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cinema · App per il set</title>
-<meta name="description" content="Strumenti per lavorare sul set: app leggere, offline, pensate per smartphone.">
-<meta name="theme-color" content="#101113">
+<meta name="description" content="Quattro app gratuite per il set, dallo spoglio al montaggio: Spoglio & Piano, Call Sheet, Script Supervisor e Marker. Offline, senza account, sul telefono.">
+<meta name="theme-color" content="#0d0d0e">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/bc-700.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cinema · App per il set">
-<meta property="og:description" content="Strumenti per lavorare sul set: app leggere, offline, pensate per smartphone.">
+<meta property="og:description" content="Quattro app gratuite per il set, dallo spoglio al montaggio. Offline, senza account, sul telefono.">
 <meta property="og:url" content="https://mariomele.github.io/cinema/">
 <meta property="og:image" content="https://mariomele.github.io/cinema/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -21,47 +22,142 @@
 <style>
 @font-face{font-family:BC;src:url(assets/bc-700.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:BC;src:url(assets/bc-600.woff2) format("woff2");font-weight:600;font-display:swap}
-:root{--bg:#101113;--s1:#1a1c1f;--line:#33373c;--ink:#f3f1ec;--mute:#9aa0a6;color-scheme:dark}
+:root{
+  --case:#0d0d0e;--ink:#f1eee7;--mute:#a7a29a;--rule:#2c2b2a;
+  --t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-ink:#141210;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* bordi strappati del nastro: cinque coppie di bordi irregolari, una per nastro */
+  --l0:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.9 0L3.6 4L0.7 7L0.8 15L0.5 23L1.9 31L3.9 34L2.2 37L3.8 45L1.1 53L5.7 57L8.5 65L5.3 73L8.8 76L5.0 79L2.6 83L4.9 87L2.8 95L1.6 106L5.1 114L3.4 118L6.4 120L10 120Z'/%3E%3C/svg%3E");
+  --r0:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L2.0 0L7.3 4L6.7 10L1.8 14L3.2 20L8.9 23L4.3 28L6.2 32L4.0 37L8.9 48L0.7 53L2.0 56L3.0 60L5.6 66L7.6 74L8.2 80L7.2 85L7.5 88L8.2 91L6.8 102L8.0 108L7.1 114L0.8 119L3.6 120L0 120Z'/%3E%3C/svg%3E");
+  --l1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L5.1 0L1.9 8L4.8 19L4.2 24L3.3 30L7.1 34L7.0 45L5.2 48L4.5 56L6.6 61L5.5 66L1.1 69L1.5 75L1.4 80L3.8 86L0.7 97L5.2 105L3.1 110L5.3 115L7.2 120L10 120Z'/%3E%3C/svg%3E");
+  --r1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L3.6 0L6.5 3L8.9 7L1.4 10L7.3 16L5.5 20L8.8 28L8.4 39L4.9 43L0.2 47L5.8 58L6.7 66L3.9 70L7.4 74L0.3 78L2.6 82L6.9 86L2.3 91L7.5 97L8.2 100L8.1 105L5.3 116L3.8 120L0 120Z'/%3E%3C/svg%3E");
+  --l2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L0.6 0L8.5 3L6.3 9L0.5 12L2.8 23L8.9 31L2.6 37L8.0 43L0.2 48L3.2 54L1.1 62L2.0 65L1.2 70L3.6 74L0.7 80L3.6 86L8.0 91L7.8 97L6.4 102L6.1 107L8.6 113L0.7 117L2.1 120L10 120Z'/%3E%3C/svg%3E");
+  --r2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L8.3 0L1.2 8L4.7 12L7.9 15L5.5 19L1.6 23L5.6 29L5.0 32L6.1 37L5.0 45L7.9 48L2.2 51L0.4 56L4.6 59L0.3 67L4.0 70L8.8 78L4.6 86L2.5 97L4.8 105L4.6 111L6.3 115L8.3 120L0 120Z'/%3E%3C/svg%3E");
+  --l3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L2.1 0L7.5 6L2.4 10L1.3 13L3.3 21L2.9 29L6.2 33L8.6 41L6.1 52L4.1 55L7.2 66L3.6 72L0.9 78L3.6 89L0.6 93L4.0 97L3.1 100L0.9 103L1.4 111L8.5 114L0.2 120L10 120Z'/%3E%3C/svg%3E");
+  --r3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L8.0 0L7.6 4L3.7 8L4.0 14L6.0 17L0.7 23L2.7 34L8.1 37L8.5 41L5.9 52L2.3 56L8.7 60L6.7 64L3.6 67L1.5 73L7.5 84L6.4 88L3.6 96L1.8 102L0.8 107L0.2 112L4.1 120L0 120Z'/%3E%3C/svg%3E");
+  --l4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M10 0L7.9 0L3.4 8L2.3 19L5.4 24L1.1 30L8.9 36L4.3 42L0.8 47L6.7 50L2.4 61L1.5 72L1.8 75L3.3 83L4.9 94L6.8 97L8.8 102L6.3 105L4.7 110L3.2 114L4.8 118L3.0 120L10 120Z'/%3E%3C/svg%3E");
+  --r4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0L6.3 0L3.0 6L2.7 14L1.0 17L8.7 21L0.8 24L0.4 29L2.4 33L7.4 37L7.4 48L3.7 53L8.3 61L4.5 69L0.8 74L7.2 77L3.8 81L2.4 84L5.7 87L0.8 92L0.6 96L4.1 99L8.9 104L8.3 110L5.6 115L4.7 118L8.4 120L0 120Z'/%3E%3C/svg%3E");
+  color-scheme:dark;
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
-.stripe{height:28px;background:repeating-linear-gradient(-55deg,#f3f1ec 0 22px,#101113 22px 44px);flex:none}
-main{width:100%;max-width:1040px;margin:0 auto;padding:clamp(32px,7vw,80px) max(20px,env(safe-area-inset-left)) 40px;flex:1}
-h1{font:700 clamp(64px,15vw,132px)/.86 BC,"Arial Narrow",sans-serif;margin:0}
-.lead{font-size:clamp(17px,2.4vw,21px);color:var(--mute);max-width:34ch;margin:18px 0 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:clamp(32px,6vw,56px)}
-.app{display:flex;flex-direction:column;gap:14px;padding:20px;background:var(--s1);border:1px solid var(--line);border-radius:22px;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
-.app:hover,.app:focus-visible{transform:translateY(-2px);border-color:#5a6068;outline:none}
-.app img{width:64px;height:64px;border-radius:15px}
-.app h2{font:700 30px/1 BC,"Arial Narrow",sans-serif;margin:0}
-.app p{margin:0;color:var(--mute);font-size:15px}
-.app .go{margin-top:auto;font-weight:700;font-size:15px}
-.soon{border-style:dashed;background:none;justify-content:center;min-height:200px}
-.soon h2{color:var(--mute)}
-footer{padding:20px max(20px,env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom));color:var(--mute);font-size:13px;text-align:center}
-@media (prefers-reduced-motion:reduce){.app{transition:none}}
+::selection{background:var(--t-yellow);color:var(--t-ink)}
+html{background:var(--case)}
+body{margin:0;color:var(--ink);background:var(--grain),radial-gradient(120% 70% at 50% 0%,#1b1a19,var(--case) 70%);
+  font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--t-yellow);outline-offset:4px}
+main{width:100%;max-width:1080px;margin:0 auto;padding:clamp(28px,6vw,72px) max(18px,env(safe-area-inset-left)) 24px;flex:1}
+
+.tape{position:relative;display:block;color:var(--t-ink);background:var(--grain),var(--c,var(--t-white));
+  --m:var(--el,var(--l0)) left top/10px 100% no-repeat,var(--er,var(--r0)) right top/10px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 19px) 100% no-repeat;
+  -webkit-mask:var(--m);mask:var(--m);
+  box-shadow:0 10px 24px -14px #000}
+.tape::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#ffffff1f,#0000 40%,#00000014)}
+
+.title{display:inline-block;padding:clamp(4px,.8vw,8px) clamp(22px,4vw,40px) clamp(12px,2vw,20px);transform:rotate(-1.6deg);margin-left:-4px}
+h1{font:700 clamp(68px,15vw,150px)/.86 BC,"Arial Narrow",sans-serif;margin:0;letter-spacing:.01em;text-transform:uppercase}
+.lead{font-size:clamp(18px,2.4vw,22px);max-width:40ch;margin:22px 0 0;text-wrap:pretty}
+.lead b{font-weight:600}
+
+.roll{list-style:none;margin:clamp(30px,5vw,52px) 0 0;padding:0;display:grid;gap:clamp(12px,1.8vw,18px)}
+.roll li:nth-child(odd) .strip{--r:-.7deg}
+.roll li:nth-child(even) .strip{--r:.6deg}
+.roll li:nth-child(1) .strip{--el:var(--l1);--er:var(--r1)}
+.roll li:nth-child(2) .strip{--el:var(--l2);--er:var(--r2)}
+.roll li:nth-child(3) .strip{--el:var(--l3);--er:var(--r3)}
+.roll li:nth-child(4) .strip{--el:var(--l4);--er:var(--r4)}
+.strip{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:clamp(12px,2.2vw,26px);
+  padding:clamp(14px,2.2vw,20px) clamp(22px,3.4vw,40px);text-decoration:none;transform:rotate(var(--r,0));
+  transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s cubic-bezier(.16,1,.3,1);animation:lay .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*70ms)}
+.strip:hover,.strip:focus-visible{transform:rotate(0) translateY(-2px);box-shadow:0 18px 30px -16px #000}
+.strip:focus-visible{outline:none;filter:drop-shadow(0 0 0 transparent)}
+.strip:focus-visible .nm{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.no{font:700 15px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;writing-mode:vertical-rl;transform:rotate(180deg);opacity:.72}
+.strip img{width:clamp(52px,7vw,68px);height:auto;aspect-ratio:1;border-radius:16px;box-shadow:0 2px 0 #0003}
+.tx{display:flex;flex-direction:column;gap:2px}
+.nm{font:700 clamp(34px,5.4vw,56px)/.92 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.job{font-size:clamp(15px,1.7vw,17px);line-height:1.35;max-width:58ch;color:var(--t-ink)}
+.go{width:clamp(30px,4vw,40px);height:auto;flex:none}
+@keyframes lay{from{transform:translateX(-14px) rotate(calc(var(--r,0) - 1.2deg))}}
+
+.flow{margin:clamp(48px,8vw,96px) 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(28px,4vw,56px);border-top:1px solid var(--rule);padding-top:clamp(28px,4vw,44px)}
+.flow h2{font:700 clamp(30px,3.6vw,40px)/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;margin:0 0 12px;letter-spacing:.01em}
+.flow p{margin:0;color:var(--mute);max-width:52ch;text-wrap:pretty}
+.flow p+p{margin-top:10px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:0;list-style:none;font:600 20px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase}
+.chain li{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mute)}
+.chain .c{padding:7px 14px 5px;color:var(--t-ink);background:var(--grain),var(--c);-webkit-mask:var(--m);mask:var(--m);
+  --m:var(--l2) left top/6px 100% no-repeat,var(--r3) right top/6px 100% no-repeat,linear-gradient(#000 0 0) center/calc(100% - 11px) 100% no-repeat}
+.chain .dv{background:none;color:var(--ink);-webkit-mask:none;mask:none;border:1.5px solid var(--rule);padding:6px 12px 4px}
+.flow ul.facts{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.facts li{display:grid;grid-template-columns:22px 1fr;gap:10px;color:var(--mute)}
+.facts b{color:var(--ink);font-weight:600}
+.facts svg{margin-top:3px}
+
+footer{max-width:1080px;width:100%;margin:0 auto;padding:clamp(40px,6vw,72px) max(18px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;color:var(--mute);font-size:14px}
+footer .by{font:700 18px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+footer a{text-underline-offset:4px;text-decoration-color:var(--rule)}
+footer a:hover{text-decoration-color:currentColor}
+
+@media (max-width:560px){
+  .strip{grid-template-columns:auto 1fr auto;padding-left:20px;padding-right:20px}
+  .strip{grid-template-rows:auto auto;row-gap:4px}
+  .strip img{grid-row:1/3}
+  .no{grid-column:2;grid-row:1;writing-mode:horizontal-tb;transform:none;font-size:13px;opacity:1}
+  .tx{grid-column:2;grid-row:2}
+  .go{grid-column:3;grid-row:1/3}
+  .job{font-size:14.5px}
+}
+@media (prefers-reduced-motion:reduce){.strip{animation:none;transition:none}.strip:hover,.strip:focus-visible{transform:rotate(var(--r,0))}}
 </style>
 </head>
 <body>
-<div class="stripe" aria-hidden="true"></div>
 <main>
-  <h1>Cinema</h1>
-  <p class="lead">Strumenti per lavorare sul set. Leggeri, offline, pensati per smartphone.</p>
-  <div class="grid" id="apps"></div>
+  <div class="tape title"><h1>Cinema</h1></div>
+  <p class="lead">Quattro app per il set, <b>dallo spoglio al montaggio</b>. Gratis, senza account, funzionano offline sul telefono.</p>
+
+  <ol class="roll" id="apps" aria-label="Le app, nell'ordine in cui si usano"></ol>
+
+  <section class="flow">
+    <div>
+      <h2>Si passano i dati</h2>
+      <ul class="chain" aria-label="Il percorso dei dati">
+        <li><span class="c" style="--c:var(--t-white)">Spoglio</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-yellow)">Call Sheet</span></li>
+      </ul>
+      <ul class="chain" aria-label="Dal set al montaggio">
+        <li><span class="c" style="--c:var(--t-blue)">Supervisor</span></li><li><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 2v10M2 7h10"/></svg><span class="c" style="--c:var(--t-red)">Marker</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c dv">DaVinci Resolve</span></li>
+      </ul>
+      <p>Una giornata del piano diventa un foglio di convocazione già compilato. Le note di edizione e i marker presi col timecode finiscono sulle clip di DaVinci Resolve, con un CSV o con un prompt per Claude.</p>
+    </div>
+    <div>
+      <h2>Restano sul telefono</h2>
+      <ul class="facts">
+        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0M3 3l18 18"/></svg><span><b>Offline.</b> Dopo la prima apertura funzionano anche senza campo.</span></li>
+        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span><b>Si installano.</b> Dal browser, «Aggiungi alla schermata Home».</span></li>
+        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Niente account.</b> I dati restano sul dispositivo; il backup è un file.</span></li>
+        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span><b>Cinque lingue.</b> Italiano, inglese, spagnolo, francese, cinese.</span></li>
+      </ul>
+    </div>
+  </section>
 </main>
-<footer>Mario Mele · NOOR</footer>
+<footer>
+  <span class="by">Mario Mele · NOOR</span>
+  <a href="https://github.com/mariomele/cinema">Codice su GitHub</a>
+</footer>
 <script>
 {
-  // Per aggiungere una nuova app: crea la sua cartella nel repo e aggiungi una riga qui.
+  // Per aggiungere una nuova app: crea la sua cartella nel repo e aggiungi una riga qui (nell'ordine del lavoro).
   const APPS = [
-    {href:'supervisor/', icon:'supervisor/icons/icon-192.png', name:'Script Supervisor', desc:'Note di edizione per più progetti, con date e luoghi di ogni giornata. Ciak con cronometro e timecode, buone, riserve e scarti segnati anche dalla schermata di blocco, camera e setup con le opzioni del modello in uso, piano scene, foto di raccordo, report di giornata. Esporta PDF, Excel e CSV per DaVinci Resolve.'},
-    {href:'spoglio/', icon:'spoglio/icon.svg', name:'Spoglio & Piano', desc:'Spoglio della sceneggiatura e piano di lavorazione: incolli il copione, ogni scena diventa una scheda con cast, comparse, oggetti, costumi e veicoli, poi trascini le strisce nelle giornate. Report del cast giorno per giorno; ogni giornata diventa un Call Sheet.'},
-    {href:'marker/', icon:'marker/icon.svg', name:'Marker', desc:'Marker col timecode ora del giorno presi sul set con un tocco: pulsanti colorati, note, intervalli, sincronizzazione con la camera, anche leggendo l'LTC dal microfono o fotografando il display del timecode. A fine giornata un prompt per Claude li mette sulle clip di DaVinci Resolve tramite MCP; in più script Python, EDL, FCPXML per Final Cut e CSV.'},
-    {href:'callsheet/', icon:'callsheet/icon.svg', name:'Call Sheet', desc:'Foglio di convocazione: giornate, convocati e contatti, shot list con orari, sceneggiatura, location e logistica. Esporta PDF per il telefono e HTML.'}
+    {href:'spoglio/', icon:'spoglio/icon.svg', name:'Spoglio & Piano', c:'--t-white', job:'Incolli il copione: ogni scena diventa una scheda con cast e reparti, poi trascini le strisce nelle giornate.'},
+    {href:'callsheet/', icon:'callsheet/icon.svg', name:'Call Sheet', c:'--t-yellow', job:'Foglio di convocazione: orari, convocati con contatti, shot list, location. PDF per il telefono.'},
+    {href:'supervisor/', icon:'supervisor/icons/icon-192.png', name:'Script Supervisor', c:'--t-blue', job:'Note di edizione: ciak con timecode, buone e scarti anche dalla schermata di blocco, report di giornata.'},
+    {href:'marker/', icon:'marker/icon.svg', name:'Marker', c:'--t-red', job:'Marker col timecode ora del giorno, con un tocco. A fine giornata vanno sulle clip di DaVinci Resolve.'}
   ];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  document.getElementById('apps').innerHTML = APPS.map(a =>
-    `<a class="app" href="${esc(a.href)}"><img src="${esc(a.icon)}" alt="" width="64" height="64"><h2>${esc(a.name)}</h2><p>${esc(a.desc)}</p><span class="go">Apri →</span></a>`
-  ).join('') + `<div class="app soon"><h2>Prossimamente</h2><p>Altri strumenti per il set in arrivo.</p></div>`;
+  const arrow = '<svg class="go" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h34M26 3l10 9-10 9"/></svg>';
+  document.getElementById('apps').innerHTML = APPS.map((a, i) =>
+    `<li><a class="tape strip" href="${esc(a.href)}" style="--c:var(${a.c});--i:${i}"><span class="no" aria-hidden="true">A00${i + 1}</span><img src="${esc(a.icon)}" alt="" width="68" height="68"><span class="tx"><span class="nm">${esc(a.name)}</span><span class="job">${esc(a.job)}</span></span>${arrow}</a></li>`
+  ).join('');
 }
 </script>
 </body>

@@ -7,7 +7,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
 .home{background:none;border:0;color:var(--ink);font-size:20px;padding:2px 6px;min-width:44px}
-body[data-screen=home] .home,body.none .bar [data-a=news],body.none .bar [data-a=example]{display:none}
+body.none .bar [data-a=news],body.none .bar [data-a=example]{display:none}
 .bar h1{font:700 26px/1 BC,"Arial Narrow",sans-serif;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50vw}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 button,.btn{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:7px 14px;min-height:44px;cursor:pointer;color:var(--ink)}
@@ -176,3 +176,9 @@ input.big{font-size:22px;text-align:center}
 .pal[hidden]{display:none}
 .pal button{border-left:6px solid var(--c);min-height:40px;padding:6px 10px;font-size:13px}
 .pal [aria-pressed]{background:var(--c);color:#111;font-weight:700;border-color:var(--c)}
+
+/* pulsante in alto a sinistra: nella home riporta alla pagina Cinema, altrove torna indietro */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.home .hub{font:700 19px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;margin-left:6px}
+body:not([data-screen=home]) .home .hub,body[data-screen=home] .home .bk{display:none}
+.home{display:inline-flex;align-items:center}

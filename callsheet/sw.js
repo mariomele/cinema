@@ -1,5 +1,5 @@
 // offline: tiene in cache i file dell'app; prima la cache, poi aggiorna dalla rete
-const V = 'callsheet-v13';
+const V = 'callsheet-v14';
 const ASSETS = ['./', './index.html', './app.js', './i18n.js', './style.css', './sheet.css', './icon.svg', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', '../assets/bc-600.woff2', '../assets/bc-700.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'}))) /* salta la cache HTTP: ogni versione nuova prende i file nuovi */).then(() => self.skipWaiting())); });

@@ -2453,7 +2453,7 @@ document.addEventListener('click', async e => {
       [...(t.photos||[]), ...(t.audio||[]).map(m => m.id)].forEach(k => idb.del(k).catch(()=>{})); p.trash = p.trash.filter(x => x !== t); save(); render(); toast('Cancellato definitivamente'); break; }
     case 'newproj': newProjectDlg(); break;
     case 'openproj': openProject(b.dataset.id); break;
-    case 'home': goHome(); break;
+    case 'home': if (S.view === 'home') location.href = '../'; else goHome(); break;
     case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await holdConfirm({title:`Eliminare “${x.title}”?`, msg:`Si cancellano definitivamente ${x.takes.length} ciak, scene, foto e note vocali. Questa operazione non si può annullare: fai prima un backup dalla scheda Progetto.`, label:'Tieni premuto per eliminare il progetto'}))) break;
       [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));
       S.projects = S.projects.filter(y => y !== x); if (S.cur === x.id) S.cur = null; save(); toast('Progetto eliminato'); if (S.view === 'project' && !S.cur) goHome(); else render(); break; }

@@ -1,5 +1,5 @@
 // offline: tiene in cache i file dell'app; prima la cache, poi aggiorna dalla rete. Alza V a ogni modifica dei file.
-const V = 'marker-v8';
+const V = 'marker-v9';
 const ASSETS = ['./', './index.html', './app.js', './i18n.js', './style.css', './icon.svg', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', '../assets/bc-700.woff2'];
 // l'OCR (Tesseract.js e modello inglese, ~7 MB, nella cartella di Script Supervisor) sta in una cache a parte che non cambia

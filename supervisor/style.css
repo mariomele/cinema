@@ -365,7 +365,7 @@ details.more summary{position:relative}
 /* v5: projects home */
 .back{width:44px;height:44px;border-radius:12px;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;margin-right:-2px}
 .back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-body.homemode .back,body.homemode .daysel,body.homemode .tabs{display:none}
+body.homemode .daysel,body.homemode .tabs{display:none}
 body.homemode .proj{pointer-events:none}
 body.homemode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .hh{font:700 clamp(40px,11vw,56px)/1 var(--cond);margin:8px 0 14px}
@@ -831,3 +831,8 @@ body.homemode .pchev{display:none}
 .ptrow b{flex:none;font-variant-numeric:tabular-nums}
 .ptrow input{flex:1;min-width:0}
 @media (prefers-reduced-motion:reduce){.ptbtn:active{transform:none}}
+
+/* nella lista progetti la freccia riporta alla pagina Cinema */
+body:not(.homemode) .back .hub,body.homemode .back .bk{display:none}
+body.homemode .back{width:auto;padding:0 12px 0 6px;gap:4px}
+.back .hub{font:700 19px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}

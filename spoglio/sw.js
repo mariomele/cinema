@@ -1,5 +1,5 @@
 // offline: tiene in cache i file dell'app; prima la cache, poi aggiorna dalla rete. Alza V a ogni modifica dei file.
-const V = 'spoglio-v1';
+const V = 'spoglio-v2';
 const ASSETS = ['./', './index.html', './app.js', './i18n.js', './style.css', './icon.svg', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', '../assets/bc-700.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
