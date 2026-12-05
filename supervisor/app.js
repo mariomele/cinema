@@ -96,6 +96,8 @@ const GEAR = {
       {name:'Tamron', items:['Tamron 17-28mm F2.8','Tamron 28-75mm F2.8 G2','Tamron 35-150mm F2-2.8','Tamron 70-180mm F2.8 G2','Tamron 28-200mm F2.8-5.6']}]},
     {brand:'Anamorfiche', sets:[
       {name:'Atlas Orion 2x (T2)', items:prime('Atlas Orion', [25,32,40,50,65,80,100], 'T2 2x')},
+      {name:'Atlas Mercury 1.5x FF (T2.2)', items:[...prime('Atlas Mercury', [24,27,32,36,42,54,72,95], 'T2.2 1.5x'), 'Atlas Mercury 138mm T2.6 1.5x']},
+      {name:'DZOFilm Arcana 1.5x FF (T2.1)', items:prime('DZOFilm Arcana', [32,45,75], 'T2.1 1.5x')},
       {name:'Laowa Nanomorph 1.5x S35 (T2.4)', items:prime('Laowa Nanomorph', [27,35,50,65,80], 'T2.4 1.5x')},
       {name:'Laowa Proteus 2x', items:prime('Laowa Proteus', [28,35,45,60,85,100], 'T2 2x')},
       {name:'DZOFilm Pavo 2x', items:prime('DZOFilm Pavo', [28,32,40,55,75,100], 'T2.1 2x')},
@@ -477,9 +479,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tab]
 
 /* ---------- CIAK view ---------- */
 let rollType = false; // roll/file rows as text inputs instead of drums
-// clip names around the current one, same prefix and digits: C0012 → C0001…C0112
+// clip names with the same prefix and digits, from 1 to 999: C012 → C001…C999
 const clipRange = v => { const m = /(\d+)(?!.*\d)/.exec(v); if (!m) return [v]; const n = +m[1], at = m.index;
-  return Array.from({length: n + 100}, (_, i) => v.slice(0, at) + String(i + 1).padStart(m[1].length, '0') + v.slice(at + m[1].length)); };
+  return Array.from({length: Math.max(n, 999)}, (_, i) => v.slice(0, at) + String(i + 1).padStart(m[1].length, '0') + v.slice(at + m[1].length)); };
 let tagsAll = false;
 // tags on the slate: the 4 most used in this project, plus any already chosen; "Altri tag" shows all 12
 function tagList(p, on) { if (tagsAll) return TAGS;
@@ -542,13 +544,13 @@ function vCiak() { mkMeta();
     <div class="cpanel" ${rollsOpen ? '' : 'hidden'}>
       <div class="camrow2"><span>Girano</span>${camChips(s)}</div>
     <div class="clips"><div class="chead"><span>Cam</span><span>Roll</span><span>Nome file</span></div>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => { const main = c === s.cam || !c, v = main ? s.clip : clipFor(s, c), id = main ? 'sClip' : 'xc' + esc(c), cd = main ? s.card : cardFor(s, c);
-      const inputs = `<input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><input class="cfile" id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C0001' : 'B001C001'}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}">`;
+      const inputs = `<input class="croll" ${main ? 'id="sCard"' : `data-xcard="${esc(c)}"`} value="${esc(cd)}" placeholder="${esc((c || 'A') + '001')}" autocapitalize="characters" autocomplete="off" aria-label="Roll cam ${esc(c || 'A')}"><input class="cfile" id="${id}" ${main ? '' : `data-xclip="${esc(c)}"`} value="${esc(v)}" placeholder="${main ? 'C001' : 'B001C001'}" autocapitalize="characters" autocomplete="off" aria-label="Nome file cam ${esc(c || 'A')}">`;
       const drum = (kind, cur, list) => `<div class="cdial rd" data-kind="${kind}" data-c="${esc(c)}">${list.map(x => `<div class="di" data-v="${esc(x)}">${esc(x)}</div>`).join('')}</div>`;
       const typing = rollType || !v;
       return `<div class="rrow ${v ? '' : 'need'}"><i class="cb">${esc(c || '·')}</i>${typing ? inputs
         : drum('card', cd, camOptions('card', {cam: c || 'A', card: cd})) + drum('clip', v, clipRange(v))}${v ? `<button type="button" class="cmore" data-a="rolltype" aria-label="${typing ? 'Usa i rulli' : 'Scrivi a mano'}">${typing ? '↕' : '✎'}</button>` : '<span></span>'}</div>`; }).join('')}</div>
     <div class="cardnew"><span>Card piena?</span>${(camsOf(s).length ? [s.cam, ...camsOf(s).filter(c => c !== s.cam)] : ['']).map(c => `<button type="button" class="chip" data-a="card+" ${c ? `data-c="${esc(c)}"` : ''}>Nuova card${c ? ' ' + esc(c) : ''}</button>`).join('')}</div>
-    ${s.clip || p.noClip ? '' : '<div class="cliphint"><p>Scrivi il nome della prossima clip (es. C0012): poi avanza da sola a ogni take.</p><button type="button" data-a="noclip">Non uso i nomi file</button></div>'}
+    ${s.clip || p.noClip ? '' : '<div class="cliphint"><p>Scrivi il nome della prossima clip (es. C001): poi avanza da sola a ogni take.</p><button type="button" data-a="noclip">Non uso i nomi file</button></div>'}
     </div>
     <div class="notebox">
       <div class="nbh">Nota per il take ${esc(s.take)}</div>
@@ -1356,8 +1358,8 @@ const SHOT_KEYS = ['cam','cams','body','lens', ...SETUP_KEYS.filter(k => k !== '
 function camOptions(k, o) {
   if (k === 'card') { const c = String(o.cam||'A').trim().toUpperCase() || 'A', cur = String(o.card||'').trim();
     const m = /^([A-Z]*)(\d+)$/i.exec(cur), pre = m ? m[1] : c, w = m ? m[2].length : 3, n = m ? +m[2] : 0;
-    // shortcut: rolls 1…max(99, current+50); other names (e.g. with suffixes) still go through ✎
-    const list = Array.from({length: Math.max(99, n + 50)}, (_, i) => pre + String(i + 1).padStart(w, '0'));
+    // rolls 1…999 (A001…A999); other names (e.g. with suffixes) still go through ✎
+    const list = Array.from({length: Math.max(999, n)}, (_, i) => pre + String(i + 1).padStart(w, '0'));
     return cur && !list.includes(cur) ? [cur, ...list] : list; }
   const sp = camSpec(o.body);
   if (k === 'nd' && 'nd' in sp) return sp.nd || [];
