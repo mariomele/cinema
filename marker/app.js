@@ -199,7 +199,7 @@ function editMark(id) {
     <div class="pchips">${s.presets.map(p => `<button data-a="mpre" data-id="${p.id}" style="--c:${COLORS[p.color]}"${p.id === m.p ? ' aria-pressed="true"' : ''}><span>${esc(p.name)}</span></button>`).join('')}</div>
     <label>Nota<textarea data-mf="note" rows="3">${esc(m.note)}</textarea></label>
     <label>Nome file<input data-mf="clip" class="mono notr" value="${esc(m.clip || '')}" autocapitalize="characters" autocomplete="off" placeholder="A001C007"></label>
-    <div class="g2"><label>Timecode<input data-mf="t" class="mono" inputmode="numeric" value="${tc(m.t, s.fps)}"></label>
+    <div class="g2"><label>Timecode<input data-mf="t" class="mono tcm" inputmode="numeric" autocomplete="off" value="${tc(m.t, s.fps)}"></label>
       <label>Fine dell’intervallo (vuota = marker singolo)<input data-mf="out" class="mono" inputmode="numeric" value="${m.d && s.open !== m.id ? tc(m.t + m.d, s.fps) : ''}"${s.open === m.id ? ' disabled' : ''}></label></div>
     <div class="dbtns"><button class="dl" data-a="mdel" data-id="${m.id}">Elimina</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`);
   $('#dlg').dataset.id = id;
@@ -229,7 +229,7 @@ function settings() {
     <div class="sync"><button class="pri" data-a="photo">Foto del display</button><button data-a="ltc"${LTC.on ? ' class="live"' : ''}>${LTC.on ? 'Ferma l’ascolto' : 'Leggi l’LTC dal microfono'}</button>${synced(s) ? '<button data-a="unsync">Azzera</button>' : ''}<span id="ltcst" class="hint">${esc(LTC.msg)}</span></div>
     <p class="hint">Foto: inquadra il display del timecode e scatta, è il modo più preciso. LTC: collega l’uscita timecode di camera, registratore o generatore all’ingresso microfono (con un adattatore), oppure avvicina il telefono al suo altoparlante.</p>
     <p class="lbl">Oppure a mano</p>
-    <div class="sync" id="manual"><input id="camtc" class="mono" inputmode="numeric" placeholder="TC che vedi ora sulla camera, es. 10:42:07"><button data-a="sync">Prepara</button></div>
+    <div class="sync" id="manual"><input id="camtc" class="mono tcm" inputmode="numeric" value="00:00:00:00" aria-label="TC che vedi ora sulla camera" autocomplete="off"><button data-a="sync">Prepara</button></div>
     <p class="hint">Scrivi il TC che vedi e tocca «Prepara»: Marker ti mostra un TC di qualche secondo dopo. Tocca «Adesso» quando la camera ci arriva.</p>
     <p class="lbl">Sessione</p>
     <label>Titolo<input data-sf="title" value="${esc(s.title)}"></label>
@@ -512,7 +512,7 @@ async function photoDlg() {
     <div class="tcph"><video id="tcVid" playsinline autoplay muted></video><canvas id="tcCan" hidden></canvas></div>
     <button class="pri big" data-a="tcshot">Scatta</button>
     <div id="tcRead" hidden><p class="hint" id="tcOcr">Leggo il TC nella foto…</p>
-      <label class="sr" for="tcv">Timecode nella foto</label><input id="tcv" class="mono big" inputmode="numeric" placeholder="HH:MM:SS:FF" autocomplete="off">
+      <label class="sr" for="tcv">Timecode nella foto</label><input id="tcv" class="mono big tcm" inputmode="numeric" value="00:00:00:00" autocomplete="off">
       <div class="dbtns"><button data-a="photo">Rifai</button><span class="sp"></span><button class="pri" data-a="tcok">Allinea</button></div></div>
     <p class="hint">Inquadra il display del timecode: camera, registratore, Tentacle o ciak digitale. L’ora dello scatto è precisa; la lettura sta entro qualche fotogramma. Tocca la foto per ingrandirla.</p>
     <div class="dbtns"><button data-a="settings">Indietro</button></div>`, 'big');
@@ -525,7 +525,7 @@ async function tcShot(b) {
   camStop(); v.hidden = true; c.hidden = false; b.hidden = true; $('#tcRead').hidden = false;
   let r = null; try { r = await ocrTC(c, P().fps); } catch (e) {}
   const inp = $('#tcv'), msg = $('#tcOcr'); if (!inp) return;
-  if (r && !inp.value) { inp.value = r; msg.textContent = tr('Ho letto questo TC: controllalo sulla foto e correggilo se serve.'); navigator.vibrate?.(15); }
+  if (r && /^[0:]*$/.test(inp.value)) { inp.value = r; msg.textContent = tr('Ho letto questo TC: controllalo sulla foto e correggilo se serve.'); navigator.vibrate?.(15); }
   else if (!r) { msg.textContent = tr('Non riesco a leggerlo: scrivi il TC che vedi nella foto.'); inp.focus(); }
 }
 
@@ -583,6 +583,17 @@ const A = {
 };
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && !a.disabled && A[a.dataset.a]) A[a.dataset.a](a, e); });
 $('#lang').addEventListener('change', A.lang);
+// campi TC: sempre HH:MM:SS:FF, le cifre entrano da destra come in DaVinci (1 → 00:00:00:01, 104207 → 00:10:42:07)
+const tcMask = v => (v.replace(/\D/g, '').slice(-8).padStart(8, '0').match(/../g)).join(':');
+const isTcm = el => el.classList?.contains('tcm');
+document.addEventListener('beforeinput', e => { // le cifre si aggiungono a destra ovunque sia il cursore; cancellare toglie l'ultima
+  const el = e.target; if (!isTcm(el)) return; const d = el.value.replace(/\D/g, '');
+  const n = e.inputType.startsWith('delete') ? '0' + d.slice(0, -1) : e.data != null ? d + e.data.replace(/\D/g, '') : null;
+  if (n == null) return; e.preventDefault(); el.value = tcMask(n); el.setSelectionRange(11, 11);
+});
+document.addEventListener('input', e => { if (isTcm(e.target)) e.target.value = tcMask(e.target.value); }); // incolla e tastiere che non mandano beforeinput
+document.addEventListener('focusin', e => { const el = e.target; if (isTcm(el)) { el.dataset.v0 = el.value; setTimeout(() => el.setSelectionRange(11, 11)); } });
+document.addEventListener('focusout', e => { const el = e.target; if (isTcm(el) && el.value !== el.dataset.v0) el.dispatchEvent(new Event('change', {bubbles: true})); });
 $('#clip').addEventListener('change', e => { P().clip = e.target.value.trim(); save(); });
 $('#note').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); mark(nextP(P())); } });
 document.addEventListener('keydown', e => { // 1–9: i pulsanti, I: intervallo (da computer o con una tastiera bluetooth)
@@ -633,3 +644,4 @@ console.assert(['25', '24', '29.97'].every(fps => { const got = [], x = ltcSigna
   return got.length === 6 && got[0] === '10:42:07:12' && got[5] === '10:42:07:17'; }), 'marker ltc self-check failed');
 console.assert(tcInText('TC 1O:42:O7:12 REC', '25') === '10:42:07:12' && tcInText('10 42 07 12', '25') === '10:42:07:12' && tcInText('25:00:00:00', '25') === null && tcInText('10:42:07:27', '25') === null, 'marker ocr self-check failed');
 console.assert(incClip('A001C009') === 'A001C010' && incClip('C0099') === 'C0100' && decClip('C0001') === 'C0001' && incClip('') === '', 'marker clip self-check failed');
+console.assert(tcMask('00:00:00:001') === '00:00:00:01' && tcMask('00:00:00:0') === '00:00:00:00' && tcMask('10420700') === '10:42:07:00', 'marker tc mask self-check failed');

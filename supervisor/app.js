@@ -231,6 +231,11 @@ const hhmm = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString(loc(), {weekday:'short', day:'numeric', month:'short'}); };
 const fmtDur = s => { if (s == null || s === '' || isNaN(s)) return ''; if (s > 0 && s < 1) return '<0:01'; s = Math.round(s); return `${Math.floor(s/60)}:${pad(s%60)}`; };
 const parseDur = v => { v = String(v||'').trim(); if (!v) return null; if (v.includes(':')) { const [m,s] = v.split(':').map(Number); return (m||0)*60 + (s||0); } const n = Number(v.replace(',','.')); return isNaN(n) ? null : n; };
+// marker durante il take: o = secondi dal Motore, n = nota. TC del punto = TC d'inizio del take + o
+const ptTC = (t, o, c) => { const v = (c ? tcFor(t, c) : '') || t.tc || '', m = /^(\d\d)[:;.](\d\d)[:;.](\d\d)[:;.](\d\d)$/.exec(v); if (!m) return '';
+  const r = Math.round(Number(t.fps) || Number(P()?.fps) || 25), f = (((+m[1] * 60 + +m[2]) * 60 + +m[3]) * r + +m[4] + Math.round(o * r)) % (86400 * r);
+  return [Math.floor(f / r / 3600), Math.floor(f / r / 60) % 60, Math.floor(f / r) % 60, f % r].map(x => String(x).padStart(2, '0')).join(':'); };
+const ptsTxt = (t, c) => (t.pts || []).map(x => `${ptTC(t, x.o, c) || '+' + fmtDur(x.o)}${x.n ? ' ' + x.n : ''}`).join(', ');
 const fmtClock = ms => { const t = Math.max(0, ms)/1000; return `${pad(Math.floor(t/60))}:${pad(Math.floor(t%60))}.${Math.floor((t*10)%10)}`; };
 const tcNow = (fps = 25, off = 0) => { const d = new Date(Date.now() + off), r = Math.round(Number(fps)) || 25; return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}:${pad(Math.min(r-1, Math.floor(d.getMilliseconds()/1000*r)))}`; };
 const incClip = v => String(v||'').replace(/(\d+)(?!.*\d)/, m => String(Number(m)+1).padStart(m.length, '0'));
@@ -561,6 +566,7 @@ function vCiak() { mkMeta();
     <div class="drow">
       <div class="dclock"><span class="rec" aria-hidden="true"></span><b id="clock">${fmtClock(clockMs())}</b><small>${live?'IN REGISTRAZIONE':judge?'Valuta il take ↓':'Sc. '+esc(s.scene)+' · '+esc(s.shot)+' · T'+esc(s.take)}</small></div>
       ${live || judge ? '' : `<div class="dquick"><button type="button" data-a="sc+"><small>Nuova</small><b>+ Scena</b></button><button type="button" data-a="sh+"><small>Nuova</small><b>+ Inq.</b></button></div>`}
+      ${live ? `<button type="button" class="ptbtn" data-a="pt">Marker<small>${(s.pts || []).length || ''}</small></button>` : ''}
       <button type="button" class="recbtn ${live?'live':''}" data-a="rec"><i></i>${live?'Stop':'Motore'}</button>
     </div>
     <div class="rate3">
@@ -622,7 +628,7 @@ function takeRow(t) {
     ${selMode ? ck : `<button type="button" class="fav ${t.fav?'on':''}" data-a="fav" data-id="${esc(t.id)}" aria-label="Scelta regia" aria-pressed="${t.fav}">★</button>`}
     <button type="button" class="tmain" data-a="${act}" data-id="${esc(t.id)}" ${selMode ? `aria-pressed="${on}"` : ''}>
       <span class="tn code">${esc(slateCode(t))}</span>
-      <span class="tmeta">${esc(meta)}${t.photos?.length?` · ${t.photos.length} foto`:''}${t.audio?.length?` · ${t.audio.length} audio`:''}</span>
+      <span class="tmeta">${esc(meta)}${t.photos?.length?` · ${t.photos.length} foto`:''}${t.audio?.length?` · ${t.audio.length} audio`:''}${t.pts?.length?` · ${t.pts.length} marker`:''}</span>
       ${clips ? `<span class="tclip">${esc(clips)}</span>` : ''}
       ${t.notes?`<span class="tnote">${esc(t.notes)}</span>`:''}
       ${t.tags?.length?`<span class="ttags">${t.tags.map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
@@ -698,15 +704,15 @@ function saveTake(rating) {
   if (!s.tcStart && p.tcAuto) startTC(p, s, s.fps || p.fps);
   const t = {id:uid(), dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take, cam:s.cam, cams:camsOf(s), card:s.card, body:s.body||'', clip:s.clip||'', xclips:xclipsNow(s), xcards:xcardsNow(s), clipOk:false, tc:s.tcStart||'', xtc:{...(s.xtcStart||{})}, lens:s.lens,
     ...Object.fromEntries(SETUP_KEYS.map(k => [k, s[k] || ''])), fps:s.fps||p.fps,
-    startAt: s.recStart || Date.now(), dur: dur ? Math.round(dur*10)/10 : null, rating, fav:false, tags:[...s.tags], notes:s.notes.trim(), photos:[], audio:[...(s.audio||[])], time:hhmm(start), created:Date.now()};
+    startAt: s.recStart || Date.now(), dur: dur ? Math.round(dur*10)/10 : null, rating, fav:false, tags:[...s.tags], notes:s.notes.trim(), pts:[...(s.pts||[])], photos:[], audio:[...(s.audio||[])], time:hhmm(start), created:Date.now()};
   p.takes.push(t);
   if (!d.first) d.first = t.time;
-  const prevClips = [s.clip, {...(s.xclips||{})}]; s.take = (parseInt(take) || 0) + 1; s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.xtcStart = {}; s.notes = ''; s.tags = []; s.audio = []; advanceClips(s);
+  const prevClips = [s.clip, {...(s.xclips||{})}]; s.take = (parseInt(take) || 0) + 1; s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.xtcStart = {}; s.notes = ''; s.tags = []; s.audio = []; s.pts = []; advanceClips(s);
   rollsOpenV = null; save(); buzz(rating === 'ok' ? 30 : [20,40,20]);
   vCiak();
   if (!rating) { toast(`Sc.${t.scene}/${t.shot}/T${t.take} salvato da valutare: lo trovi nella lista`); return; }
   toast(`${dup?'Attenzione, take doppio · ':''}Sc.${t.scene}/${t.shot}/T${t.take} · ${R[rating].l}`, 'Annulla', () => {
-    p.takes = p.takes.filter(x => x.id !== t.id); s.take = t.take; s.notes = t.notes; s.tags = t.tags; s.audio = t.audio; [s.clip, s.xclips] = prevClips; save(); vCiak();
+    p.takes = p.takes.filter(x => x.id !== t.id); s.take = t.take; s.notes = t.notes; s.tags = t.tags; s.audio = t.audio; s.pts = t.pts; [s.clip, s.xclips] = prevClips; save(); vCiak();
   });
 }
 
@@ -722,6 +728,7 @@ async function editTake(id) {
       <div class="dhead"><div class="dh"><h2>${isVoid(w) ? 'Clip a vuoto · ' + esc(w.clip||'') : `Sc. ${esc(w.scene)} · ${esc(w.shot)} · T${esc(w.take)}`}</h2><button type="button" class="x" data-a="close" aria-label="Chiudi">✕</button></div>
       <div class="rseg4">${Object.keys(R).map(k=>`<button type="button" class="${k} ${w.rating===k?'on':''}" data-a="r" data-r="${k}">${R[k].l}</button>`).join('')}<button type="button" class="fv ${w.fav?'on':''}" data-a="fv" aria-pressed="${w.fav}" aria-label="Scelta della regia">★</button></div></div>
       <label class="fld" style="margin-top:4px"><span>Note</span>${dwrap(`<textarea name="notes" placeholder="Cosa è successo in questo take">${esc(w.notes)}</textarea>`)}</label>
+      ${w.pts?.length ? `<p class="fld" style="margin:16px 0 6px"><span>Marker durante il take</span></p><div class="ptlist">${w.pts.map((x, i) => `<div class="ptrow"><b>${esc(ptTC(w, x.o) || '+' + fmtClock(x.o * 1000))}</b><input name="pt_${i}" value="${esc(x.n)}" placeholder="Cosa succede qui" aria-label="Nota del marker" autocomplete="off"><button type="button" class="x" data-a="ptdel" data-i="${i}" aria-label="Elimina marker">✕</button></div>`).join('')}</div>` : ''}
       <div class="dtags" style="margin-top:10px">${TAGS.map(x=>`<button type="button" class="chip ${w.tags.includes(x)?'on':''}" data-a="tg" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
       <p class="fld" style="margin:16px 0 6px"><span>Foto di continuity</span></p>
       <div class="photos" id="phs">${w.photos.map(pid=>`<div class="ph" data-pid="${esc(pid)}"><img alt="" data-a="view" data-pid="${esc(pid)}"><button type="button" data-a="phdel" data-pid="${esc(pid)}" aria-label="Rimuovi foto">✕</button></div>`).join('')}
@@ -741,7 +748,8 @@ async function editTake(id) {
   const collect = () => { const fd = new FormData(dform); for (const k of ['scene','shot','take','cam','card','clip','tc','lens','time','notes','dayId',...SETUP_KEYS]) if (fd.has(k)) w[k] = String(fd.get(k)).trim(); if (fd.has('dur')) w.dur = parseDur(fd.get('dur'));
     for (const [k, v] of fd) if (k.startsWith('xclip_')) { const c = k.slice(6), nv = String(v).trim(); if (nv !== clipFor(t, c) && w.xok) delete w.xok[c]; setClip(w, c, nv); }
       else if (k.startsWith('xcard_')) (w.xcards = w.xcards || {})[k.slice(6)] = String(v).trim();
-      else if (k.startsWith('xtc_')) (w.xtc = w.xtc || {})[k.slice(4)] = String(v).trim(); };
+      else if (k.startsWith('xtc_')) (w.xtc = w.xtc || {})[k.slice(4)] = String(v).trim();
+      else if (k.startsWith('pt_') && w.pts?.[+k.slice(3)]) w.pts[+k.slice(3)].n = String(v).trim(); };
   const onClick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') { softClose(); return; }
@@ -755,6 +763,7 @@ async function editTake(id) {
     if (a === 'mdel') { collect(); w.audio = w.audio.filter(x => x.id !== b.dataset.mid); draw(); }
     if (a === 'tg') { const x = b.dataset.t; w.tags = w.tags.includes(x) ? w.tags.filter(y=>y!==x) : [...w.tags, x]; b.classList.toggle('on'); }
     if (a === 'phdel') { collect(); w.photos = w.photos.filter(x => x !== b.dataset.pid); draw(); }
+    if (a === 'ptdel') { collect(); w.pts.splice(+b.dataset.i, 1); draw(); }
     if (a === 'ok') { collect(); if (w.clip !== t.clip) w.clipOk = false; const gone = [...t.photos.filter(x => !w.photos.includes(x)), ...(t.audio||[]).map(m=>m.id).filter(x => !w.audio.some(m => m.id === x))];
       const sib = applyAll ? siblings() : [], before = [t, ...sib].map(x => [x, JSON.parse(JSON.stringify(x))]); let undone = false;
       Object.assign(t, w, {updated:Date.now()}); sib.forEach(x => { SHOT_KEYS.forEach(k => x[k] = w[k]); x.updated = Date.now(); });
@@ -1855,7 +1864,7 @@ async function exportEditor(all) {
       for (const t of st) {
         const multi = camsOf(t).length > 1, files = camClips(t).map(([c, v]) => (multi ? c + ': ' : '') + [cardFor(t, c), v].filter(Boolean).join(' / ')).join('\n') || t.card || '—', tcs = camClips(t).length ? camClips(t).map(([c]) => tcFor(t, c)).join('\n') : (t.tc || '');
         const row = [isVoid(t) ? '—' : (t.fav ? '* ' : '') + slateCode(t), isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '—', camLabel(t), files, tcs, fmtDur(t.dur),
-          [all && days.length > 1 && 'G' + (dayOf(p, t.dayId)?.n || ''), t.notes, (t.tags || []).join(', ')].filter(Boolean).join(' · ')];
+          [all && days.length > 1 && 'G' + (dayOf(p, t.dayId)?.n || ''), t.notes, (t.tags || []).join(', '), t.pts?.length && 'Marker: ' + ptsTxt(t)].filter(Boolean).join(' · ')];
         body.push({cells: row, sel: !isVoid(t) && circled(t), voidT: isVoid(t), r: t.rating});
       }
     }
@@ -1888,7 +1897,7 @@ function exportALE(all) {
   const H = ['Name','Source File','Tape','Scene','Shot','Take','Slate','Camera','Start','Duration','Circled','Rating','Lens','Shot Size','Day','Comments'];
   const lines = ['Heading', 'FIELD_DELIM\tTABS', 'VIDEO_FORMAT\t1080', 'AUDIO_FORMAT\t48khz', `FPS\t${fps}`, '', 'Column', H.join('\t'), '', 'Data',
     ...rows.map(({t, c, clip}) => [clip, clip, cardFor(t, c), t.scene, t.shot, t.take, slateCode(t), c, tcFor(t, c) || t.tc, tcDur(t.dur), t.rating === 'ok' || t.fav ? 'Y' : '',
-      isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '', t.lens, t.size, 'G' + (dayOf(p, t.dayId)?.n || ''), [t.fav && 'Scelta regia', t.notes, ...(t.tags || [])].filter(Boolean).map(x => tr(x)).join(' · ')].map(v => clean(tr(String(v ?? '')))).join('\t'))];
+      isVoid(t) ? 'A vuoto' : t.rating ? R[t.rating].l : '', t.lens, t.size, 'G' + (dayOf(p, t.dayId)?.n || ''), [t.fav && 'Scelta regia', t.notes, ...(t.tags || []), t.pts?.length && 'Marker: ' + ptsTxt(t, c)].filter(Boolean).map(x => tr(x)).join(' · ')].map(v => clean(tr(String(v ?? '')))).join('\t'))];
   deliver(new Blob([lines.join('\r\n') + '\r\n'], {type:'text/plain'}), `${safeName(p.title)}_${all ? 'completo' : 'G' + D().n}.ale`);
 }
 function exportResolve() {
@@ -1899,7 +1908,7 @@ function exportResolve() {
   const H = ['File Name','Scene','Shot','Take','Camera #','Roll Card #','Good Take','Shot Type','Camera Motion','Lens Type','Camera FPS','ISO','Shutter','White Point (Kelvin)','Keywords','Description','Comments'];
   const q = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
   const lines = [H.join(',')].concat(withClip.map(t => [t.clip, t.scene, t.shot, t.take, camLabel(t), t.card, t.rating === 'ok' || t.fav ? 'true' : '', t.size, t.move, t.lens, t.fps, t.iso, t.shutter, t.wb,
-    [isVoid(t) && 'Clip a vuoto', t.rating && R[t.rating].l, t.fav && 'Scelta regia', ...(t.tags||[])].filter(Boolean).map(x => tr(x)).join(', '), setupLine(t), t.notes].map(v => q(tr(String(v ?? '')))).join(',')));
+    [isVoid(t) && 'Clip a vuoto', t.rating && R[t.rating].l, t.fav && 'Scelta regia', ...(t.tags||[])].filter(Boolean).map(x => tr(x)).join(', '), setupLine(t), [t.notes, t.pts?.length && 'Marker: ' + ptsTxt(t, t.cam)].filter(Boolean).join(' · ')].map(v => q(tr(String(v ?? '')))).join(',')));
   deliver(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv'}), `${safeName(p.title)}_resolve_metadati.csv`);
   const missing = rows.filter(t => !camClips(t).length).length; if (missing) setTimeout(() => toast(`${missing} ciak senza nome clip non esportati`), 2600);
 }
@@ -1910,7 +1919,7 @@ function exportClaude(all) {
   if (!ts.length) { toast('Nessun ciak da esportare'); return; }
   const cell = v => String(v ?? '').replace(/\|/g, '/').replace(/[\r\n]+/g, ' ').trim() || '—';
   const st = t => isVoid(t) ? 'void' : ({ok:'good', hold:'hold', ng:'ng'})[t.rating] || 'unrated';
-  const rows = ts.flatMap(t => (camsOf(t).length ? camsOf(t) : [t.cam]).map(c => [clipFor(t, c), c, cardFor(t, c), t.scene, t.shot, t.take, st(t), t.fav ? 'yes' : '', tcFor(t, c), fmtDur(t.dur), t.sound, t.lens, (t.tags || []).map(x => tr(x)).join(', '), t.notes, 'G' + (dayOf(p, t.dayId)?.n || '')].map(cell).join(' | ')));
+  const rows = ts.flatMap(t => (camsOf(t).length ? camsOf(t) : [t.cam]).map(c => [clipFor(t, c), c, cardFor(t, c), t.scene, t.shot, t.take, st(t), t.fav ? 'yes' : '', tcFor(t, c), fmtDur(t.dur), t.sound, t.lens, (t.tags || []).map(x => tr(x)).join(', '), t.notes, ptsTxt(t, c), 'G' + (dayOf(p, t.dayId)?.n || '')].map(cell).join(' | ')));
   const days = all ? p.days : [D()], lang = (LANGS.find(([k]) => k === LANG) || [, 'Italiano'])[1];
   const md = `# ${p.title} · Script supervisor notes for DaVinci Resolve
 
@@ -1928,6 +1937,7 @@ You have access to DaVinci Resolve through its MCP server. Use the table below, 
    - \`SetClipColor\`: good → **Green**, hold → **Yellow**, ng → **Orange**, void → **Brown**, unrated → leave as is. (Resolve clip colours have no red: Orange stands for NG.)
    - \`AddFlag\`: good → **Green**, hold → **Yellow**, ng → **Red**. Director's pick (\`Pick\` = yes) also gets a **Blue** flag.
    - \`SetMetadata\`: \`Scene\`, \`Shot\`, \`Take\`, \`Camera #\` (Cam), \`Roll Card #\` (Card), \`Good Take\` = "true" for good or picked takes, \`Comments\` = Notes, \`Keywords\` = Tags plus the status word (Good, Hold, NG), \`Description\` = lens.
+   - \`AddMarker\` for each entry in the \`Markers\` column (points the script supervisor tapped during the take): **Blue**, name "Marker", note = the text after the timecode. A timecode entry goes at frame = that TC minus the clip's \`Start TC\`; a \`+m:ss\` entry is that far from the start of the clip. Skip a marker that is already there.
 5. **Ask before extra steps**, then offer them: bins \`Good\`, \`Hold\`, \`NG\` with the matched clips; a timeline of the good takes in scene and shot order, synced audio included.
 6. **Finish with a short summary**: clips matched, synced, coloured and flagged, and everything left unmatched.
 
@@ -1935,8 +1945,8 @@ Status meaning: good = buona (use it), hold = riserva (backup), ng = scarto (do 
 
 ## Takes
 
-| Clip | Cam | Card | Scene | Shot | Take | Status | Pick | TC in | Duration | Audio | Lens | Tags | Notes | Day |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Clip | Cam | Card | Scene | Shot | Take | Status | Pick | TC in | Duration | Audio | Lens | Tags | Notes | Markers | Day |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 ${rows.join('\n').replace(/^/gm, '| ').replace(/$/gm, ' |')}
 ${days.some(d => d.notes) ? `\n## Day notes\n\n${days.filter(d => d.notes).map(d => `- G${d.n}: ${cell(d.notes)}`).join('\n')}\n` : ''}`;
   deliver(new Blob([md], {type:'text/markdown'}), `${safeName(p.title)}_claude_davinci_${all ? 'completo' : 'G' + D().n}.md`);
@@ -2365,9 +2375,12 @@ document.addEventListener('click', async e => {
       const re = new RegExp('^' + old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([A-Z])(\\d+)');
       if (old && re.test(v)) setClip(s, c, v.replace(re, (m, l, d) => nw + l + '1'.padStart(d.length, '0')));
       save(); vCiak(); toast(`Cam ${c || 'A'}: nuova card ${nw}`); break; }
+    case 'pt': { if (!s.recStart) break; const x = {o: Math.round((Date.now() - s.recStart) / 100) / 10, n: ''}; (s.pts = s.pts || []).push(x); save(); buzz(25);
+      const c = b.querySelector('small'); if (c) c.textContent = s.pts.length;
+      toast(`Marker ${fmtClock(x.o * 1000)}`, 'Annulla', () => { s.pts = s.pts.filter(y => y !== x); save(); vCiak(); }); break; }
     case 'rec':
       if (s.recStart) { s.lastDur = (Date.now() - s.recStart)/1000; s.recStart = null; buzz(15); }
-      else { if (s.lastDur > 0) saveTake(null); s.recStart = Date.now(); s.lastDur = 0; if (p.tcAuto) startTC(p, s, s.fps || p.fps); else { s.tcStart = ''; s.xtcStart = {}; } buzz(40); }
+      else { if (s.lastDur > 0) saveTake(null); s.recStart = Date.now(); s.lastDur = 0; s.pts = []; if (p.tcAuto) startTC(p, s, s.fps || p.fps); else { s.tcStart = ''; s.xtcStart = {}; } buzz(40); }
       save(); vCiak(); break;
     case 'stag': { const t = b.dataset.t; s.tags = s.tags.includes(t) ? s.tags.filter(x => x !== t) : [...s.tags, t]; save(); b.classList.toggle('on'); break; }
     case 'save': saveTake(b.dataset.r); break;
@@ -2395,7 +2408,7 @@ document.addEventListener('click', async e => {
       const d = D(), now = Date.now(), start = s.recStart || now, dur = s.recStart ? Math.round((now - s.recStart)/100)/10 : null;
       const t = {id:uid(), kind:'void', dayId:d.id, scene:String(s.scene).trim(), shot:String(s.shot).trim(), take:'', cam:s.cam, cams:camsOf(s), card:s.card, body:s.body||'', clip:s.clip||'', xclips:xclipsNow(s), xcards:xcardsNow(s), clipOk:false, tc:s.tcStart || '', xtc:{...(s.xtcStart||{})}, lens:s.lens,
         startAt:start, dur, rating:null, fav:false, tags:[], notes:'', photos:[], audio:[], time:hhmm(new Date(start)), created:now};
-      const prevClips = [s.clip, {...(s.xclips||{})}]; p.takes.push(t); advanceClips(s); s.recStart = null; s.lastDur = 0; s.tcStart = ''; s.xtcStart = {}; save(); buzz([15,30,15]); vCiak();
+      const prevClips = [s.clip, {...(s.xclips||{})}]; p.takes.push(t); advanceClips(s); s.recStart = null; s.lastDur = 0; s.pts = []; s.tcStart = ''; s.xtcStart = {}; save(); buzz([15,30,15]); vCiak();
       toast(`Clip a vuoto${t.clip ? ' ' + t.clip : ''} registrata`, 'Annulla', () => { p.takes = p.takes.filter(x => x !== t); [s.clip, s.xclips] = prevClips; save(); vCiak(); });
       break; }
     case 'mrec': memoToggle(b, m => { if (m) { s.audio = [...(s.audio||[]), m]; save(); toast('Nota vocale allegata al prossimo ciak'); } vCiak(); }); break;

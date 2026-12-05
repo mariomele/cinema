@@ -140,6 +140,7 @@ const R = [
 ["es. A001C007", "e.g. A001C007", "p. ej. A001C007", "ex. A001C007", "例如 A001C007"],
 ["Clip precedente", "Previous clip", "Clip anterior", "Plan précédent", "上一个片段"],
 ["Clip successiva", "Next clip", "Clip siguiente", "Plan suivant", "下一个片段"],
+["TC che vedi ora sulla camera", "TC you see on the camera now", "TC que ves ahora en la cámara", "TC affiché sur la caméra", "摄影机上现在显示的时间码"],
 ];
 const L = {en:{}, es:{}, fr:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'zh'].forEach((k, i) => { if (t[i] && (t[i] !== it || /\{\d\}/.test(it))) L[k][it] = t[i]; });
