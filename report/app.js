@@ -350,7 +350,7 @@ const A = {
   back: () => document.body.dataset.screen === 'home' ? location.href = '../app/#scrivania' : go('home'),
   tab: b => go('proj', b.dataset.v),
   open: b => open(b.dataset.id),
-  example: () => { const p = example(); S.projects[p.id] = p; open(p.id); },
+  example: () => { location.href = '../app/?esempio=report'; }, // il demo completo, uguale in tutte le app
   newp: () => dialog(`${dh('Nuovo progetto')}<label>Titolo<input id="np_t" class="notr" autofocus placeholder="Titolo del film, dello spot o della serie"></label>
     <p class="hint">Dopo puoi importare le giornate dal piano di Breakdown, oppure scriverle a mano.</p><div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="create">Crea</button></div>`),
   create: () => { const t = $('#np_t').value; $('#dlg').close(); newProject(t); },

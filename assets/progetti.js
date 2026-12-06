@@ -66,6 +66,18 @@
   };
   self.Progetti = P;
 
+  // esempi delle versioni precedenti: resta solo il demo completo «Esempio · I pomodori della nonna»
+  const OLD = new Set(['Il Faro di Ponente', 'Esempio · Il ciliegio', 'Esempio · Il faro d’inverno', 'La casa sul lago', 'Corto · Il gatto del faro'].map(norm));
+  for (const [, key] of SOURCES) {
+    const s = json(key); if (!s) continue; let hit = false;
+    for (const f of ['projects', 'sessions']) {
+      const c = s[f]; if (!c || Array.isArray(c)) continue;
+      for (const [k, p] of Object.entries(c)) if (OLD.has(norm(p?.title))) { delete c[k]; hit = true; if (s.cur === k) s.cur = null; }
+    }
+    if (hit) try { localStorage.setItem(key, JSON.stringify(s)); } catch (e) {}
+  }
+  { const s = load(), keep = s.projects.filter(p => !OLD.has(norm(p.title))); if (keep.length < s.projects.length) { s.projects = keep; if (!keep.some(p => p.id === s.cur)) s.cur = keep[0]?.id || null; store(s); } }
+
   // autoverifica minima con ?selftest (non tocca i dati veri: lavora su una copia e la rimette)
   if (/[?&]selftest\b/.test(location.search)) {
     const backup = localStorage.getItem(KEY);

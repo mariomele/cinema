@@ -495,6 +495,7 @@ const EXPORTS = [
   ['py', 'Script Python per DaVinci', 'Workspace › Console › Py3 e incolla, oppure salvalo in Workspace › Scripts. Marker sulle clip del Media Pool, al loro timecode.', 'py', toPY, 'text/x-python'],
   ['edl', 'EDL dei marker (DaVinci)', 'Su una timeline con lo stesso timecode del girato: Timeline › Import › Timeline Markers from EDL. Marker sulla timeline, non sulle clip.', 'edl', toEDL, 'text/plain'],
   ['fcpxml', 'FCPXML (Final Cut Pro)', 'File › Importa › XML: crea un progetto con i marker al loro timecode, da mettere sopra le clip sincronizzate.', 'fcpxml', toFCPXML, 'application/xml'],
+  ['pdf', 'PDF', 'La lista dei marker impaginata, da stampare o salvare in PDF.', 'pdf', null, ''],
   ['csv', 'CSV', 'Per un foglio di calcolo, Premiere (con un convertitore di marker) o il montatore.', 'csv', toCSV, 'text/csv'],
   ['xlsx', 'Excel', 'Le colonne del CSV in un foglio, per Excel o Numbers.', 'xlsx', s => CinemaExport.xlsx(markerTables(s)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
   ['docx', 'Word', 'La lista dei marker in un documento, per Word o Pages.', 'docx', s => CinemaExport.docx(docTitle(s), markerTables(s)), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
@@ -633,7 +634,7 @@ const A = {
     <div class="g2"><label>Giornata<input type="date" id="ns_d" value="${today()}"></label><label>Fotogrammi al secondo<select id="ns_f">${FPS.map(f => `<option${f === '25' ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>
     <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="screate">Crea</button></div>`),
   screate: () => { const tpl = Object.values(S.sessions).sort((a, b) => b.upd - a.upd)[0]; const s = fixS({presets:tpl ? tpl.presets.map(p => ({...p, id:uid()})) : PRESETS(), title:$('#ns_t').value.trim() || 'Senza titolo', day:$('#ns_d').value || today(), fps:$('#ns_f').value}); S.sessions[s.id] = s; S.cur = s.id; save(); $('#dlg').close(); go('sess'); settings(); },
-  example: () => { const s = example(); S.sessions[s.id] = s; S.cur = s.id; save(); go('sess'); },
+  example: () => { location.href = '../app/?esempio=marker'; }, // il demo completo, uguale in tutte le app
   open: b => { S.cur = b.dataset.id; save(); go('sess'); },
   sdel: b => { const s = S.sessions[b.dataset.id]; if (confirm(tr(`Eliminare «${s.title}» e i suoi ${s.marks.length} marker? Non si può annullare.`))) { delete S.sessions[s.id]; if (S.cur === s.id) S.cur = null; save(); renderHome(); } },
   close: () => { $('#dlg').close(); if (P() && document.body.dataset.screen === 'sess') renderPads(); }, // nomi, colori e numero dei pulsanti cambiati nel dialogo
@@ -674,7 +675,7 @@ const A = {
   padd: () => { const s = P(), used = new Set(s.presets.map(p => p.color)); s.presets.push({id:uid(), name:'Marker', color:Object.keys(COLORS).find(c => !used.has(c)) || 'Blue'}); save(); padsDlg(); $('.plist .prow:last-child input')?.select(); },
   pdel: b => { const s = P(); if (s.presets.length < 2) return; if (s.marks.some(m => m.p === b.dataset.id) && !confirm(tr('Alcuni marker usano questo pulsante: restano, ma diventano «Marker» blu. Eliminarlo?'))) return; s.presets = s.presets.filter(p => p.id !== b.dataset.id); save(); padsDlg(); },
   export: exportDlg,
-  xdl: b => { const s = P(), [, , , ext, fn, type] = EXPORTS.find(x => x[0] === b.dataset.k); download(fname(s, ext), fn(s), type); },
+  xdl: b => { const s = P(), [k, , , ext, fn, type] = EXPORTS.find(x => x[0] === b.dataset.k); if (k === 'pdf') { $('#dlg')?.close?.(); return CinemaExport.pdf(docTitle(s), markerTables(s)); } download(fname(s, ext), fn(s), type); },
   xcopy: async () => { try { await navigator.clipboard.writeText(toPrompt(P())); toast(tr('Prompt copiato: incollalo in Claude')); } catch (e) { download(fname(P(), 'md'), toPrompt(P()), 'text/markdown'); } },
   sjson: () => download(fname(P(), 'json'), JSON.stringify({app:'marker', session:P()}, null, 1), 'application/json'),
   imp: () => $('#impf').click(),

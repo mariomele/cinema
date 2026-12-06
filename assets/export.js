@@ -3,13 +3,13 @@
 // Uso: CinemaExport.open({name, title, tables: () => [{name, rows: [[intestazione…], [riga…]]}], pdf, extra: [{label, note, run}]})
 (() => {
   const L = {
-    it: {t: 'Esporta', close: 'Chiudi', pdf: 'Da stampare o salvare in PDF', xlsx: 'Un foglio per tabella, per Excel o Numbers', docx: 'Documento con le tabelle, per Word o Pages', csv: 'Per Excel, Numbers o Google Fogli', md: 'Testo con tabelle, leggibile anche da Claude', empty: 'Ancora niente da esportare'},
-    en: {t: 'Export', close: 'Close', pdf: 'To print or save as PDF', xlsx: 'One sheet per table, for Excel or Numbers', docx: 'Document with the tables, for Word or Pages', csv: 'For Excel, Numbers or Google Sheets', md: 'Text with tables, readable by Claude too', empty: 'Nothing to export yet'},
-    es: {t: 'Exportar', close: 'Cerrar', pdf: 'Para imprimir o guardar en PDF', xlsx: 'Una hoja por tabla, para Excel o Numbers', docx: 'Documento con las tablas, para Word o Pages', csv: 'Para Excel, Numbers o Hojas de cálculo de Google', md: 'Texto con tablas, legible también por Claude', empty: 'Aún no hay nada que exportar'},
-    fr: {t: 'Exporter', close: 'Fermer', pdf: 'À imprimer ou enregistrer en PDF', xlsx: 'Une feuille par tableau, pour Excel ou Numbers', docx: 'Document avec les tableaux, pour Word ou Pages', csv: 'Pour Excel, Numbers ou Google Sheets', md: 'Texte avec tableaux, lisible aussi par Claude', empty: 'Rien à exporter pour l’instant'},
-    de: {t: 'Exportieren', close: 'Schließen', pdf: 'Zum Drucken oder als PDF sichern', xlsx: 'Ein Blatt pro Tabelle, für Excel oder Numbers', docx: 'Dokument mit den Tabellen, für Word oder Pages', csv: 'Für Excel, Numbers oder Google Tabellen', md: 'Text mit Tabellen, auch für Claude lesbar', empty: 'Noch nichts zu exportieren'},
-    pt: {t: 'Exportar', close: 'Fechar', pdf: 'Para imprimir ou guardar em PDF', xlsx: 'Uma folha por tabela, para Excel ou Numbers', docx: 'Documento com as tabelas, para Word ou Pages', csv: 'Para Excel, Numbers ou Google Sheets', md: 'Texto com tabelas, legível também pelo Claude', empty: 'Ainda nada para exportar'},
-    zh: {t: '导出', close: '关闭', pdf: '打印或存为 PDF', xlsx: '每个表格一个工作表，适用于 Excel 或 Numbers', docx: '含表格的文档，适用于 Word 或 Pages', csv: '适用于 Excel、Numbers 或 Google 表格', md: '带表格的文本，Claude 也能读', empty: '暂无可导出的内容'},
+    it: {pdft: 'Report impaginato con tutte le tabelle: stampa o salva in PDF', pg: 'Pagina', t: 'Esporta', close: 'Chiudi', pdf: 'Da stampare o salvare in PDF', xlsx: 'Un foglio per tabella, per Excel o Numbers', docx: 'Documento con le tabelle, per Word o Pages', csv: 'Per Excel, Numbers o Google Fogli', md: 'Testo con tabelle, leggibile anche da Claude', empty: 'Ancora niente da esportare'},
+    en: {pdft: 'Formatted report with every table: print or save as PDF', pg: 'Page', t: 'Export', close: 'Close', pdf: 'To print or save as PDF', xlsx: 'One sheet per table, for Excel or Numbers', docx: 'Document with the tables, for Word or Pages', csv: 'For Excel, Numbers or Google Sheets', md: 'Text with tables, readable by Claude too', empty: 'Nothing to export yet'},
+    es: {pdft: 'Informe maquetado con todas las tablas: imprimir o guardar en PDF', pg: 'Página', t: 'Exportar', close: 'Cerrar', pdf: 'Para imprimir o guardar en PDF', xlsx: 'Una hoja por tabla, para Excel o Numbers', docx: 'Documento con las tablas, para Word o Pages', csv: 'Para Excel, Numbers o Hojas de cálculo de Google', md: 'Texto con tablas, legible también por Claude', empty: 'Aún no hay nada que exportar'},
+    fr: {pdft: 'Rapport mis en page avec tous les tableaux : imprimer ou enregistrer en PDF', pg: 'Page', t: 'Exporter', close: 'Fermer', pdf: 'À imprimer ou enregistrer en PDF', xlsx: 'Une feuille par tableau, pour Excel ou Numbers', docx: 'Document avec les tableaux, pour Word ou Pages', csv: 'Pour Excel, Numbers ou Google Sheets', md: 'Texte avec tableaux, lisible aussi par Claude', empty: 'Rien à exporter pour l’instant'},
+    de: {pdft: 'Gestalteter Bericht mit allen Tabellen: drucken oder als PDF sichern', pg: 'Seite', t: 'Exportieren', close: 'Schließen', pdf: 'Zum Drucken oder als PDF sichern', xlsx: 'Ein Blatt pro Tabelle, für Excel oder Numbers', docx: 'Dokument mit den Tabellen, für Word oder Pages', csv: 'Für Excel, Numbers oder Google Tabellen', md: 'Text mit Tabellen, auch für Claude lesbar', empty: 'Noch nichts zu exportieren'},
+    pt: {pdft: 'Relatório paginado com todas as tabelas: imprimir ou guardar em PDF', pg: 'Página', t: 'Exportar', close: 'Fechar', pdf: 'Para imprimir ou guardar em PDF', xlsx: 'Uma folha por tabela, para Excel ou Numbers', docx: 'Documento com as tabelas, para Word ou Pages', csv: 'Para Excel, Numbers ou Google Sheets', md: 'Texto com tabelas, legível também pelo Claude', empty: 'Ainda nada para exportar'},
+    zh: {pdft: '包含所有表格的排版报告：打印或存为 PDF', pg: '页', t: '导出', close: '关闭', pdf: '打印或存为 PDF', xlsx: '每个表格一个工作表，适用于 Excel 或 Numbers', docx: '含表格的文档，适用于 Word 或 Pages', csv: '适用于 Excel、Numbers 或 Google 表格', md: '带表格的文本，Claude 也能读', empty: '暂无可导出的内容'},
   };
   const lang = () => (document.documentElement.lang || 'it').slice(0, 2);
   const tr = k => (L[lang()] || L.it)[k];
@@ -91,6 +91,57 @@
     });
   }
 
+  // ---------- PDF: un report impaginato dalle tabelle, stampato dalla pagina stessa (funziona anche su iPhone, dove la stampa di un iframe non va) ----------
+  const BASE = new URL('.', document.currentScript?.src || location.href).href; // cartella assets/, per il carattere dei titoli
+  const isTot = r => r.some(v => typeof v === 'string' && /^(sub)?tot|^gesamt|^zwischensumme|^小计|^总计|^netto|^net\b|^líquido|^neto/i.test(v.trim()));
+  function pdf(title, tables, o = {}) {
+    const cs = getComputedStyle(document.documentElement), acc = (cs.getPropertyValue('--a') || '#e8513a').trim();
+    const wide = tables.some(t => (t.rows[0] || []).length > 6), app = o.app || document.title.split(' · ')[0];
+    const when = new Date().toLocaleDateString(lang() === 'zh' ? 'zh-CN' : lang(), {day: 'numeric', month: 'long', year: 'numeric'});
+    const fmt = (v, f) => !f ? show(v) : f.code ? String(v) : v.toLocaleString(lang(), {useGrouping: 'always', minimumFractionDigits: f.dec, maximumFractionDigits: f.dec});
+    const cell = (v, h, f) => `<${h ? 'th' : 'td'}${num(v) ? ' class="n"' : ''}>${esc(num(v) ? fmt(v, f) : show(v)).replace(/\r?\n/g, '<br>')}</${h ? 'th' : 'td'}>`;
+    const table = t => { const [h = [], ...b] = t.rows; let k = 0;
+      // per colonna: i codici (conto, numero) senza separatore; gli altri numeri con lo stesso numero di decimali, così si leggono in colonna
+      const grp = h.map((x, i) => { const v = b.map(r => r[i]).filter(num);
+        return {code: /^(conto|account|cuenta|poste|konto|rubrica|科目|cod(ice)?|code|n\.?|#|n°)$/i.test(String(x).trim()), dec: Math.min(2, Math.max(0, ...v.map(n => (String(n).split('.')[1] || '').length)))}; });
+      return `<section><h2>${esc(t.name)}<small>${b.filter(r => r.length).length}</small></h2><table><thead><tr>${h.map(v => cell(v, 1)).join('')}</tr></thead><tbody>${b.map(r => {
+        if (!r.length || r.every(v => v === '' || v == null)) { k = 0; return `<tr class="gap"><td colspan="${h.length}"></td></tr>`; }
+        return `<tr class="${isTot(r) ? 'tot' : k++ % 2 ? 'z' : ''}">${h.map((_, i) => cell(r[i], 0, grp[i])).join('')}</tr>`; }).join('')}</tbody></table></section>`; };
+    const box = document.createElement('div'); box.id = 'cx-print';
+    box.innerHTML = `<header><div class="rib">${['#efebe2', '#4fc4b8', '#7ccf6a', '#a98be8', '#f2c230', '#5aa6e8', '#f08a3a', '#ee7fb0', '#e8513a', '#b9b4aa'].map(c => `<i style="background:${c}"></i>`).join('')}</div>
+      <p class="k">${esc(app)}</p><h1>${esc(title.startsWith(app + ' · ') ? title.slice(app.length + 3) : title)}</h1><p class="m">${esc(when)}</p></header>${tables.map(table).join('')}
+      <footer>Cinema Production Studio · mariomele.github.io/cinema</footer>`;
+    const st = document.createElement('style'); st.id = 'cx-print-css';
+    st.textContent = `@font-face{font-family:CXB;src:url(${BASE}bc-700.woff2) format("woff2");font-weight:700}
+#cx-print{display:none}
+@media print{@page{size:A4 ${wide ? 'landscape' : 'portrait'};margin:12mm 11mm 14mm;@bottom-left{content:"${esc(title).replace(/"/g, '')}";font:8pt -apple-system,Helvetica,Arial,sans-serif;color:#777}@bottom-right{content:"${tr('pg')} " counter(page) " / " counter(pages);font:8pt -apple-system,Helvetica,Arial,sans-serif;color:#777}}
+html,body{background:#fff!important;color:#111!important;height:auto!important;overflow:visible!important}
+body>*:not(#cx-print){display:none!important}
+#cx-print{display:block!important;font:9pt/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#cx-print header{margin:0 0 16pt;padding-bottom:10pt;border-bottom:2pt solid ${acc}}
+#cx-print .rib{display:flex;height:4pt;margin-bottom:12pt}#cx-print .rib i{flex:1}
+#cx-print .k{margin:0;font:700 10pt/1 CXB,"Arial Narrow",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:${acc}}
+#cx-print h1{margin:4pt 0 0;font:700 24pt/1 CXB,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+#cx-print .m{margin:5pt 0 0;color:#666}
+#cx-print section{margin:0 0 16pt}
+#cx-print h2{margin:0 0 6pt;font:700 13pt/1 CXB,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.03em;break-after:avoid;display:flex;gap:6pt;align-items:baseline}
+#cx-print h2 small{font:600 8pt -apple-system,Helvetica,Arial,sans-serif;color:#888}
+#cx-print table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#cx-print thead{display:table-header-group}
+#cx-print th{text-align:left;font-weight:700;font-size:7.5pt;text-transform:uppercase;letter-spacing:.04em;color:#444;padding:4pt 5pt;border-bottom:1.2pt solid #111;vertical-align:bottom}
+#cx-print td{padding:3.5pt 5pt;border-bottom:.5pt solid #ddd;vertical-align:top;overflow-wrap:anywhere}
+#cx-print tr{break-inside:avoid}
+#cx-print tr.z td{background:#f5f4f1}
+#cx-print tr.tot td{font-weight:700;border-top:1pt solid #111;border-bottom:none;background:#fff}
+#cx-print tr.gap td{border:none;padding:3pt}
+#cx-print .n{text-align:right;white-space:nowrap}
+#cx-print footer{margin-top:18pt;padding-top:6pt;border-top:.5pt solid #ccc;font-size:7.5pt;color:#888}}`;
+    document.head.append(st); document.body.append(box);
+    const done = () => { box.remove(); st.remove(); removeEventListener('afterprint', done); };
+    addEventListener('afterprint', done);
+    (document.fonts?.load('700 10pt CXB') || Promise.resolve()).catch(() => {}).finally(() => setTimeout(() => window.print(), 60));
+  }
+
   // ---------- consegna: scarica il file ----------
   function save(name, data, type) {
     const blob = data instanceof Blob ? new Blob([data], {type}) : new Blob([data], {type: type + ';charset=utf-8'});
@@ -119,6 +170,7 @@
     const title = o.title || o.name, base = safe(o.name || title);
     const items = [
       o.pdf && {label: 'PDF', note: tr('pdf'), run: o.pdf},
+      tables.length && {label: o.pdf ? 'PDF report' : 'PDF', note: tr('pdft'), run: () => pdf(title, tables)},
       tables.length && {label: 'Excel', note: tr('xlsx'), run: () => save(base + '.xlsx', xlsx(tables), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')},
       tables.length && {label: 'Word', note: tr('docx'), run: () => save(base + '.docx', docx(title, tables), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')},
       tables.length && {label: 'CSV', note: tr('csv') + (tables.length > 1 ? ` · ${tables[0].name}` : ''), run: () => save(base + '.csv', csv(tables[0].rows), 'text/csv')},
@@ -130,7 +182,7 @@
     dlg.showModal();
   }
 
-  self.CinemaExport = {open, csv, md, xlsx, docx, zip, save, crc32};
+  self.CinemaExport = {open, pdf, csv, md, xlsx, docx, zip, save, crc32};
 
   // self-check: CRC-32 noto, CSV con virgolette, Markdown con barra verticale
   console.assert(crc32(new TextEncoder().encode('123456789')) === 0xcbf43926, 'crc32');

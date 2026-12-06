@@ -259,6 +259,9 @@ footer b{font-weight:600}
     if (!ok) { err = t(19); render(); return; }
     edit = null; err = ''; render();
   });
+  // ?esempio=<app>: il pulsante «Esempio» delle app porta qui; si costruisce il demo completo e si torna all'app
+  { const id = new URLSearchParams(location.search).get('esempio');
+    if (APP[id]) { history.replaceState(null, "", location.pathname); setTimeout(() => makeDemo().then(() => { location.href = `${APP[id].href}?progetto=${encodeURIComponent(DEMO)}`; })); } }
   box.addEventListener('keydown', e => { if (e.key === 'Escape' && edit) { edit = null; err = ''; render(); } });
   // lingua cambiata nella home, dati cambiati in un'altra scheda, ritorno da un'app: ridisegna
   new MutationObserver(render).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});

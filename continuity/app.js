@@ -357,7 +357,7 @@ const A = {
   back: () => document.body.dataset.screen === 'home' ? location.href = '../app/#scrivania' : go('home'),
   tab: b => go('proj', b.dataset.v),
   open: b => open(b.dataset.id),
-  example: async () => { const p = await example(); S.projects[p.id] = p; open(p.id); },
+  example: () => { location.href = '../app/?esempio=continuity'; }, // il demo completo, uguale in tutte le app
   newp: () => dialog(`<div class="dh"><h2>Nuovo progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Titolo<input id="np_t" class="notr" autofocus placeholder="Titolo del film, dello spot o della serie"></label>
     <p class="hint">Scene e personaggi li aggiungi dopo, a mano o da Breakdown.</p>

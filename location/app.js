@@ -430,7 +430,7 @@ const A = {
   tab: b => go('proj', b.dataset.v),
   open: b => open(b.dataset.id),
   openloc: b => openLoc(b.dataset.id),
-  example: async () => { const p = example(); S.projects[p.id] = p; open(p.id); await examplePhotos(p).catch(() => {}); save(); render(); },
+  example: () => { location.href = '../app/?esempio=location'; }, // il demo completo, uguale in tutte le app
   newp: () => dialog(`<div class="dh"><h2>Nuovo progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Titolo<input id="np_t" class="notr" autofocus placeholder="Titolo del film, dello spot o della serie"></label>
     <label>Progetto Breakdown collegato<select id="np_sp">${spOptions('')}</select></label>

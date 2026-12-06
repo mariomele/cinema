@@ -88,7 +88,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .cat summary .cnt{color:var(--mute);font-size:12px}
 .cat summary b{font-variant-numeric:tabular-nums}
 .cbody{padding:0 12px 12px;border-top:1px solid var(--line)}
-.lh,.ln{display:grid;grid-template-columns:minmax(0,1fr) 72px 124px 12px 96px 12px 60px 64px 110px 40px;gap:6px;align-items:center}
+.lh,.ln{display:grid;grid-template-columns:minmax(0,1fr) 72px 124px 12px 96px 12px 60px 124px 110px 40px;gap:6px;align-items:center}
 .lh{color:var(--mute);font-size:11px;padding:8px 0 2px}
 .lh span:nth-child(n+2){text-align:right}.lh span:nth-child(3),.lh span:nth-child(8){text-align:left}
 .ln{padding:4px 0;border-bottom:1px solid #26292d}
@@ -96,8 +96,8 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .ln input:not([type=checkbox]),.ln select{margin:0;padding:7px 8px;min-height:40px}
 .ln .q,.ln .r,.ln .m{text-align:right}
 .ln .x{color:var(--mute);text-align:center}
-.ln .fr{display:flex;align-items:center;gap:5px;margin:0;color:var(--mute);min-height:40px;cursor:pointer}
-.ln .fr input{width:18px;height:18px;accent-color:var(--a)}
+.ln .fr{min-width:0}
+.nets{margin-top:12px}
 .ln .t{text-align:right;font-variant-numeric:tabular-nums}
 .del{background:none;border-color:transparent;color:var(--mute);padding:0}
 .cfoot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:10px}
@@ -196,8 +196,6 @@ dialog h2{font:700 28px/1 BC,"Arial Narrow",sans-serif;margin:0}
   .lh{grid-template-columns:minmax(0,1fr) 50px 76px 80px 44px 48px 96px!important}.lh span{display:block!important}.lh span:nth-child(4),.lh span:nth-child(6),.lh span:nth-child(10){display:none!important}
   .lh span:nth-child(2),.lh span:nth-child(5),.lh span:nth-child(7),.lh span:nth-child(9){text-align:right!important}
   .ch{grid-template-columns:minmax(0,1fr) 100px 100px 100px!important}
-  .ln .fr input:not(:checked)+span{visibility:hidden}
-  .ln .fr input{display:none}
   .stats{grid-template-columns:repeat(4,1fr)}
   .stat{border-color:#ccc;padding:6px}
   .stat b{font-size:18px}
