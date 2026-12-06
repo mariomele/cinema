@@ -91,6 +91,13 @@ const PAYS = [['dip', 'Assunzione', 'it', 'fringe'], ['ra', "Ritenuta d'acconto 
   ['pay', 'Payroll', 'us', 'uf'], ['uni', 'Payroll sindacale', 'us', 'un'], ['lo', 'Loan-out', 'us']];
 const MKTS = [['it', 'Italia'], ['us', 'Internazionale (USA, UK)']];
 const frKey = l => PAYS.find(x => x[0] === l.pay)?.[3];
+// costo per la produzione: il lordo più contributi/fringes del suo metodo di pagamento (IVA esclusa)
+const frRate = (l, p) => { const k = frKey(l); return k ? num(p[k]) / 100 : 0; };
+const cost = (l, p) => est(l, p) * (1 + frRate(l, p)), acost = (l, p) => num(l.act) * (1 + frRate(l, p));
+// netto a pagare: quanto arriva a chi lavora o al fornitore (IVA esclusa); per gli assunti dipende da IRPEF e detrazioni, quindi non si calcola
+const lnet = (l, p) => ['dip', 'pay', 'uni'].includes(l.pay) ? null : l.pay === 'ra' || l.pay === 'ran' ? est(l, p) * (1 - num(p.ra) / 100) : est(l, p);
+// le quattro colonne di una riga: netto a pagare, lordo, contributi/fringes, costo
+const cols = (l, p) => { const g = est(l, p), f = g * frRate(l, p); return {n:lnet(l, p), g, f, e:g + f}; };
 const frLbl = p => p.mkt === 'us' ? 'Fringes' : 'Contributi';
 const line = (desc, unit = 'gg', mult = 1, fr = false, more) => ({id:uid(), desc, qty:0, unit, rate:0, mult, act:null, pay:fr ? 'dip' : 'fat', ...more});
 const template = () => TEMPLATE.map(([code, g, name, ls, k]) => ({id:uid(), code, g, name:tr(name), k, lines:ls.map(([d, u, m, f]) => line(tr(d), u, m, f))}));
@@ -100,30 +107,40 @@ const raw = l => num(l.qty) * num(l.rate) * num(l.mult, 1);
 // lordo della riga: con «ritenuta, netto concordato» la tariffa è quanto riceve il collaboratore, il lordo si ricava (netto ÷ (1 − ritenuta))
 const est = (l, p) => l.pay === 'ran' ? raw(l) / (1 - Math.min(99, num(p?.ra, 20)) / 100) : raw(l);
 const sum = a => a.reduce((x, y) => x + y, 0);
+function piHTML(p, l) {
+  const x = cols(l, p), c = (k, v) => `<span><small>${tr(k)}</small><b>${v}</b></span>`;
+  return c('Netto a pagare', x.n == null ? '—' : money(x.n)) + c('Lordo', money(x.g)) + c(frLbl(p), money(x.f)) + c('Costo', money(x.e)) + `<em class="notr">${esc(payInfo(p, l))}</em>`;
+}
 // cosa vuol dire il lordo di una riga secondo come si paga: costo per la produzione e netto per chi la riceve
 function payInfo(p, l) {
   const g = est(l, p), rit = g * p.ra / 100, enp = g * num(p.enp) / 100;
-  if (l.pay === 'pay' || l.pay === 'uni') { const r = num(p[frKey(l)]); return r ? tr(`Lordo ${money(g)} + fringes ${r}% ${money(g * r / 100)} = costo ${money(g * (1 + r / 100))}`) : tr(`Lordo ${money(g)} · fringes a 0%: imposta la percentuale in Progetto`); }
+  if (l.pay === 'pay' || l.pay === 'uni') { const r = num(p[frKey(l)]); return r ? tr(`Lordo ${money(g)} + fringes ${r}% ${money(g * r / 100)} = costo ${money(g * (1 + r / 100))}`) : tr(`Lordo ${money(g)} · fringes a 0%: imposta la percentuale in Impostazioni`); }
   if (l.pay === 'lo') return tr(`Loan-out: niente fringes · costo ${money(g)}`);
-  if (l.pay === 'dip' && !p.fringe) return tr(`Lordo ${money(g)} · contributi a 0%: imposta la percentuale in Progetto`);
+  if (l.pay === 'dip' && !p.fringe) return tr(`Lordo ${money(g)} · contributi a 0%: imposta la percentuale in Impostazioni`);
   if (l.pay === 'dip') return tr(`Lordo ${money(g)} + contributi ${p.fringe}% ${money(g * p.fringe / 100)} = costo ${money(g * (1 + p.fringe / 100))}`);
   if (l.pay === 'ran') return tr(`Netto concordato ${money(raw(l))} → lordo ${money(g)} (ritenuta ${p.ra}% ${money(rit)}) = costo ${money(g)}`);
-  if (l.pay === 'fen') return num(p.enp) ? tr(`Imponibile ${money(g)} + ex ENPALS ${p.enp}% ${money(enp)} = costo ${money(g + enp)}`) : tr(`Imponibile ${money(g)} · ex ENPALS a 0%: imposta la percentuale in Progetto`);
+  if (l.pay === 'fen') return num(p.enp) ? tr(`Imponibile ${money(g)} + ex ENPALS ${p.enp}% ${money(enp)} = costo ${money(g + enp)}`) : tr(`Imponibile ${money(g)} · ex ENPALS a 0%: imposta la percentuale in Impostazioni`);
   if (l.pay === 'ra') return tr(`Lordo ${money(g)} − ritenuta ${p.ra}% ${money(g * p.ra / 100)} = netto al collaboratore ${money(g * (1 - p.ra / 100))} · costo ${money(g)}`);
   return tr(`Imponibile ${money(g)}, IVA esclusa · costo ${money(g)}`);
 }
 function totals(p) {
-  const cat = {}, grp = Object.fromEntries(GROUPS.map(([g]) => [g, {e:0, a:0}])); let sub = 0, subA = 0, fr = 0, frA = 0, raB = 0;
+  // tutte le cifre sono costi per la produzione (contributi compresi); «fr» dice quanto ne sono contributi, «gross» il lordo
+  const cat = {}, grp = Object.fromEntries(GROUPS.map(([g]) => [g, {e:0, a:0}])); let sub = 0, subA = 0, fr = 0, frA = 0, raB = 0, gross = 0;
   for (const c of p.cats) {
-    const e = sum(c.lines.map(l => est(l, p))), a = sum(c.lines.map(l => num(l.act))), spent = c.lines.some(l => l.act != null);
-    cat[c.id] = {e, a, spent}; grp[c.g].e += e; grp[c.g].a += a; sub += e; subA += a;
-    for (const l of c.lines) { const k = frKey(l), r = k ? num(p[k]) / 100 : 0; fr += est(l, p) * r; frA += num(l.act) * r; if (l.pay === 'ra' || l.pay === 'ran') raB += est(l, p); }
+    const e = sum(c.lines.map(l => cost(l, p))), a = sum(c.lines.map(l => acost(l, p))), spent = c.lines.some(l => l.act != null);
+    const k = c.lines.map(l => cols(l, p)), g = sum(k.map(x => x.g)), f = sum(k.map(x => x.f)), n = sum(k.map(x => x.n ?? 0)), nx = k.some(x => x.n == null && x.g);
+    cat[c.id] = {e, a, spent, g, f, n, nx}; const G = grp[c.g]; G.e += e; G.a += a; G.g = (G.g || 0) + g; G.f = (G.f || 0) + f; G.n = (G.n || 0) + n; G.nx ||= nx; sub += e; subA += a;
+    for (const l of c.lines) { const r = frRate(l, p); gross += est(l, p); fr += est(l, p) * r; frA += num(l.act) * r; if (l.pay === 'ra' || l.pay === 'ran') raB += est(l, p); }
   }
-  const cont = (sub + fr) * p.cont / 100, tot = sub + fr + cont, mk = tot * num(p.mk) / 100;
+  const cont = sub * p.cont / 100, tot = sub + cont, mk = tot * num(p.mk) / 100;
   // budget del cliente: tolto il markup dell'agenzia resta il netto per la produzione
+  // rate del cliente: «50+30+20» → tre rate sul totale al cliente; se la somma non fa 100 lo si dice
+  const parts_ = String(p.split || '').split(/[+,;\s]+/).map(x => num(x)).filter(x => x > 0), price = tot + mk;
+  const split = parts_.length ? {r:parts_.map(x => x * price / 100), pc:parts_, ok:Math.abs(sum(parts_) - 100) < 0.01} : null;
   const net = p.client ? p.client / (1 + num(p.mk) / 100) : null;
-  return {cat, grp, sub, fr, cont, tot, subA, frA, totA:subA + frA, spent:p.cats.some(c => cat[c.id].spent),
-    rit:raB * num(p.ra) / 100, mk, price:tot + mk, net, margin:net == null ? null : net - tot};
+  const net0 = sum(Object.values(grp).map(x => x.n || 0)), nx = Object.values(grp).some(x => x.nx);
+  return {cat, grp, sub, gross, fr, netPay:net0, nx, cont, tot, subA, frA, totA:subA, spent:p.cats.some(c => cat[c.id].spent),
+    rit:raB * num(p.ra) / 100, split, mk, price:tot + mk, net, margin:net == null ? null : net - tot};
 }
 
 // ---------- stato ----------
@@ -134,7 +151,9 @@ const P = () => S.projects[S.cur];
 // i dati arrivano anche da file importati: numeri sempre numeri, testi sempre testi
 function fixP(p) {
   p.id ||= uid(); p.title = String(p.title ?? ''); p.cur = CURS.includes(p.cur) ? p.cur : 'EUR';
-  p.fringe = num(p.fringe); p.cont = num(p.cont, 10); p.ra = num(p.ra, 20); p.enp = num(p.enp); p.uf = num(p.uf); p.un = num(p.un); p.mkt = p.mkt === 'us' ? 'us' : 'it'; p.mk = num(p.mk); p.client = num(p.client) || null; p.upd ||= Date.now();
+  p.fringe = num(p.fringe); p.cont = num(p.cont, 10); p.ra = num(p.ra, 20); p.enp = num(p.enp); p.uf = num(p.uf); p.un = num(p.un);
+  // valori indicativi (una volta sola, solo dove la percentuale è ancora a zero): si cambiano in Impostazioni
+  if (!p.rates2) { p.fringe ||= 33; p.enp ||= 23.81; p.uf ||= 20; p.un ||= 35; p.rates2 = 1; } p.mkt = p.mkt === 'us' ? 'us' : 'it'; p.split = String(p.split ?? ''); p.mk = num(p.mk); p.client = num(p.client) || null; p.upd ||= Date.now();
   p.cats = (Array.isArray(p.cats) ? p.cats : []).map(c => ({...c, id:c.id || uid(), code:num(c.code), g:GROUPS.some(([g]) => g === c.g) ? c.g : 'oth', name:String(c.name ?? ''),
     lines:(Array.isArray(c.lines) ? c.lines : []).map(l => ({...l, id:l.id || uid(), desc:String(l.desc ?? ''), qty:num(l.qty), unit:UNITS.some(([u]) => u === l.unit) ? l.unit : 'forf',
       rate:num(l.rate), mult:num(l.mult, 1), act:l.act == null || l.act === '' ? null : num(l.act),
@@ -195,21 +214,24 @@ function renderHome() {
 // ---------- top sheet: una pagina, categorie per gruppo, oneri, imprevisti, totale ----------
 function renderTop() {
   const p = P(), T = totals(p), A = T.spent, pc = v => T.tot ? pct(v / T.tot) : '—';
-  const cell = (e, a) => `<td class="n">${money(e)}</td><td class="n pc">${pc(e)}</td>${A ? `<td class="n">${money(a)}</td>` : ''}`;
+  // netto a pagare (con * se ci sono assunti, il cui netto non si calcola), lordo, contributi, costo, %, consuntivo
+  const nv = x => x ? `${money(x.n)}${x.nx ? '<sup title="Senza il netto degli assunti: dipende da IRPEF e detrazioni">*</sup>' : ''}` : '';
+  const cell = (e, a, x) => `<td class="n mu">${nv(x)}</td><td class="n mu">${x ? money(x.g) : ''}</td><td class="n mu">${x ? money(x.f) : ''}</td><td class="n">${money(e)}</td><td class="n pc">${pc(e)}</td>${A ? `<td class="n">${money(a)}</td>` : ''}`;
   const rows = GROUPS.map(([g, gn]) => {
     const cs = p.cats.filter(c => c.g === g); if (!cs.length) return '';
-    return `<tr class="gh"><th colspan="${A ? 5 : 4}">${gn}</th></tr>` + cs.map(c => `<tr><td class="cd">${c.code}</td><td class="notr">${esc(c.name)}</td>${cell(T.cat[c.id].e, T.cat[c.id].a)}</tr>`).join('')
-      + `<tr class="gs"><td></td><td>Totale ${gn}</td>${cell(T.grp[g].e, T.grp[g].a)}</tr>`;
+    return `<tr class="gh"><th colspan="${A ? 8 : 7}">${gn}</th></tr>` + cs.map(c => `<tr><td class="cd">${c.code}</td><td class="notr">${esc(c.name)}</td>${cell(T.cat[c.id].e, T.cat[c.id].a, T.cat[c.id])}</tr>`).join('')
+      + `<tr class="gs"><td></td><td>Totale ${gn}</td>${cell(T.grp[g].e, T.grp[g].a, T.grp[g])}</tr>`;
   }).join('');
-  const tot = (lbl, e, a, cls = '') => `<tr class="${cls}"><td></td><td>${lbl}</td>${cell(e, a)}</tr>`;
+  const tot = (lbl, e, a, cls = '', x) => `<tr class="${cls}"><td></td><td>${lbl}</td>${cell(e, a, x)}</tr>`;
   $('#topv').innerHTML = `<article class="sheet">
     <header><div><p class="kick">Top sheet</p><h2 class="notr">${esc(p.title)}</h2></div><p class="meta">${parts(p.cur, frLbl(p), `Imprevisti ${p.cont}%`, p.mk ? `Markup ${p.mk}%` : '')}<br>${parts(p.from ? `Da Breakdown: ${p.from.days} giornate` : '', `<span class="notr">${esc(dateFmt(Date.now()))}</span>`)}</p></header>
-    <div class="tw"><table class="ts"><thead><tr><th>Conto</th><th>Categoria</th><th class="n">Preventivo</th><th class="n">%</th>${A ? '<th class="n">Consuntivo</th>' : ''}</tr></thead><tbody>${rows}</tbody>
-    <tfoot>${tot('Subtotale', T.sub, T.subA)}${tot(frLbl(p), T.fr, T.frA)}${tot(`Imprevisti ${p.cont}%`, T.cont, 0)}${tot('Totale generale', T.tot, T.totA, 'gt')}${p.mk ? tot(`Markup agenzia ${p.mk}%`, T.mk, 0) + tot('Totale al cliente', T.price, 0, 'gt') : ''}</tfoot></table></div>
+    <div class="tw"><table class="ts"><thead><tr><th>Conto</th><th>Categoria</th><th class="n">Netto a pagare</th><th class="n">Lordo</th><th class="n">${frLbl(p)}</th><th class="n">Costo</th><th class="n">%</th>${A ? '<th class="n">Consuntivo</th>' : ''}</tr></thead><tbody>${rows}</tbody>
+    <tfoot>${tot('Subtotale', T.sub, T.subA, '', {n:T.netPay, nx:T.nx, g:T.gross, f:T.fr})}${tot(`Imprevisti ${p.cont}%`, T.cont, 0)}${tot('Totale generale', T.tot, T.totA, 'gt')}${p.mk ? tot(`Markup agenzia ${p.mk}%`, T.mk, 0) + tot('Totale al cliente', T.price, 0, 'gt') : ''}</tfoot></table></div>
     <div class="big"><span>${p.mk ? 'Totale al cliente' : 'Totale generale'}</span><b>${money(p.mk ? T.price : T.tot)}</b></div>
     ${T.net != null ? `<div class="stats nets"><div class="stat"><b>${money(p.client)}</b><span>Budget del cliente</span></div><div class="stat"><b>${money(T.net)}</b><span>Netto per la produzione</span></div><div class="stat"><b class="${T.margin < -0.005 ? 'over' : 'ok'}">${smoney(T.margin)}</b><span>Netto − totale generale</span></div></div>` : ''}
+    ${T.split ? `<div class="stats nets">${T.split.r.map((v, i) => `<div class="stat"><b>${money(v)}</b><span>${tr(`Rata ${i + 1} · ${T.split.pc[i]}%`)}</span></div>`).join('')}</div>${T.split.ok ? '' : `<p class="meta over">${tr(`Le rate fanno ${sum(T.split.pc)}%, non 100%`)}</p>`}` : ''}
     ${T.rit ? `<p class="meta">${parts(`Ritenute d'acconto ${p.ra}%: ${money(T.rit)}`, 'già nel lordo, da versare con F24')}</p>` : ''}</article>
-    <p class="hint np">I contributi del datore si aggiungono alle righe pagate con assunzione; la ritenuta d'acconto si trattiene dal lordo e non cambia il costo; le fatture sono senza IVA. Gli imprevisti si calcolano su subtotale e contributi. Modifica le righe in Dettaglio.</p>`;
+    <p class="hint np">Ogni cifra è il costo per la produzione: il lordo più i contributi del suo metodo di pagamento, IVA esclusa. La ritenuta d'acconto si trattiene dal lordo e non cambia il costo. Lordo e netto di ogni riga sono in Dettaglio.</p>`;
 }
 
 // ---------- dettaglio: tutte le righe per categoria, ripiegabili ----------
@@ -222,7 +244,7 @@ function renderDet() {
     return `<h3 class="gt3"><span>${gn}</span><b data-o="g:${g}">${money(T.grp[g].e)}</b></h3>` + cs.map(c => `<details class="cat" data-c="${c.id}"${isOpen(c.id) ? ' open' : ''}>
       <summary><span class="cd">${c.code}</span><span class="nm notr">${esc(c.name)}</span><span class="cnt">${c.lines.length} righe</span><b data-o="ce:${c.id}">${money(T.cat[c.id].e)}</b></summary>
       <div class="cbody">
-        <div class="lh" aria-hidden="true"><span>Descrizione</span><span>Quantità</span><span>Unità</span><span></span><span>Tariffa</span><span></span><span>Persone</span><span>Pagamento</span><span>Lordo</span><span></span></div>
+        <div class="lh" aria-hidden="true"><span>Descrizione</span><span>Quantità</span><span>Unità</span><span></span><span>Tariffa</span><span></span><span>Persone</span><span>Pagamento</span><span>Costo</span><span></span></div>
         ${c.lines.map(l => `<div class="ln${l.src ? ' auto' : ''}" data-l="${l.id}">
           <input class="d notr" data-k="desc" value="${esc(l.desc)}" placeholder="Descrizione" aria-label="Descrizione">
           <input class="q" type="number" inputmode="decimal" step="any" min="0" data-k="qty" value="${l.qty}" aria-label="Quantità">
@@ -230,17 +252,17 @@ function renderDet() {
           <input class="r" type="number" inputmode="decimal" step="any" min="0" data-k="rate" value="${l.rate}" aria-label="Tariffa">
           <span class="x">×</span><input class="m" type="number" inputmode="decimal" step="any" min="0" data-k="mult" value="${l.mult}" aria-label="Persone" title="Persone o moltiplicatore">
           <select class="fr" data-k="pay" aria-label="Pagamento" title="Come si paga: assunzione con contributi, ritenuta d'acconto o fattura">${PAYS.filter(([k, , m]) => !m || m === p.mkt || k === l.pay).map(([k, n]) => `<option value="${k}"${k === l.pay ? ' selected' : ''}>${n}</option>`).join('')}</select>
-          <b class="t" data-o="le:${l.id}">${money(est(l, p))}</b>
+          <b class="t" data-o="le:${l.id}">${money(cost(l, p))}</b>
           <button class="del" data-a="ldel" data-l="${l.id}" aria-label="Elimina riga">✕</button>
-          <small class="pi notr" data-o="pi:${l.id}">${esc(payInfo(p, l))}</small></div>`).join('')}
+          <div class="pi" data-o="pi:${l.id}" title="${esc(payInfo(p, l))}">${piHTML(p, l)}</div></div>`).join('')}
         <div class="cfoot"><button data-a="ladd" data-c="${c.id}">+ Riga</button><span class="sp"></span>
           <input class="cname notr" data-ck="name" value="${esc(c.name)}" aria-label="Nome della categoria">
           <input class="ccode" type="number" step="1" data-ck="code" value="${c.code}" aria-label="Conto" title="Conto">
           <button class="dl" data-a="catdel" data-c="${c.id}">Elimina categoria</button></div>
       </div></details>`).join('');
-  }).join('') + `<div class="dtot"><span>Subtotale lordo</span><b data-o="sub">${money(T.sub)}</b></div>
-    <div class="dtot dsm"><span>${frLbl(p)}</span><b data-o="fr">${money(T.fr)}</b></div>
-    <div class="dtot"><span>Costo per la produzione</span><b data-o="cost">${money(T.sub + T.fr)}</b></div>
+  }).join('') + `<div class="dtot dsm"><span>Lordo</span><b data-o="gross">${money(T.gross)}</b></div>
+    <div class="dtot dsm"><span>+ ${frLbl(p)}</span><b data-o="fr">${money(T.fr)}</b></div>
+    <div class="dtot"><span>Costo per la produzione</span><b data-o="sub">${money(T.sub)}</b></div>
     ${T.rit ? `<p class="hint">${parts(`Ritenute d'acconto ${p.ra}%: ${money(T.rit)}`, 'già nel lordo, da versare con F24')}</p>` : ''}<p class="hint">Le righe con il bordo verde acqua arrivano da Breakdown: se ne cambi quantità, unità o descrizione, Breakdown non le tocca più.</p>`
     : '<div class="empty"><p>Nessuna categoria.</p></div>');
 }
@@ -248,7 +270,7 @@ function renderDet() {
 // ---------- consuntivo: preventivo contro speso, scostamento colorato ----------
 const vcls = (e, a) => a > e + 0.005 ? 'over' : 'ok';
 function renderCons() {
-  const p = P(), T = totals(p), base = T.sub + T.fr;
+  const p = P(), T = totals(p), base = T.sub;
   $('#consv').innerHTML = printHead('Consuntivo') + `<div class="stats">
       <div class="stat"><b data-o="cbase">${money(base)}</b><span>Preventivo senza imprevisti</span></div>
       <div class="stat"><b data-o="ctot">${money(T.totA)}</b><span>Speso, con oneri</span></div>
@@ -261,27 +283,27 @@ function renderCons() {
       return `<h3 class="gt3"><span>${gn}</span></h3>` + cs.map(c => { const t = T.cat[c.id]; return `<details class="cat" data-c="${c.id}"${isOpen(c.id) ? ' open' : ''}>
         <summary class="cs"><span class="cd">${c.code}</span><span class="nm notr">${esc(c.name)}</span><span class="n">${money(t.e)}</span><span class="n" data-o="ca:${c.id}">${money(t.a)}</span><b class="n ${t.spent ? vcls(t.e, t.a) : ''}" data-o="cv:${c.id}">${t.spent ? smoney(t.e - t.a) : '—'}</b></summary>
         <div class="cbody"><div class="ch" aria-hidden="true"><span>Descrizione</span><span>Preventivo</span><span>Speso</span><span>Scostamento</span></div>
-        ${c.lines.map(l => `<div class="cl" data-l="${l.id}"><span class="d notr">${esc(l.desc) || '—'}</span><span class="e">${money(est(l, p))}</span>
+        ${c.lines.map(l => `<div class="cl" data-l="${l.id}"><span class="d notr">${esc(l.desc) || '—'}</span><span class="e">${money(cost(l, p))}</span>
           <input class="a" type="number" inputmode="decimal" step="any" data-k="act" value="${l.act ?? ''}" placeholder="—" aria-label="Speso">
-          <b class="v ${l.act != null ? vcls(est(l, p), l.act) : ''}" data-o="lv:${l.id}">${l.act != null ? smoney(est(l, p) - l.act) : '—'}</b></div>`).join('')}</div></details>`; }).join('');
+          <b class="v ${l.act != null ? vcls(cost(l, p), acost(l, p)) : ''}" data-o="lv:${l.id}">${l.act != null ? smoney(cost(l, p) - acost(l, p)) : '—'}</b></div>`).join('')}</div></details>`; }).join('');
     }).join('');
 }
 
 // aggiorna solo i numeri mentre si scrive, così il campo non perde il fuoco
 function paint() {
-  const p = P(), T = totals(p), base = T.sub + T.fr;
+  const p = P(), T = totals(p), base = T.sub;
   for (const el of $$('[data-o]')) {
     const [k, id] = el.dataset.o.split(':'); let v, c = null;
-    if (k === 'le') v = money(est(findLine(p, id)[0], p));
-    else if (k === 'lv') { const l = findLine(p, id)[0]; v = l.act != null ? smoney(est(l, p) - l.act) : '—'; c = l.act != null ? vcls(est(l, p), l.act) : ''; }
+    if (k === 'le') v = money(cost(findLine(p, id)[0], p));
+    else if (k === 'lv') { const l = findLine(p, id)[0]; v = l.act != null ? smoney(cost(l, p) - acost(l, p)) : '—'; c = l.act != null ? vcls(cost(l, p), acost(l, p)) : ''; }
     else if (k === 'ce') v = money(T.cat[id].e);
     else if (k === 'ca') v = money(T.cat[id].a);
     else if (k === 'cv') { const t = T.cat[id]; v = t.spent ? smoney(t.e - t.a) : '—'; c = t.spent ? vcls(t.e, t.a) : ''; }
     else if (k === 'g') v = money(T.grp[id].e);
     else if (k === 'sub') v = money(T.sub);
     else if (k === 'fr') v = money(T.fr);
-    else if (k === 'cost') v = money(T.sub + T.fr);
-    else if (k === 'pi') v = payInfo(p, findLine(p, id)[0]);
+    else if (k === 'gross') v = money(T.gross);
+    else if (k === 'pi') { const l = findLine(p, id)[0], h = piHTML(p, l); if (el.innerHTML !== h) el.innerHTML = h; el.title = payInfo(p, l); continue; }
     else if (k === 'cbase') v = money(base);
     else if (k === 'ctot') v = money(T.totA);
     else if (k === 'cvar') { v = smoney(base - T.totA); c = vcls(base, T.totA); }
@@ -342,22 +364,23 @@ function fillFrom(p, sp) {
 // ---------- esporta: le tabelle per ../assets/export.js (numeri come numeri, il formato lo fa il modulo) ----------
 const cents = v => Math.round(v * 100) / 100;
 function lineRows(p) {
-  const T = totals(p), rows = [['Gruppo', 'Conto', 'Categoria', 'Descrizione', 'Quantità', 'Unità', 'Tariffa', 'Persone', 'Pagamento', 'Preventivo', 'Speso', 'Scostamento'].map(tr)];
-  p.cats.forEach(c => c.lines.forEach(l => rows.push([tr(grpName(c.g)), c.code, c.name, l.desc, l.qty, tr(UNITS.find(u => u[0] === l.unit)[1]), l.rate, l.mult, tr(PAYS.find(x => x[0] === l.pay)[1]), cents(est(l, p)), l.act ?? '', l.act != null ? cents(est(l, p) - l.act) : ''])));
-  rows.push([], ['', '', '', tr('Subtotale'), '', '', '', '', '', cents(T.sub), cents(T.subA)], ['', '', '', tr(frLbl(p)), '', '', '', '', '', cents(T.fr), cents(T.frA)],
-    ['', '', '', tr(`Imprevisti ${p.cont}%`), '', '', '', '', '', cents(T.cont), ''], ['', '', '', tr('Totale generale'), '', '', '', '', '', cents(T.tot), cents(T.totA)], ...extraRows(p, T, r => ['', '', '', r[0], '', '', '', '', '', r[1]]), ['', '', '', tr('Valuta'), p.cur]);
+  const T = totals(p), rows = [['Gruppo', 'Conto', 'Categoria', 'Descrizione', 'Quantità', 'Unità', 'Tariffa', 'Persone', 'Pagamento', 'Netto a pagare', 'Lordo', 'Contributi', 'Preventivo', 'Speso', 'Scostamento'].map(tr)];
+  p.cats.forEach(c => c.lines.forEach(l => rows.push([tr(grpName(c.g)), c.code, c.name, l.desc, l.qty, tr(UNITS.find(u => u[0] === l.unit)[1]), l.rate, l.mult, tr(PAYS.find(x => x[0] === l.pay)[1]), lnet(l, p) == null ? '' : cents(lnet(l, p)), cents(est(l, p)), cents(est(l, p) * frRate(l, p)), cents(cost(l, p)), l.act != null ? cents(acost(l, p)) : '', l.act != null ? cents(cost(l, p) - acost(l, p)) : ''])));
+  const L = (lbl, v, a = '') => ['', '', '', lbl, '', '', '', '', '', '', '', '', v, a];
+  rows.push([], ['', '', '', tr('Subtotale'), '', '', '', '', '', cents(T.netPay), cents(T.gross), cents(T.fr), cents(T.sub), cents(T.subA)],
+    L(tr(`Imprevisti ${p.cont}%`), cents(T.cont)), L(tr('Totale generale'), cents(T.tot), cents(T.totA)), ...extraRows(p, T, r => L(r[0], r[1])), ['', '', '', tr('Valuta'), p.cur]);
   return rows;
 }
 // markup, netto e ritenute, solo quando ci sono
 const extraRows = (p, T, f) => [p.mk && [tr(`Markup agenzia ${p.mk}%`), cents(T.mk)], p.mk && [tr('Totale al cliente'), cents(T.price)],
-  T.net != null && [tr('Budget del cliente'), cents(p.client)], T.net != null && [tr('Netto per la produzione'), cents(T.net)],
+  ...(T.split ? T.split.r.map((v, i) => [tr(`Rata ${i + 1} · ${T.split.pc[i]}%`), cents(v)]) : []), T.net != null && [tr('Budget del cliente'), cents(p.client)], T.net != null && [tr('Netto per la produzione'), cents(T.net)],
   T.rit && [tr(`Ritenute d'acconto ${p.ra}%`), cents(T.rit)]].filter(Boolean).map(f);
 // top sheet: una riga per categoria, preventivo, % sul totale e consuntivo
 function topRows(p) {
   const T = totals(p), share = v => T.tot ? Math.round(v / T.tot * 1000) / 10 : '', rows = [['Gruppo', 'Conto', 'Categoria', 'Preventivo', '%', 'Speso', 'Scostamento'].map(tr)];
   p.cats.forEach(c => { const t = T.cat[c.id]; rows.push([tr(grpName(c.g)), c.code, c.name, cents(t.e), share(t.e), t.spent ? cents(t.a) : '', t.spent ? cents(t.e - t.a) : '']); });
   GROUPS.forEach(([g, gn]) => { if (p.cats.some(c => c.g === g)) rows.push([tr(grpName(g)), '', tr(`Totale ${gn}`), cents(T.grp[g].e), share(T.grp[g].e), T.spent ? cents(T.grp[g].a) : '', '']); });
-  rows.push(['', '', tr('Subtotale'), cents(T.sub), share(T.sub), T.spent ? cents(T.subA) : '', ''], ['', '', tr(frLbl(p)), cents(T.fr), share(T.fr), T.spent ? cents(T.frA) : '', ''],
+  rows.push(['', '', tr('Subtotale (costo)'), cents(T.sub), share(T.sub), T.spent ? cents(T.subA) : '', ''], ['', '', tr(`di cui ${frLbl(p).toLowerCase()}`), cents(T.fr), share(T.fr), T.spent ? cents(T.frA) : '', ''],
     ['', '', tr(`Imprevisti ${p.cont}%`), cents(T.cont), share(T.cont), '', ''], ['', '', tr('Totale generale'), cents(T.tot), 100, T.spent ? cents(T.totA) : '', ''], ...extraRows(p, T, r => ['', '', r[0], r[1]]));
   return rows;
 }
@@ -403,7 +426,7 @@ const curSel = c => CURS.map(k => `<option${k === c ? ' selected' : ''}>${k}</op
 $('#dlg').addEventListener('input', e => {
   const el = e.target; if (!el.dataset.pf) return;
   snap(); const p = P(), f = el.dataset.pf;
-  p[f] = f === 'title' || f === 'cur' || f === 'mkt' ? el.value : Math.max(0, num(el.value));
+  p[f] = ['title', 'cur', 'mkt', 'split'].includes(f) ? el.value : Math.max(0, num(el.value));
   if (f === 'mkt') { swapMkt(p); save(); render(); A.settings(); return; }
   save(); $('#ttl').textContent = p.title;
 });
@@ -427,21 +450,23 @@ const A = {
   pjson: b => { const p = b?.dataset.id ? S.projects[b.dataset.id] : P(); download(`Budget_${p.title.replace(/[^\w]+/g, '_')}.json`, {app:'budget', project:p}); },
   backup: () => download(`Budget_backup_${new Date().toLocaleDateString('sv')}.json`, {app:'budget', projects:S.projects}),
   imp: () => $('#impf').click(),
-  settings: () => { const p = P(); dialog(`<div class="dh"><h2>Progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+  settings: () => { const p = P(); dialog(`<div class="dh"><h2>Impostazioni</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Titolo<input data-pf="title" class="notr" value="${esc(p.title)}"></label>
     <div class="g3"><label>Valuta<select data-pf="cur" class="notr">${curSel(p.cur)}</select></label>
       <label>Imprevisti %<input type="number" min="0" step="any" inputmode="decimal" data-pf="cont" value="${p.cont}"></label></div>
     <label>Mercato<select data-pf="mkt">${MKTS.map(([k, n]) => `<option value="${k}"${k === p.mkt ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     ${p.mkt === 'us' ? `<div class="g3"><label>Fringes payroll %<input type="number" min="0" step="any" inputmode="decimal" data-pf="uf" value="${p.uf}"></label>
       <label>Fringes sindacali %<input type="number" min="0" step="any" inputmode="decimal" data-pf="un" value="${p.un}"></label></div>
-    <p class="hint">Fringes payroll: tasse e contributi del datore sul lordo (negli USA FICA, disoccupazione federale e statale, workers' comp; nel Regno Unito National Insurance e ferie). Fringes sindacali: in più pension &amp; health dei sindacati (SAG-AFTRA, DGA, IATSE…). Loan-out e fatture: niente fringes. Le percentuali cambiano per stato, sindacato e anno: chiedile al payroll service. Imprevisti: una riserva sul subtotale più i fringes, di solito il 10%.</p>`
+    <p class="hint">Fringes payroll: tasse e contributi del datore sul lordo (negli USA FICA, disoccupazione federale e statale, workers' comp; nel Regno Unito National Insurance e ferie). Fringes sindacali: in più pension &amp; health dei sindacati (SAG-AFTRA, DGA, IATSE…). Loan-out e fatture: niente fringes. 20% e 35% sono valori indicativi: le percentuali cambiano per stato, sindacato e anno, chiedile al payroll service. Imprevisti: una riserva sul subtotale più i fringes, di solito il 10%.</p>`
     : `<div class="g3"><label>Contributi datore %<input type="number" min="0" step="any" inputmode="decimal" data-pf="fringe" value="${p.fringe}"></label>
       <label>Ritenuta d'acconto %<input type="number" min="0" step="any" inputmode="decimal" data-pf="ra" value="${p.ra}"></label>
       <label>Ex ENPALS su fattura %<input type="number" min="0" step="any" inputmode="decimal" data-pf="enp" value="${p.enp}"></label></div>
-    <p class="hint">Contributi: quanto costa al datore un lavoratore assunto oltre al lordo (INPS ex ENPALS per i lavoratori dello spettacolo, INAIL, TFR); la percentuale giusta la dà il consulente del lavoro. Ritenuta d'acconto: di solito il 20% per prestazioni occasionali e professionisti; con «netto concordato» scrivi nella tariffa quanto riceve il collaboratore e l'app ricava il lordo. Ex ENPALS su fattura: la quota dei contributi dei lavoratori autonomi dello spettacolo a carico della produzione. Imprevisti: una riserva sul subtotale più i contributi, di solito il 10%.</p>`}
+    <p class="hint">Contributi: quanto costa al datore un lavoratore assunto oltre al lordo (INPS ex ENPALS per i lavoratori dello spettacolo, INAIL, TFR); 33% è un valore indicativo, la percentuale giusta la dà il consulente del lavoro. Ritenuta d'acconto: di solito il 20% per prestazioni occasionali e professionisti; con «netto concordato» scrivi nella tariffa quanto riceve il collaboratore e l'app ricava il lordo. Ex ENPALS su fattura: la quota dei contributi dei lavoratori autonomi dello spettacolo a carico della produzione (indicativo 23,81%). Imprevisti: una riserva sul subtotale più i contributi, di solito il 10%.</p>`}
     <div class="g3"><label>Markup agenzia %<input type="number" min="0" step="any" inputmode="decimal" data-pf="mk" value="${p.mk}"></label>
       <label>Budget del cliente<input type="number" min="0" step="any" inputmode="decimal" data-pf="client" value="${p.client ?? ''}" placeholder="—"></label></div>
+    <label>Pagamento del cliente, in rate %<input data-pf="split" class="notr" value="${esc(p.split)}" placeholder="50+30+20" inputmode="text"></label>
     <p class="hint">Il markup dell'agenzia si aggiunge al totale generale. Se scrivi il budget del cliente, il top sheet mostra il netto per la produzione: il budget tolto il markup.</p>
+    <p class="hint">Rate del cliente: scrivi le percentuali separate da +, per esempio 50+30+20. Si calcolano sul totale al cliente.</p>
     <div class="dbtns"><button data-a="pjson">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
   fill: () => {
     const list = spProjects();
@@ -515,15 +540,15 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListe
 // self-check dei conti: 2×100×3 con oneri + 50 senza + 4×25 in post; oneri 20% → 120, imprevisti 10% di 870 → 87, totale 957
 console.assert((() => { const near = (a, b) => Math.abs(a - b) < 1e-9;
   const T = totals({fringe:20, cont:10, cats:[{id:'a', g:'atl', lines:[{qty:2, rate:100, mult:3, pay:'dip', act:500}, {qty:1, rate:50, mult:1, pay:'ra', act:null}]}, {id:'b', g:'post', lines:[{qty:4, rate:25, mult:1, fr:false, act:120}]}]});
-  return T.sub === 750 && T.cat.a.e === 650 && T.grp.post.e === 100 && T.grp.btl.e === 0 && near(T.fr, 120) && near(T.cont, 87) && near(T.tot, 957)
-    && T.subA === 620 && near(T.frA, 100) && near(T.totA, 720) && T.cat.a.spent && T.spent && T.rit === 0 && T.net === null; })(), 'budget totals self-check failed');
+  return T.sub === 870 && T.gross === 750 && T.cat.a.e === 770 && T.grp.post.e === 100 && T.grp.btl.e === 0 && near(T.fr, 120) && near(T.cont, 87) && near(T.tot, 957)
+    && T.subA === 720 && near(T.frA, 100) && near(T.totA, 720) && T.cat.a.spent && T.spent && T.rit === 0 && T.net === null; })(), 'budget totals self-check failed');
 // ritenuta 20% su 50 = 10 (non cambia il totale); markup 10% su 957; cliente 1100 → netto 1000
 console.assert((() => { const near = (a, b) => Math.abs(a - b) < 1e-9;
   const T = totals({fringe:20, cont:10, ra:20, mk:10, client:1100, cats:[{id:'a', g:'atl', lines:[{qty:2, rate:100, mult:3, pay:'dip'}, {qty:1, rate:50, mult:1, pay:'ra'}]}, {id:'b', g:'post', lines:[{qty:4, rate:25, mult:1, pay:'fat'}]}]});
   return near(T.tot, 957) && near(T.rit, 10) && near(T.mk, 95.7) && near(T.price, 1052.7) && near(T.net, 1000) && near(T.margin, 43); })(), 'budget markup self-check failed');
 // netto concordato 400 con ritenuta 20% → lordo 500; fattura 1000 con ex ENPALS 10% → 100 di contributi
 console.assert((() => { const T = totals({fringe:0, cont:0, ra:20, enp:10, cats:[{id:'a', g:'atl', lines:[{qty:1, rate:400, mult:1, pay:'ran'}, {qty:1, rate:1000, mult:1, pay:'fen'}]}]});
-  return Math.abs(T.sub - 1500) < 1e-9 && Math.abs(T.fr - 100) < 1e-9 && Math.abs(T.rit - 100) < 1e-9; })(), 'budget net/enpals self-check failed');
+  return Math.abs(T.sub - 1600) < 1e-9 && Math.abs(T.gross - 1500) < 1e-9 && Math.abs(T.fr - 100) < 1e-9 && Math.abs(T.rit - 100) < 1e-9; })(), 'budget net/enpals self-check failed');
 // self-check del Breakdown: cast per giornata, righe a giorni sotto la linea, e una riga toccata a mano non cambia
 console.assert((() => {
   const sp = {id:'s', title:'t', cast:{A:{id:1, actor:'X'}, B:{id:2}}, scenes:[{id:'1', el:{cast:['A', 'B']}}, {id:'2', el:{cast:['A']}}, {id:'3', el:{cast:['B']}}],
