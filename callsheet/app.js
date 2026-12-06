@@ -458,6 +458,23 @@ $('#form').addEventListener('change', e => {
 });
 
 // ---------- progetti ----------
+// ---------- esporta: le tabelle del foglio aperto per CinemaExport (../assets/export.js); testi nella lingua del foglio, intestazioni in quella dell'app ----------
+function tables(src = D()) {
+  const d = localize(src, sheetDict(src)), plain = s => String(s ?? '').replace(/\*\*/g, '');
+  const per = (k, f) => d.days.flatMap(x => x[k].map(r => [x.label, ...f(r)]));
+  return [
+    {name:tr('Giornate'), rows:[[tr('Giorno'), tr('Data'), tr('Inizio'), tr('Fine'), tr('Sottotitolo'), tr('Nota orari')], ...d.days.map(x => [x.label, x.date, x.start, x.end, x.subtitle, x.callNote])]},
+    {name:tr('Fasce orarie'), rows:[[tr('Giorno'), tr('Da'), tr('A'), tr('Etichetta')], ...per('blocks', b => [b.from, b.to, b.label])]},
+    {name:tr('Convocati'), rows:[[tr('Giorno'), tr('Reparto'), tr('Figura'), tr('Nome e cognome'), tr('Telefono'), tr('Email'), tr('Call'), tr('N. persone')],
+      ...per('crew', c => [tr(DEPTS[c.dept]?.[0] || c.dept), c.role, c.who, c.tel, c.email, c.call, Number(c.n) || ''])]},
+    {name:tr('Shot list · orari previsti'), rows:[[tr('Giorno'), tr('Orario previsto'), tr('Scena'), tr('Inquadratura n.'), tr('Taglio'), tr('Descrizione'), tr('Chi è in scena'), tr('Note (ottica, movimento…)')],
+      ...per('shots', s => [s.time, s.scene, s.shot, s.type, s.desc, s.cast, s.notes])]},
+    {name:tr('Contatti'), rows:[[tr('Ruolo'), tr('Nome'), tr('Telefono'), tr('Email')], ...d.contacts.map(c => [c.role, c.name, c.tel, c.email])]},
+    {name:tr('Dove'), rows:[[tr('Lettera'), tr('Etichetta'), tr('Nome / indirizzo'), tr('URL')], ...[...d.where.pins, ...d.set.pins].map(p => [p.letter, p.label, p.name, p.url])]},
+    {name:tr('In breve'), rows:[[tr('Chiave'), tr('Testo')], ...d.brief.map(b => [b.k, plain(b.v)])]},
+    {name:tr('Card'), rows:[[tr('Giorno'), tr('Titolo'), tr('Testo')], ...per('notes', n => [n.title, plain(n.text)]), ...[...d.set.cards, ...d.set.logCards].map(n => [tr('Set e logistica'), n.title, plain(n.text)])]},
+  ];
+}
 const fname = (ext) => `CallSheet_${(D().meta.title || 'progetto').replace(/[^\w]+/g, '_')}_v${D().meta.version || 1}.${ext}`;
 function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -553,6 +570,9 @@ const acts = {
     doc.title = fname('pdf').replace(/\.pdf$/, '');
     w.focus(); w.print(); css.remove();
   },
+  export: () => CinemaExport.open({name:fname('').slice(0, -1), title:`Call Sheet · ${D().meta.title} · v${D().meta.version || 1}`, tables, pdf:acts.pdf,
+    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:acts.json}, {label:'HTML', note:tr('Il foglio come pagina web, si apre anche offline'), run:acts.html},
+      {label:tr('Condividi'), note:tr('Manda il foglio con le app del telefono'), run:acts.share}]}),
   imp: () => $('#impf').click(),
   tab: (e, a) => document.body.dataset.view = a.dataset.v,
   lang: () => switchLang($('#lang').value),
@@ -740,3 +760,5 @@ console.assert((([r]) => r.role === 'Gaffer' && r.dept === 'elettricisti' && r.w
 console.assert(mapsName('https://www.google.com/maps/place/Trattoria+da+Mario,+Via+Roma+1,+Parma/@44.8,10.3,17z') === 'Trattoria da Mario, Via Roma 1, Parma' && mapsName('https://maps.app.goo.gl/abc') === '', 'callsheet maps self-check failed');
 // nuovo progetto: solo copertina e giornata, nessun testo d'esempio; l'esempio invece li ha
 console.assert((buildHTML(blank(), '').match(/class="pg/g) || []).length === 2 && !issues(blank()).some(([, m]) => m.startsWith('Testi')) && issues(example()).some(([, m]) => m.startsWith('Testi')), 'callsheet blank self-check failed');
+// export: il foglio d'esempio dà 2 giornate, 20 convocati con il numero di persone come numero, 3 inquadrature; un foglio vuoto non si rompe
+console.assert((() => { const t = tables(example()), e = tables(fix({days:[]})); return t[0].rows.length === 3 && t[2].rows.length === 21 && t[2].rows.at(-1)[7] === 1 && t[3].rows.length === 4 && t[7].rows.length === 7 && !t[7].rows.some(r => r.join().includes('**')) && e[0].rows.length === 1 && e[2].rows.length === 1; })(), 'callsheet export self-check failed');

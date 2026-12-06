@@ -340,11 +340,15 @@ const rows = s => [...sorted(s).filter(m => m.id !== s.open).map(m => { const p 
   ...(s.recs || []).flatMap(r => [{id:r.id, t:r.t, d:r.d || 0, clip:r.clip || '', name:'Rec', color:recCol(s), note:''},
     {id:r.id + 's', t:r.t + Math.max(0, (r.d || 0) - 1 / nom(s.fps)), d:0, clip:r.clip || '', name:'Stop', color:recCol(s), note:''}])].sort((a, b) => a.t - b.t);
 const csvCell = v => /[",;\n]/.test(v = String(v)) ? `"${v.replace(/"/g, '""')}"` : v;
+// la tabella dei marker: la stessa per CSV, Excel, Word e Markdown (numeri come numeri)
+const markerTable = s => [['#', 'TC In', 'TC Out', 'Durata (fotogrammi)', 'Marker', 'Colore', 'Nota', 'Nome file', 'Sessione', 'Giornata', 'Camera'],
+  ...rows(s).map((m, i) => [i + 1, tc(m.t, s.fps), tc(m.t + (m.d || 1 / nom(s.fps)), s.fps), Math.max(1, frames(m.d, s.fps)), m.name, m.color, m.note, m.clip, s.title, s.day, s.reel])];
 function toCSV(s) {
-  return '﻿' + [['#', 'TC In', 'TC Out', 'Durata (fotogrammi)', 'Marker', 'Colore', 'Nota', 'Nome file', 'Sessione', 'Giornata', 'Camera'],
-    ...rows(s).map((m, i) => [i + 1, tc(m.t, s.fps), tc(m.t + (m.d || 1 / nom(s.fps)), s.fps), Math.max(1, frames(m.d, s.fps)), m.name, m.color, m.note, m.clip, s.title, s.day, s.reel])]
-    .map(r => r.map(csvCell).join(',')).join('\r\n');
+  return '\ufeff' + markerTable(s).map(r => r.map(csvCell).join(',')).join('\r\n');
 }
+// per Excel, Word e Markdown (modulo condiviso ../assets/export.js) l'intestazione va nella lingua dell'app
+const markerTables = s => [{name: 'Marker', rows: markerTable(s).map((r, i) => i ? r : r.map(tr))}];
+const docTitle = s => `${s.title} · ${s.day}`;
 // EDL «a marker» come la esporta DaVinci: si importa da Timeline › Import › Timeline Markers from EDL
 function toEDL(s) {
   const out = [`TITLE: ${s.title.replace(/[^\x20-\x7e]/g, '_').slice(0, 70)}`, 'FCM: NON-DROP FRAME', ''];
@@ -492,6 +496,9 @@ const EXPORTS = [
   ['edl', 'EDL dei marker (DaVinci)', 'Su una timeline con lo stesso timecode del girato: Timeline › Import › Timeline Markers from EDL. Marker sulla timeline, non sulle clip.', 'edl', toEDL, 'text/plain'],
   ['fcpxml', 'FCPXML (Final Cut Pro)', 'File › Importa › XML: crea un progetto con i marker al loro timecode, da mettere sopra le clip sincronizzate.', 'fcpxml', toFCPXML, 'application/xml'],
   ['csv', 'CSV', 'Per un foglio di calcolo, Premiere (con un convertitore di marker) o il montatore.', 'csv', toCSV, 'text/csv'],
+  ['xlsx', 'Excel', 'Le colonne del CSV in un foglio, per Excel o Numbers.', 'xlsx', s => CinemaExport.xlsx(markerTables(s)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  ['docx', 'Word', 'La lista dei marker in un documento, per Word o Pages.', 'docx', s => CinemaExport.docx(docTitle(s), markerTables(s)), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ['mdx', 'Markdown', 'La lista dei marker in una tabella di testo, leggibile anche da Claude.', 'lista.md', s => CinemaExport.md(docTitle(s), markerTables(s)), 'text/markdown'],
 ];
 function exportDlg() {
   const s = P(), n = rows(s).length;
@@ -502,7 +509,7 @@ function exportDlg() {
       <div class="xb">${k === 'prompt' ? '<button class="pri" data-a="xcopy" data-k="prompt">Copia</button>' : ''}<button data-a="xdl" data-k="${k}"${n ? '' : ' disabled'}>.${ext}</button></div></div>`).join('')}</div>
     <div class="dbtns"><button data-a="sjson">Scarica la sessione (JSON)</button><span class="sp"></span><button data-a="close">Chiudi</button></div>`, 'big');
 }
-function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: type + ';charset=utf-8'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(text instanceof Blob ? new Blob([text], {type}) : new Blob([text], {type: type + ';charset=utf-8'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 
 // ---------- LTC: il timecode audio (biphase mark, 80 bit a fotogramma) dal microfono o dall'ingresso audio ----------
 // Ogni bit inizia con un cambio di segno; un «1» ha un cambio in più a metà. Le ultime 16 cifre sono la parola di sync.
@@ -736,6 +743,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListe
 console.assert(tc(at3(10, 42, 7) + 12 / 25, '25') === '10:42:07:12' && tc2s('10:42:07:12', '25') === at3(10, 42, 7) + 12 / 25 && tc2s('10420712', '25') === tc2s('10;42;07;12', '25')
   && tc2s('25:00:00:00', '25') === null && tc2s('10:00:00:25', '25') === null && tc(-1, '25') === '23:59:59:00' && tc(3600.5, '23.976') === '01:00:00:12', 'marker tc self-check failed');
 function at3(h, m, s) { return h * 3600 + m * 60 + s; }
+console.assert((() => { const t = markerTable(example()); return t.length === 8 && t.slice(1).every(r => typeof r[0] === 'number' && typeof r[3] === 'number') && toCSV(example()).split('\r\n').length === t.length; })(), 'marker table self-check failed');
 console.assert((() => { const s = example(), e = toEDL(s), x = toFCPXML(s), c = toCSV(s), py = toPY(s);
   return e.includes('001  001      V     C        09:12:04:10 09:12:04:11') && /\|C:ResolveColorCyan \|M:[^|]+ - Barca/.test(e) && e.includes('|D:1150')
     && x.includes('<marker start="828110/25s"') && (x.match(/<marker /g) || []).length === 7 && c.split('\r\n').length === 8 && /09:26:40:05,09:27:26:05,1150,[^,]+,Cyan/.test(c)

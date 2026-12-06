@@ -207,13 +207,20 @@ function renderRep() {
   $('#rep').innerHTML = h;
 }
 
-// ---------- CSV di tutto il progetto ----------
-function csv(p) {
-  const yes = v => tr(v ? 'sì' : 'no'), q = v => /[",;\n]/.test(v = String(v ?? '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
+// ---------- esporta: le tabelle per ../assets/export.js (numeri come numeri) ----------
+const nOr = v => { const n = +String(v ?? '').replace(',', '.'); return v === '' || v == null || !isFinite(n) ? v ?? '' : n; };
+// tutti i ciak del progetto, una riga per take
+function takeRows(p) {
+  const yes = v => tr(v ? 'sì' : 'no');
   const head = ['Giornata', 'Data', 'Macchina', 'Corpo macchina', 'Card', 'Clip', 'Scena', 'Inquadratura', 'Take', 'Ottica (mm)', 'T-stop', 'ISO / EI', 'Otturatore (°)', 'WB (K)', 'ND / filtri', 'FPS', 'Buona', 'Note', 'Copiato su (dischi)', 'GB', 'Copie', 'Checksum verificato', 'Card formattata'].map(tr);
-  const rows = p.days.flatMap((d, i) => d.cams.flatMap(c => c.cards.flatMap(k => k.takes.map(t => [i + 1, d.date, c.cam, c.body, k.roll, t.clip, t.sc, t.shot, t.tk, t.mm, t.t, t.iso, t.sh, t.wb, t.nd, t.fps, yes(t.ok), t.note, k.dl.drv, k.dl.gb, k.dl.n, yes(k.dl.ok), yes(k.dl.fmt)]))));
-  return [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+  const rows = p.days.flatMap((d, i) => d.cams.flatMap(c => c.cards.flatMap(k => k.takes.map(t => [i + 1, d.date, c.cam, c.body, k.roll, t.clip, t.sc, t.shot, nOr(t.tk), nOr(t.mm), nOr(t.t), nOr(t.iso), nOr(t.sh), nOr(t.wb), t.nd, nOr(t.fps), yes(t.ok), t.note, k.dl.drv, nOr(k.dl.gb), k.dl.n, yes(k.dl.ok), yes(k.dl.fmt)]))));
+  return [head, ...rows];
 }
+// una riga per giornata: macchine, card, ciak, buone, GB e card ancora da scaricare
+const dayRows = p => [['Giornata', 'Data', 'Note', 'Macchine', 'Card', 'Ciak', 'Buone', 'GB', 'Da scaricare'].map(tr), ...p.days.map((d, i) => {
+  const ks = d.cams.flatMap(c => c.cards), ts = ks.flatMap(k => k.takes);
+  return [i + 1, d.date, d.note, d.cams.map(c => c.cam).join(', '), ks.length, ts.length, ts.filter(t => t.ok).length, Math.round(ks.reduce((a, k) => a + (+nOr(k.dl.gb) || 0), 0) * 10) / 10, ks.filter(k => !k.dl.n).length];
+})];
 
 // ---------- Script Supervisor (ciak.v1): solo lettura ----------
 const ciakProjects = () => { try { return JSON.parse(localStorage.getItem(CIAK_KEY))?.projects || []; } catch (e) { return []; } };
@@ -308,7 +315,9 @@ const A = {
     ${fld('pf', 'title', 'Titolo', p.title)}${fld('pf', 'prod', 'Produzione', p.prod)}
     <div class="g3">${fld('pf', 'dop', 'Direttore della fotografia', p.dop)}${fld('pf', 'dit', 'DIT', p.dit)}${fld('pf', 'fps', 'FPS di progetto', p.fps, 'inputmode="decimal"')}</div>
     <div class="dbtns"><button data-a="pjson">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
-  csv: () => { const p = P(); download(`CameraReport_${p.title.replace(/[^\w]+/g, '_')}.csv`, '﻿' + csv(p), 'text/csv'); },
+  export: () => { const p = P(); CinemaExport.open({name:`CameraReport_${p.title}`, title:`Camera Report · ${p.title}`, pdf:A.print,
+    tables:() => [{name:tr('Ciak'), rows:takeRows(p)}, {name:tr('Giornate'), rows:dayRows(p)}],
+    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson({dataset:{}})}]}); },
   print: () => { if (document.body.dataset.tab !== 'rep') go('proj', 'rep'); setTimeout(() => window.print(), 50); },
   // giornate
   addday: () => { const p = P(), last = p.days.at(-1), t = last?.date ? new Date(last.date + 'T12:00') : new Date(); t.setDate(t.getDate() + 1);
@@ -387,9 +396,9 @@ fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); 
   S.projects[p.id] = fixP(p); open(p.id); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
-// self-check: numerazione di roll, clip e inquadrature; esempio coerente; import da Supervisor senza doppioni; CSV
+// self-check: numerazione di roll, clip e inquadrature; esempio coerente; import da Supervisor senza doppioni; righe dell'export
 console.assert(incClip('A001C009') === 'A001C010' && incClip('C0099') === 'C0100' && nextShot('A') === 'B' && nextShot('3') === '4' && nextShot('12B') === '12C', 'camera numbering self-check failed');
 console.assert((() => { const p = example(); return nextRoll(p, 'A') === 'A004' && nextRoll(p, 'B') === 'B002' && nextRoll(p, 'C') === 'C001' && p.days[0].cams[0].cards[0].takes[4].clip === 'A001C005' && safe(p.days[0].cams[0].cards[0]) && !safe(p.days[0].cams[0].cards[1]); })(), 'camera example self-check failed');
 console.assert((() => { const p = example(), d = p.days[1], cp = {takes:[{dayId:'x', scene:'7', shot:'A', take:1, cam:'A', cams:['A', 'B'], card:'A003', clip:'A003C003', xcards:{B:'B002'}, xclips:{B:'B002C001'}, lens:'35mm', stop:'T2', rating:'ok'}]};
   const n1 = importCiak(p, d, cp, 'x'), n2 = importCiak(p, d, cp, 'x'), b = d.cams.find(c => c.cam === 'B'), t = d.cams[0].cards[0].takes.at(-1);
-  return n1 === 2 && n2 === 0 && b.cards[0].roll === 'B002' && t.mm === '35' && t.t === '2' && t.ok && csv(p).split('\r\n').length === 1 + allCards(p).reduce((a, k) => a + k.takes.length, 0); })(), 'camera import self-check failed');
+  return n1 === 2 && n2 === 0 && b.cards[0].roll === 'B002' && t.mm === '35' && t.t === '2' && t.ok && takeRows(p).length === 1 + allCards(p).reduce((a, k) => a + k.takes.length, 0); })(), 'camera import self-check failed');

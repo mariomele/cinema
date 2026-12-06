@@ -37,6 +37,7 @@
   <div class="btns" data-on="proj">
     <button data-a="settings">Progetto</button>
     <button data-a="print" title="Scheda di continuity del personaggio scelto, da stampare o salvare in PDF">Stampa</button>
+    <button data-a="export" title="PDF, Excel, Word, CSV, Markdown o JSON">Esporta</button>
   </div>
   <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
   <input type="file" id="impf" accept="application/json,.json" hidden>
@@ -59,6 +60,7 @@
 <dialog id="dlg" tabindex="-1"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="i18n.js"></script>
+<script src="../assets/export.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

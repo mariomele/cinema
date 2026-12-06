@@ -281,6 +281,19 @@ async function printSheet() {
   window.print();
 }
 
+// ---------- esporta: le tabelle del progetto per CinemaExport (../assets/export.js), intestazioni nella lingua scelta ----------
+function tables(p = P()) {
+  const num = v => v === '' || v == null || isNaN(+v) ? v ?? '' : +v; // il giorno di ripresa scritto a mano arriva come testo
+  const photos = l => TAGS.map(([k, n]) => { const c = l.ph.filter(x => x.tag === k).length; return c ? `${tr(n)} ${c}` : ''; }).filter(Boolean).join(' · ');
+  return [
+    {name:tr('Scheda di continuity'), rows:[[tr('Personaggio'), tr('Attore / attrice'), tr('Scena'), tr('Set'), tr('Int./Est.'), tr('Momento'), tr('Giorno di ripresa'), tr('Data'), tr('Cambio'), tr('Note di raccordo'), tr('Foto')],
+      ...p.chars.flatMap(c => scenesOf(p, c.id).map(s => { const l = lookOf(p, s.id, c.id); return [c.name, c.actor, s.num, s.set, tr(s.ie), tr(s.dn), num(s.day), s.date, l?.n ?? '', l?.notes ?? '', l ? photos(l) : '']; }))]},
+    {name:tr('Scene'), rows:[[tr('Scena'), tr('Set'), tr('Int./Est.'), tr('Momento'), tr('Giorno di ripresa'), tr('Data'), tr('Personaggi in scena')],
+      ...ordered(p).map(s => [s.num, s.set, tr(s.ie), tr(s.dn), num(s.day), s.date, s.cast.map(id => chOf(p, id)?.name).filter(Boolean).join(', ')])]},
+    {name:tr('Personaggi'), rows:[[tr('Nome del personaggio'), tr('Attore / attrice'), tr('Scene')], ...p.chars.map(c => [c.name, c.actor, scenesOf(p, c.id).length])]},
+  ];
+}
+
 // ---------- esempio: dati inventati, foto finte disegnate su canvas ----------
 function fakePhoto(name, tag, n, hue) {
   const c = document.createElement('canvas'); c.width = 480; c.height = 600; const g = c.getContext('2d');
@@ -377,6 +390,8 @@ const A = {
     <p class="hint">Aggiorna da Breakdown aggiunge scene e personaggi nuovi e aggiorna set, momento e giornate. Foto e note restano.</p>
     <div class="dbtns"><button class="pri" data-a="close">Fatto</button></div>`); },
   print: () => printSheet(),
+  export: () => { const p = P(); CinemaExport.open({name:`Continuity_${p.title}`, title:`Continuity · ${p.title}`, tables, pdf:printSheet,
+    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson({dataset:{id:p.id}})}]}); },
   pickch: b => { curCh = b.dataset.id; sessionStorage.setItem('ct.ch', curCh); render(); },
   addch: () => { const p = P(), c = {id:uid(), name:`${tr('Personaggio')} ${p.chars.length + 1}`, actor:''}; p.chars.push(c); curCh = c.id; save(); render(); chDlg(c.id); $('#dlg [data-chf=name]').select(); },
   chedit: b => chDlg(b.dataset.id),
@@ -445,3 +460,9 @@ console.assert((() => {
   return r.join() === '2,2' && r2.join() === '0,0' && p.chars[0].name === 'BEA' && a.actor === 'X' && s1.day === 1 && s1.date === '2026-01-02' && s2.day === ''
     && prevLook(p, s2.id, a.id)?.id === s1.id && ensureLook(p, s2.id, a.id).n === 3 && prevLook(p, s2.id, a.id, true)?.id === s1.id;
 })(), 'continuity self-check failed');
+// export: personaggi × scene (ANNA in 2, BEA in 1), il giorno resta un numero; un progetto vuoto non si rompe
+console.assert((() => {
+  const p = fixP({chars:[], scenes:[], looks:{}}); fromBreakdown(p, {cast:{ANNA:{id:1}, BEA:{id:2}}, days:[{ids:['b']}], scenes:[{id:'a', num:'2', el:{cast:['ANNA']}}, {id:'b', num:'1', el:{cast:['ANNA', 'BEA']}}]});
+  const t = tables(p), e = tables(fixP({chars:[], scenes:[], looks:{}}));
+  return t[0].rows.length === 4 && t[0].rows[1][2] === '1' && t[0].rows[1][6] === 1 && t[1].rows.length === 3 && t[2].rows[1][2] === 2 && e.every(x => x.rows.length === 1);
+})(), 'continuity export self-check failed');

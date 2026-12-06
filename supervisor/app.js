@@ -1169,6 +1169,9 @@ function vProgetto() {
         <button type="button" class="btn pri" data-a="pdfall">Rapporto di edizione<small>PDF di tutte le giornate con foto</small></button>
         <button type="button" class="btn" data-a="editor" data-all="1">Report montaggio<small>PDF · tutte le giornate</small></button>
         <button type="button" class="btn" data-a="xlsx">Excel<small>ciak, buone, scene, giornate</small></button>
+        <button type="button" class="btn" data-a="docx">Word<small>.docx · le stesse tabelle dell’Excel</small></button>
+        <button type="button" class="btn" data-a="mdx">Markdown<small>.md · le stesse tabelle, in testo</small></button>
+        <button type="button" class="btn" data-a="csvx">CSV<small>tutti i ciak, per i fogli di calcolo</small></button>
         <button type="button" class="btn" data-a="resolve">DaVinci Resolve<small>CSV metadati, per nome clip</small></button>
         <button type="button" class="btn" data-a="ale" data-all="1">Avid ALE<small>tutte le giornate</small></button>
         <button type="button" class="btn" data-a="claudemd" data-all="1">Note per Claude<small>.md · sync audio e tag in DaVinci</small></button>
@@ -1347,13 +1350,11 @@ async function exportPDF(all, asBlob = false) {
   deliver(doc.output('blob'), name);
 }
 
-async function exportXLSX() {
-  toast('Preparo il file Excel…');
-  try { await loadScript('vendor/xlsx.full.min.js'); } catch (e) { toast('Libreria Excel non disponibile'); return; }
-  const p = P(), X = window.XLSX, wb = X.utils.book_new();
+// le tabelle dell'edizione: le usa l'Excel (SheetJS) e anche Word, Markdown e CSV (CinemaExport), così hanno gli stessi dati
+function editionSheets(p) {
   const sorted = [...p.takes].sort((a,b) => natCmp(dayOf(p,a.dayId)?.date||'', dayOf(p,b.dayId)?.date||'') || byTime(a,b));
   const row = t => { const d = dayOf(p, t.dayId) || {}; return {'Giornata':d.n, 'Data':d.date, 'Ora':t.time, 'Scena':t.scene, 'Inquadratura':t.shot, 'Take':isNaN(+t.take)?t.take:+t.take, 'Camera':camLabel(t), 'Modello camera':t.body||'', 'Card/Roll':camsOf(t).length > 1 ? camsOf(t).map(c => c + ' ' + cardFor(t, c)).join(' · ') : t.card, 'Clip':clipLabel(t), 'Timecode':t.tc, 'Durata':fmtDur(t.dur), 'Durata (s)':t.dur ?? '', 'Obiettivo':t.lens, 'Tipo':t.size||'', 'Movimento':t.move||'', 'Diaframma':t.stop||'', 'ISO':t.iso||'', 'Otturatore':t.shutter||'', 'WB':t.wb||'', 'FPS':t.fps||'', 'ND interno':t.nd||'', 'Filtri':t.filter||'', 'Supporto':t.rig||'', 'Angolazione':t.angle||'', 'Profilo':t.look||'', 'Codec':t.codec||'', 'Risoluzione':t.res||'', 'Formato':t.aspect||'', 'Audio':t.sound||'', 'Valutazione':isVoid(t)?'Clip a vuoto':t.rating?R[t.rating].l:'', 'Scelta regia':t.fav?'★':'', 'Tag':(t.tags||[]).join(', '), 'Note':t.notes, 'Foto':t.photos?.length||0}; };
-  const add = (rows, name, widths) => { rows = rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [tr(k), tr(v)]))); name = tr(name); const ws = X.utils.json_to_sheet(rows.length ? rows : [{}]); if (widths) ws['!cols'] = widths.map(w => ({wch:w})); if (rows.length) ws['!autofilter'] = {ref: ws['!ref']}; X.utils.book_append_sheet(wb, ws, name); };
+  const sheets = [], add = (rows, name, widths) => sheets.push({name: tr(name), objs: rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [tr(k), tr(v)]))), widths});
   const cw = [9,11,7,7,12,6,8,22,10,12,13,8,10,22,14,12,9,7,10,7,6,12,10,12,12,12,18,10,8,11,12,7,24,48,6];
   add(sorted.map(row), 'Ciak', cw);
   add(sorted.filter(t => t.rating === 'ok').map(row), 'Buone', cw);
@@ -1362,10 +1363,31 @@ async function exportXLSX() {
     const k = s.cont || {}; return {'Scena':s.num, 'Int/Est':s.ie, 'Momento':s.dn, 'Set':s.set, 'Pagine':s.pages, 'Durata stimata':fmtDur(s.est), 'Descrizione':s.desc, 'Ciak':c.all, 'Buone':c.ok, 'Riserve':c.hold, 'Scarti':c.ng, 'Completata':s.done?'Sì':'No', 'Personaggi':k.cast||'', 'Costumi':k.costumi||'', 'Trucco e capelli':k.trucco||'', 'Oggetti di scena':k.oggetti||'', 'Scenografia':k.scenografia||'', 'Note di raccordo':k.note||'', 'Foto raccordo':(s.photos||[]).length}; }), 'Scene', [8,9,11,20,9,10,40,7,7,8,7,11,20,24,24,24,24,36,8]);
   add(p.days.map(d => { const ts = p.takes.filter(t => t.dayId === d.id); const c = rateCounts(ts);
     return {'Giornata':d.n, 'Data':d.date, 'Location':d.location, 'Convocazione':d.call, 'Primo ciak':d.first, 'Inizio pausa':d.lunchIn, 'Fine pausa':d.lunchOut, 'Fine riprese':d.wrap, 'Ciak':c.all, 'Buone':c.ok, 'Riserve':c.hold, 'Scarti':c.ng, 'Inquadrature':new Set(ts.map(t=>t.scene+'/'+t.shot)).size, 'Girato':fmtLong(sumDur(ts)), 'Note':d.notes}; }), 'Giornate', [9,11,20,12,10,11,10,11,6,7,8,7,12,10,48]);
-  const info = X.utils.aoa_to_sheet([['Progetto',p.title],['Cliente',p.client],['Produzione',p.production],['Regia',p.director],['DoP',p.dop],['Segretaria di edizione',p.supervisor],['Camera / formato',p.format],['FPS',p.fps],['Esportato',new Date().toLocaleString(loc())]].map(r => r.map(tr)));
-  info['!cols'] = [{wch:24},{wch:40}]; X.utils.book_append_sheet(wb, info, tr('Progetto'));
+  sheets.push({name: tr('Progetto'), aoa: [['Progetto',p.title],['Cliente',p.client],['Produzione',p.production],['Regia',p.director],['DoP',p.dop],['Segretaria di edizione',p.supervisor],['Camera / formato',p.format],['FPS',p.fps],['Esportato',new Date().toLocaleString(loc())]].map(r => r.map(tr)), widths: [24, 40]});
+  return sheets;
+}
+// in forma [intestazione, righe…] per CinemaExport; il foglio Progetto è già campo/valore
+const editionTables = p => editionSheets(p).map(s => ({name: s.name, rows: s.aoa || (s.objs.length ? [Object.keys(s.objs[0]), ...s.objs.map(o => Object.values(o))] : [])}));
+
+async function exportXLSX() {
+  toast('Preparo il file Excel…');
+  try { await loadScript('vendor/xlsx.full.min.js'); } catch (e) { toast('Libreria Excel non disponibile'); return; }
+  const p = P(), X = window.XLSX, wb = X.utils.book_new();
+  for (const s of editionSheets(p)) {
+    if (s.aoa) { const info = X.utils.aoa_to_sheet(s.aoa); info['!cols'] = s.widths.map(w => ({wch:w})); X.utils.book_append_sheet(wb, info, s.name); continue; }
+    const ws = X.utils.json_to_sheet(s.objs.length ? s.objs : [{}]); if (s.widths) ws['!cols'] = s.widths.map(w => ({wch:w})); if (s.objs.length) ws['!autofilter'] = {ref: ws['!ref']}; X.utils.book_append_sheet(wb, ws, s.name);
+  }
   const out = X.write(wb, {bookType:'xlsx', type:'array'});
   deliver(new Blob([out], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `${safeName(p.title)}_edizione.xlsx`);
+}
+// Word, Markdown e CSV dalle stesse tabelle, col modulo condiviso ../assets/export.js
+function exportDoc(kind) {
+  if (!self.CinemaExport) { toast('Libreria di export non disponibile'); return; }
+  const p = P(), all = editionTables(p), tabs = all.filter(t => t.rows.length > 1), base = `${safeName(p.title)}_edizione`, title = p.title || tr('Progetto');
+  if (kind === 'docx') deliver(new Blob([CinemaExport.docx(title, tabs)], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}), base + '.docx');
+  else if (kind === 'md') deliver(new Blob([CinemaExport.md(title, tabs)], {type:'text/markdown'}), base + '.md');
+  else if (all[0].rows.length > 1) deliver(new Blob([CinemaExport.csv(all[0].rows)], {type:'text/csv'}), base + '.csv'); // tutti i ciak
+  else toast('Nessun ciak da esportare');
 }
 
 async function backup(asBlob = false) {
@@ -2491,6 +2513,9 @@ document.addEventListener('click', async e => {
     case 'pdfday': exportPDF(false); break;
     case 'pdfall': exportPDF(true); break;
     case 'xlsx': exportXLSX(); break;
+    case 'docx': exportDoc('docx'); break;
+    case 'mdx': exportDoc('md'); break;
+    case 'csvx': exportDoc('csv'); break;
     case 'backup': backup(); break;
     case 'addday': { const last = [...p.days].sort((a,b)=>natCmp(a.date,b.date)).pop(); let dt = localDate(); if (last && last.date >= dt) { const [y,m,dd] = last.date.split('-').map(Number); dt = localDate(new Date(y, m-1, dd+1)); }
       const nd = newDay(Math.max(...p.days.map(x=>Number(x.n)||0)) + 1, dt); nd.location = last?.location || ''; p.days.push(nd); p.dayId = nd.id; save(); render(); toast(`Giornata ${nd.n} aggiunta`); break; }

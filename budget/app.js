@@ -306,18 +306,29 @@ function fillFrom(p, sp) {
   return r;
 }
 
-// ---------- CSV: separatore e decimali come il foglio di calcolo della lingua ----------
-function csv() {
-  const p = P(), T = totals(p), comma = (1.5).toLocaleString(LOCALE[LANG]).includes(','), sep = comma ? ';' : ',';
-  const n = v => (Math.round(v * 100) / 100).toString().replace('.', comma ? ',' : '.');
-  const q = v => typeof v === 'number' ? n(v) : /[";,\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
-  const rows = [['Gruppo', 'Conto', 'Categoria', 'Descrizione', 'Quantità', 'Unità', 'Tariffa', 'Persone', 'Oneri', 'Preventivo', 'Speso', 'Scostamento'].map(tr)];
-  p.cats.forEach(c => c.lines.forEach(l => rows.push([tr(grpName(c.g)), c.code, c.name, l.desc, l.qty, tr(UNITS.find(u => u[0] === l.unit)[1]), l.rate, l.mult, l.fr ? 'x' : '', est(l), l.act ?? '', l.act != null ? est(l) - l.act : ''])));
-  rows.push([], ['', '', '', tr('Subtotale'), '', '', '', '', '', T.sub, T.subA], ['', '', '', tr(`Oneri e tasse ${p.fringe}%`), '', '', '', '', '', T.fr, T.frA],
-    ['', '', '', tr(`Imprevisti ${p.cont}%`), '', '', '', '', '', T.cont, ''], ['', '', '', tr('Totale generale'), '', '', '', '', '', T.tot, T.totA], ['', '', '', tr('Valuta'), p.cur]);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(sep)).join('\r\n')], {type:'text/csv;charset=utf-8'}));
-  a.download = `Budget_${p.title.replace(/[^\w]+/g, '_')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+// ---------- esporta: le tabelle per ../assets/export.js (numeri come numeri, il formato lo fa il modulo) ----------
+const cents = v => Math.round(v * 100) / 100;
+function lineRows(p) {
+  const T = totals(p), rows = [['Gruppo', 'Conto', 'Categoria', 'Descrizione', 'Quantità', 'Unità', 'Tariffa', 'Persone', 'Oneri', 'Preventivo', 'Speso', 'Scostamento'].map(tr)];
+  p.cats.forEach(c => c.lines.forEach(l => rows.push([tr(grpName(c.g)), c.code, c.name, l.desc, l.qty, tr(UNITS.find(u => u[0] === l.unit)[1]), l.rate, l.mult, l.fr ? 'x' : '', cents(est(l)), l.act ?? '', l.act != null ? cents(est(l) - l.act) : ''])));
+  rows.push([], ['', '', '', tr('Subtotale'), '', '', '', '', '', cents(T.sub), cents(T.subA)], ['', '', '', tr(`Oneri e tasse ${p.fringe}%`), '', '', '', '', '', cents(T.fr), cents(T.frA)],
+    ['', '', '', tr(`Imprevisti ${p.cont}%`), '', '', '', '', '', cents(T.cont), ''], ['', '', '', tr('Totale generale'), '', '', '', '', '', cents(T.tot), cents(T.totA)], ['', '', '', tr('Valuta'), p.cur]);
+  return rows;
+}
+// top sheet: una riga per categoria, preventivo, % sul totale e consuntivo
+function topRows(p) {
+  const T = totals(p), share = v => T.tot ? Math.round(v / T.tot * 1000) / 10 : '', rows = [['Gruppo', 'Conto', 'Categoria', 'Preventivo', '%', 'Speso', 'Scostamento'].map(tr)];
+  p.cats.forEach(c => { const t = T.cat[c.id]; rows.push([tr(grpName(c.g)), c.code, c.name, cents(t.e), share(t.e), t.spent ? cents(t.a) : '', t.spent ? cents(t.e - t.a) : '']); });
+  GROUPS.forEach(([g, gn]) => { if (p.cats.some(c => c.g === g)) rows.push([tr(grpName(g)), '', tr(`Totale ${gn}`), cents(T.grp[g].e), share(T.grp[g].e), T.spent ? cents(T.grp[g].a) : '', '']); });
+  rows.push(['', '', tr('Subtotale'), cents(T.sub), share(T.sub), T.spent ? cents(T.subA) : '', ''], ['', '', tr(`Oneri e tasse ${p.fringe}%`), cents(T.fr), share(T.fr), T.spent ? cents(T.frA) : '', ''],
+    ['', '', tr(`Imprevisti ${p.cont}%`), cents(T.cont), share(T.cont), '', ''], ['', '', tr('Totale generale'), cents(T.tot), 100, T.spent ? cents(T.totA) : '', '']);
+  return rows;
+}
+function exportP() {
+  const p = P();
+  CinemaExport.open({name:`Budget_${p.title}`, title:`Budget · ${p.title}`, pdf:A.print,
+    tables:() => [{name:tr('Dettaglio'), rows:lineRows(p)}, {name:tr('Top sheet'), rows:topRows(p)}],
+    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson()}]});
 }
 
 // ---------- esempio: dati inventati ----------
@@ -410,7 +421,7 @@ const A = {
   },
   openall: () => { opened.clear(); openDefault = true; render(); },
   closeall: () => { opened.clear(); openDefault = false; render(); },
-  csv, close: () => $('#dlg').close(),
+  export: exportP, close: () => $('#dlg').close(),
   undo, print: () => window.print(),
   lang: () => switchLang($('#lang').value)
 };

@@ -344,6 +344,28 @@ function renderReport() {
     ${CATS.slice(1).map(c => elTable(...c)).join('')}`;
 }
 
+// ---------- esporta: le tabelle del progetto per CinemaExport (../assets/export.js), intestazioni nella lingua scelta ----------
+function tables(p = P()) {
+  const B = byId(p), dayOf = {}, cnt = castCount(p), sets = {};
+  p.days.forEach((d, i) => d.ids.forEach(id => { dayOf[id] = i + 1; }));
+  p.scenes.forEach(s => { (sets[s.loc || s.set] ||= []).push(s); });
+  const nums = list => list.map(s => s.num).sort(natCmp).join(', ');
+  const days = list => [...new Set(list.map(s => dayOf[s.id]).filter(Boolean))].sort((a, b) => a - b).join(', ');
+  const pages = list => fmtE(list.reduce((a, s) => a + s.pg, 0));
+  const pool = p.pool.map(i => B[i]).filter(Boolean);
+  return [
+    {name:tr('Spoglio'), rows:[[tr('Scena'), tr('Int./Est.'), tr('Set'), tr('Momento'), tr('Location reale'), tr('Pagine'), tr('Durata stimata (min)'), tr('Sinossi'), ...CATS.map(([, n]) => tr(n)), tr('Note di produzione'), tr('Giorno')],
+      ...sorted(p).map(s => [s.num, tr(s.ie), s.set, tr(s.dn), s.loc, fmtE(s.pg), est(p, s), s.desc, ...CATS.map(([k]) => s.el[k].join(', ')), s.notes, dayOf[s.id] ?? ''])]},
+    {name:tr('Piano'), rows:[[tr('Giorno'), tr('Data'), tr('Inizio riprese'), tr('Fine riprese'), tr('Scene'), tr('Pagine'), tr('Cast'), tr('Nota della giornata')],
+      ...p.days.map((d, i) => { const x = dayStats(p, d); return [i + 1, d.date || '', hhmm(x.start), hhmm(x.end), nums(x.sc), pages(x.sc), x.cast, d.note || '']; }),
+      ...(pool.length ? [[tr('Da programmare'), '', '', '', nums(pool), pages(pool), castIds(p, pool.flatMap(s => s.el.cast)), '']] : [])]},
+    {name:tr('Cast'), rows:[['#', tr('Personaggio'), tr('Attore / attrice'), tr('Telefono'), tr('Scene'), tr('Giornate')],
+      ...Object.keys(cnt).sort((a, b) => cid(p, a) - cid(p, b)).map(n => [cid(p, n), n, p.cast[n]?.actor || '', p.cast[n]?.tel || '', cnt[n], days(p.scenes.filter(s => s.el.cast.includes(n)))])]},
+    {name:tr('Set e location'), rows:[[tr('Location / set'), tr('Scene'), tr('Pagine'), tr('Giornate')],
+      ...Object.entries(sets).sort((a, b) => natCmp(a[0], b[0])).map(([k, sc]) => [k, nums(sc), pages(sc), days(sc)])]},
+  ];
+}
+
 // ---------- giornate → Call Sheet (stessa origine: scrive direttamente fra i fogli di Call Sheet e lo apre) ----------
 function callSheetFrom(p, dayIds, stay) {
   const B = byId(p), lang = LANG;
@@ -535,6 +557,8 @@ const A = {
   backup: () => download(`Spoglio_backup_${new Date().toLocaleDateString('sv')}.json`, {app:'spoglio', projects:S.projects}),
   imp: () => $('#impf').click(),
   undo, print: () => window.print(),
+  export: () => CinemaExport.open({name:`Spoglio_${P().title}`, title:`Breakdown · ${P().title}`, tables, pdf:A.print,
+    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:A.pjson}]}),
   lang: () => switchLang($('#lang').value)
 };
 function download(name, obj) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
@@ -575,3 +599,5 @@ console.assert((() => { const sc = parseScript(SAMPLE); return sc.length === 6 &
 console.assert(fmtE(11) === '1 3/8' && fmtE(8) === '1' && fmtE(3) === '3/8' && parseE('1 3/8') === 11 && parseE('3/8') === 3 && parseE('1.5') === 12 && parseE('2') === 16, 'spoglio eighths self-check failed');
 console.assert((() => { const p = example(); return p.pool.length === 1 && p.cast['NONNA ROSA'].id === 1 && dayStats(p, p.days[0]).sc.length === 3 && kind(p.scenes[3]) === 'em'; })(), 'spoglio example self-check failed');
 console.assert(parseScript('SCENA 12A. INT./EST. AUTO – NOTTE\nGUIDO (CONT\'D)\nAndiamo.')[0]?.num === '12A' && parseScript('INT. CAR - NIGHT\n\nJOHN (V.O.)\nGo.')[0].el.cast[0] === 'JOHN', 'spoglio heading self-check failed');
+// export: l'esempio dà 6 scene, 2 giornate più quelle da programmare, 3 personaggi; un progetto vuoto non si rompe
+console.assert((() => { const t = tables(example()), e = tables(fixP({})); return t[0].rows.length === 7 && t[0].rows.every(r => r.length === t[0].rows[0].length) && t[1].rows.length === 4 && t[1].rows[1][4] === '1, 3, 6' && t[2].rows.length === 4 && t[2].rows[1][0] === 1 && e.every(x => x.rows.length === 1); })(), 'spoglio export self-check failed');

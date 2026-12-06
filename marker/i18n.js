@@ -176,3 +176,14 @@ const T = {
   zh: ['第 {0} 页', '每页按钮数', '超过这个数量的按钮会放到其他页：左右滑动切换。长按一个按钮将其锁定：它会变成该类型的区间，直到再次点按。', '已锁定，点按结束', '长按按钮可创建该类型的区间']
 };
 for (const l in T) K.forEach((k, i) => { self.L10N[l][k] = T[l][i]; }); })();
+// Excel, Word e Markdown nell'export (modulo condiviso ../assets/export.js)
+(() => { const K = ['Le colonne del CSV in un foglio, per Excel o Numbers.', 'La lista dei marker in un documento, per Word o Pages.', 'La lista dei marker in una tabella di testo, leggibile anche da Claude.', 'Durata (fotogrammi)'];
+const T = {
+  en: ['The CSV columns in one sheet, for Excel or Numbers.', 'The marker list in a document, for Word or Pages.', 'The marker list as a text table, readable by Claude too.', 'Duration (frames)'],
+  es: ['Las columnas del CSV en una hoja, para Excel o Numbers.', 'La lista de marcadores en un documento, para Word o Pages.', 'La lista de marcadores en una tabla de texto, legible también por Claude.', 'Duración (fotogramas)'],
+  fr: ['Les colonnes du CSV dans une feuille, pour Excel ou Numbers.', 'La liste des marqueurs dans un document, pour Word ou Pages.', 'La liste des marqueurs en tableau texte, lisible aussi par Claude.', 'Durée (images)'],
+  de: ['Die CSV-Spalten in einem Blatt, für Excel oder Numbers.', 'Die Markerliste in einem Dokument, für Word oder Pages.', 'Die Markerliste als Texttabelle, auch für Claude lesbar.', 'Dauer (Frames)'],
+  pt: ['As colunas do CSV numa folha, para Excel ou Numbers.', 'A lista de markers num documento, para Word ou Pages.', 'A lista de markers numa tabela de texto, legível também pelo Claude.', 'Duração (fotogramas)'],
+  zh: ['CSV 的各列放在一个工作表中，适用于 Excel 或 Numbers。', '标记列表放在文档中，适用于 Word 或 Pages。', '标记列表为文本表格，Claude 也能读。', '时长（帧）'],
+};
+for (const l in T) K.forEach((k, i) => { self.L10N[l][k] = T[l][i]; }); })();

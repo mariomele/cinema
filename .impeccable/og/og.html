@@ -1,50 +1,52 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
+/* immagini OG 1200×630 nello stile della presentazione: fondo caldo, nastro dei colori, icona in quadrato con cornice, schede col colore dell'app */
 @font-face{font-family:BC;src:url(/assets/bc-700.woff2) format("woff2");font-weight:700}
-:root{--case:#0c0c0d;--ink:#ecebe8;--mute:#9b978f;--rule:#262524;
+:root{--case:#100f0e;--raise:#1b1a18;--ink:#f3efe6;--mute:#a39e94;--rule:#2e2c28;
 --t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa}
 html,body{margin:0;width:1200px;height:630px;overflow:hidden}
 body{background:var(--case);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;position:relative}
-.wm{font:700 150px/.86 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:0}
-.lead{font-size:28px;line-height:1.35;color:var(--mute);margin:22px 0 0;text-wrap:balance}
-.lead b{color:var(--ink);font-weight:600}
-.foot{position:absolute;left:64px;right:64px;bottom:40px;display:flex;justify-content:space-between;align-items:baseline;font-size:20px;color:var(--mute)}
+.ribbon{position:absolute;left:0;right:0;top:0;height:10px;display:flex}.ribbon i{flex:1;background:var(--c)}
+.ico{border-radius:22%;box-shadow:0 0 0 2px #4a4640,0 0 0 9px var(--raise),0 0 0 11px var(--rule),0 20px 44px #000a}
+.lock{display:flex;align-items:center;gap:26px}
+.lock p{margin:0;display:flex;flex-direction:column;font:700 84px/.86 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.lock .ps{font-size:.42em;letter-spacing:.06em;color:var(--t-yellow);margin-top:.3em}
+.h{font:700 76px/.9 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:40px 0 0}
+.h span{color:var(--t-yellow)}
+.lead{font-size:25px;line-height:1.35;color:var(--mute);margin:20px 0 0}.lead b{color:var(--ink);font-weight:600}
+.foot{position:absolute;left:64px;right:64px;bottom:36px;display:flex;justify-content:space-between;align-items:center;font-size:20px;color:var(--mute)}
 .foot b{color:var(--ink);font-weight:600}
-/* provino in miniatura, stessa griglia della home */
-.sheet{position:absolute;left:584px;top:48px;width:560px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:86px;gap:1px;background:var(--rule);border:1px solid var(--rule)}
-.sheet div{background:color-mix(in oklab,var(--c) 10%,var(--case));padding:10px 11px;display:flex;flex-direction:column;justify-content:space-between}
-.sheet .xl{grid-column:span 2;grid-row:span 2;background:color-mix(in oklab,var(--c) 14%,var(--case));padding:16px 18px}
-.sheet .w{grid-column:span 2}.sheet .full{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
-.sheet .t{display:flex;justify-content:space-between;align-items:center}
-.sheet img{width:26px;height:26px;border-radius:7px}.sheet .xl img{width:40px;height:40px;border-radius:10px}
-.sheet i{font:500 10px/1 ui-monospace,Menlo,monospace;font-style:normal;letter-spacing:.06em;color:var(--c)}
-.sheet b{font-weight:600;font-size:13.5px;line-height:1.15}.sheet .xl b{font-size:24px;letter-spacing:-.02em}
-/* immagine della singola app: un fotogramma grande */
-.frame{position:absolute;left:56px;top:48px;right:56px;bottom:104px;border:1px solid var(--rule);background:color-mix(in oklab,var(--c) 13%,var(--case));padding:44px 52px;display:flex;flex-direction:column;box-sizing:border-box}
-.frame .t{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto}
-.frame img{width:112px;height:112px;border-radius:26px}
-.frame .no{font:500 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--c)}
-.frame h1{font-weight:600;letter-spacing:-.03em;line-height:1.02;margin:0}
-.frame p{font-size:30px;line-height:1.3;color:var(--mute);margin:14px 0 0;max-width:30em;text-wrap:balance}
-.logo{display:block;width:104px;height:104px;margin:0 0 26px}
-.foot .wmS{display:inline-flex;align-items:center;gap:14px;font:700 34px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
+/* le dieci app, schede arrotondate col colore in alto */
+.grid{position:absolute;left:640px;top:58px;width:500px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid div{background:var(--raise);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:12px;height:72px;box-sizing:border-box}
+.grid img{width:42px;height:42px;border-radius:10px;flex:none}
+.grid b{font:700 21px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+/* immagine della singola app */
+.card{position:absolute;left:56px;top:56px;right:56px;bottom:112px;border-radius:28px;background:var(--raise);border:1px solid var(--rule);border-top:8px solid var(--c);padding:44px 52px;display:flex;flex-direction:column;box-sizing:border-box}
+.card .t{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto}
+.card .t img{width:120px;height:120px;border-radius:28px}
+.card h1{font-family:BC,"Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:.9;margin:0}
+.card p{font-size:28px;line-height:1.3;color:var(--mute);margin:14px 0 0;max-width:30em;text-wrap:balance}
+.foot .wmS{display:inline-flex;align-items:center;gap:16px;font:700 34px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
+.foot .wmS small{font-size:.5em;color:var(--t-yellow);letter-spacing:.06em}
 </style></head><body><script>
-const A={spoglio:{n:'Breakdown & Stripboard',c:'--t-white',i:'/spoglio/icon.svg',no:'A001',j:'Dal copione alle giornate di ripresa: spoglio per scena e piano a strisce.'},
-budget:{n:'Budget',c:'--t-teal',i:'/budget/icon.svg',no:'A002',j:'Preventivo per reparto dal piano di lavorazione, poi il consuntivo.'},
-location:{n:'Location Scout',c:'--t-green',i:'/location/icon.svg',no:'A003',j:'Sopralluoghi con foto, GPS, orari del sole, corrente e permessi.'},
-shotlist:{n:'Shot List & Storyboard',c:'--t-violet',i:'/shotlist/icon.svg',no:'A004',j:'Le inquadrature di ogni scena con ottica, movimento e un disegno.'},
-callsheet:{n:'Call Sheet',c:'--t-yellow',i:'/callsheet/icon.svg',no:'A005',j:'Il foglio di convocazione del set, in PDF per il telefono.'},
-supervisor:{n:'Script Supervisor',c:'--t-blue',i:'/supervisor/icons/icon-192.png',no:'A006',j:'Note di edizione: ciak con timecode, buone, riserve e scarti.'},
-camera:{n:'Camera Report',c:'--t-orange',i:'/camera/icon.svg',no:'A007',j:'Card, ottiche, diaframma e ISO per ciak, con lo scarico del DIT.'},
-continuity:{n:'Continuity',c:'--t-pink',i:'/continuity/icon.svg',no:'A008',j:'Foto di raccordo per personaggio e scena, da confrontare prima del ciak.'},
-marker:{n:'Marker',c:'--t-red',i:'/marker/icon.svg',no:'A009',j:'Marker col timecode ora del giorno, poi sulle clip di DaVinci Resolve.'},
-report:{n:'Production Report',c:'--t-grey',i:'/report/icon.svg',no:'A010',j:'Il rapporto di fine giornata: orari reali, scene e pagine girate, ritardi.'}};
+const A={spoglio:{n:'Breakdown & Stripboard',c:'--t-white',i:'/spoglio/icon.svg',j:'Dal copione alle giornate di ripresa: spoglio per scena e piano a strisce.'},
+budget:{n:'Budget',c:'--t-teal',i:'/budget/icon.svg',j:'Preventivo per reparto dal piano di lavorazione, poi il consuntivo.'},
+location:{n:'Location Scout',c:'--t-green',i:'/location/icon.svg',j:'Sopralluoghi con foto, GPS, orari del sole, corrente e permessi.'},
+shotlist:{n:'Shot List & Storyboard',c:'--t-violet',i:'/shotlist/icon.svg',j:'Le inquadrature di ogni scena con ottica, movimento e un disegno.'},
+callsheet:{n:'Call Sheet',c:'--t-yellow',i:'/callsheet/icon.svg',j:'Il foglio di convocazione del set, in PDF per il telefono.'},
+supervisor:{n:'Script Supervisor',c:'--t-blue',i:'/supervisor/icons/icon-192.png',j:'Note di edizione: ciak con timecode, buone, riserve e scarti.'},
+camera:{n:'Camera Report',c:'--t-orange',i:'/camera/icon.svg',j:'Card, ottiche, diaframma e ISO per ciak, con lo scarico del DIT.'},
+continuity:{n:'Continuity',c:'--t-pink',i:'/continuity/icon.svg',j:'Foto di raccordo per personaggio e scena, da confrontare prima del ciak.'},
+marker:{n:'Marker',c:'--t-red',i:'/marker/icon.svg',j:'Marker col timecode ora del giorno, poi sulle clip di DaVinci Resolve.'},
+report:{n:'Production Report',c:'--t-grey',i:'/report/icon.svg',j:'Il rapporto di fine giornata: orari reali, scene e pagine girate, ritardi.'}};
+const RIB='<div class="ribbon">'+['white','teal','green','violet','yellow','blue','orange','pink','red','grey'].map(c=>`<i style="--c:var(--t-${c})"></i>`).join('')+'</div>';
 const k=new URLSearchParams(location.search).get('app');
-const SZ={spoglio:'xl',shotlist:'w',supervisor:'xl',report:'full'};
-if(!k){document.body.innerHTML=`<div style="position:absolute;left:64px;top:52px;width:470px"><img class="logo" src="/assets/logo.svg"><h1 class="wm">Cinema</h1>
-<p class="lead">Dieci app per il set, <b>dallo spoglio al montaggio</b>. Gratis, offline, sul telefono.</p></div>
-<div class="sheet">${Object.entries(A).map(([id,a])=>`<div class="${SZ[id]||''}" style="--c:var(${a.c})"><span class="t"><img src="${a.i}">${id==='report'?'':`<i>${a.no}</i>`}</span>${id==='report'?`<i>${a.no}</i>`:''}<b>${a.n}</b></div>`).join('')}</div>
+if(!k){document.body.innerHTML=RIB+`<div style="position:absolute;left:76px;top:70px;width:540px"><div class="lock"><img class="ico" src="/assets/logo.svg" width="120" height="120"><p><span>Cinema</span><span class="ps">Production Studio</span></p></div>
+<h1 class="h">Meno fogli.<br><span>Più cinema.</span></h1>
+<p class="lead">Dieci app per tutta la troupe, <b>dal copione al montaggio</b>. Gratis, offline, sul telefono.</p></div>
+<div class="grid">${Object.values(A).map(a=>`<div style="--c:var(${a.c})"><img src="${a.i}"><b>${a.n.replace(' & ','<br>& ')}</b></div>`).join('')}</div>
 <div class="foot"><b>Mario Mele · NOOR</b><span>mariomele.github.io/cinema</span></div>`}
-else{const a=A[k];document.body.innerHTML=`<div class="frame" style="--c:var(${a.c})"><div class="t"><img src="${a.i}"><span class="no">${a.no}</span></div>
-<h1 style="font-size:${a.n.length>18?84:a.n.length>12?96:116}px">${a.n}</h1><p>${a.j}</p></div>
-<div class="foot"><span class="wmS"><img src="/assets/logo.svg" width="44" height="44" style="border-radius:0">Cinema</span><span>mariomele.github.io/cinema</span></div>`}
+else{const a=A[k];document.body.innerHTML=RIB+`<div class="card" style="--c:var(${a.c})"><div class="t"><img class="ico" src="${a.i}"></div>
+<h1 style="font-size:${a.n.length>18?96:a.n.length>12?108:128}px">${a.n}</h1><p>${a.j}</p></div>
+<div class="foot"><span class="wmS"><img class="ico" src="/assets/logo.svg" width="48" height="48" style="box-shadow:none">Cinema <small>Production Studio</small></span><span>mariomele.github.io/cinema</span></div>`}
 </script></body></html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cinema · I tuoi progetti</title>
 <meta name="description" content="I tuoi progetti e le dieci app di Cinema per il set.">
-<meta name="theme-color" content="#0c0c0d">
+<meta name="theme-color" content="#100f0e">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -122,12 +122,52 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
 .tool:hover .chev,.today:hover .chev{color:var(--ink)}
 .tool:focus-visible,.today:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 
+/* stile della presentazione: fondo caldo, nastro dei colori, schede arrotondate col colore dell'app, pulsanti gialli */
+:root{--case:#100f0e;--cell:#100f0e;--raise:#1b1a18;--raise-2:#24221f;--ink:#f3efe6;--mute:#a39e94;--rule:#2e2c28;--field:#151413;--on-color:#14110d;--hover:#ffffff08;--r:16px;--r-s:10px}
+.ribbon{display:flex;height:6px}.ribbon i{flex:1;background:var(--c)}
+main,footer{max-width:960px}
+.bar{margin:0 0 28px}
+.langsel{border-color:var(--rule);opacity:1}
+.prj h1{font:700 clamp(48px,9vw,88px)/.88 var(--font-display);text-transform:uppercase;letter-spacing:.01em}
+.prj .note{font-size:17px;margin-top:12px}
+.btn{border-radius:999px;padding:0 18px}
+.btn.pri{background:var(--t-yellow);border-color:var(--t-yellow);color:var(--on-color);font-weight:600}
+.btn.pri:hover{background:#ffd23f}
+.plist{gap:12px;padding:0;margin-top:24px}
+.plist>li{margin:0;border-radius:var(--r);background:var(--raise);border:1px solid var(--rule);border-top:4px solid var(--rule);padding:18px 20px 14px}
+.plist>li.on{border-color:var(--rule);border-top-color:var(--t-yellow)}
+.plist .pt{font:700 26px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
+.plist .tag{color:var(--t-yellow)}
+.plist>li:has(.pt:hover){background:var(--raise-2)}
+.plist>li:has(.pt:focus-visible){outline-offset:2px;outline-color:var(--t-yellow)}
+.pform{border-radius:var(--r);background:var(--raise);border-color:var(--rule)}
+.pform input{border-radius:var(--r-s)}
+.slate{border-top:0;padding-top:0}
+.slate h1{font-size:clamp(48px,10vw,96px);overflow-wrap:anywhere}
+.meta b{color:var(--t-yellow)}
+.today{border-radius:var(--r);border:1px solid var(--rule);border-top:4px solid var(--c);grid-template-columns:56px minmax(0,1fr) 20px;padding:18px 20px}
+.today img{width:56px;height:56px;border-radius:13px}
+.today small{color:var(--c)}
+.today strong{font:700 30px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
+.today:hover{background:var(--raise-2)}
+.phase{margin-top:48px}
+.phase h2{font-size:clamp(30px,4vw,40px);margin-bottom:14px}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.tool{border:1px solid var(--rule);border-left:4px solid var(--c);border-radius:var(--r);background:var(--raise);padding:14px 16px}
+.tool.off{border-left-color:var(--rule)}
+.tool.off img{opacity:.55}
+.tool:hover{background:var(--raise-2)}
+.tool:active,.today:active{background:var(--raise-2);transform:translateY(1px)}
+.tool:focus-visible,.today:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+footer b{font-weight:600}
+@media (prefers-reduced-motion:reduce){.tool:active,.today:active,.btn:active{transform:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cinema">
 </head>
 <body>
+<div class="ribbon" aria-hidden="true"><i style="--c:var(--t-white)"></i><i style="--c:var(--t-teal)"></i><i style="--c:var(--t-green)"></i><i style="--c:var(--t-violet)"></i><i style="--c:var(--t-yellow)"></i><i style="--c:var(--t-blue)"></i><i style="--c:var(--t-orange)"></i><i style="--c:var(--t-pink)"></i><i style="--c:var(--t-red)"></i><i style="--c:var(--t-grey)"></i></div>
 <main>
   <div class="bar"><a class="back" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Cinema</a><select id="lang" class="langsel" aria-label="Lingua"></select></div>
   <div id="desk"></div>
@@ -189,7 +229,7 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
   }
   function render() {
     const list = Progetti.list(), found = Progetti.found(), cur = Progetti.current(), H = 'h1';
-    box.innerHTML = `<div class="prj-h"><div><${H} id="prj-h">${t(0)}</${H}><p class="note">${list.length ? t(1) : t(16) + ' ' + t(1)}</p></div><div class="pbtns">${list.some(p => Progetti.norm(p.title) === Progetti.norm(DEMO)) ? '' : `<button class="btn" data-a="demo"${busy ? ' disabled' : ''}>${t(busy ? 27 : 26)}</button>`}${edit === 'new' ? '' : `<button class="btn" data-a="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>${t(2)}</button>`}</div></div>
+    box.innerHTML = `<div class="prj-h"><div><${H} id="prj-h">${t(0)}</${H}><p class="note">${list.length ? t(1) : t(16) + ' ' + t(1)}</p></div><div class="pbtns">${list.some(p => Progetti.norm(p.title) === Progetti.norm(DEMO)) ? '' : `<button class="btn" data-a="demo"${busy ? ' disabled' : ''}>${t(busy ? 27 : 26)}</button>`}${edit === 'new' ? '' : `<button class="btn pri" data-a="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>${t(2)}</button>`}</div></div>
       ${edit === 'new' ? form(null) : ''}
       ${list.length ? `<ul class="plist">${list.map(p => edit === p.id ? `<li>${form(p)}</li>` : (() => { const apps = Progetti.apps(p); const on = p.id === cur?.id; return `<li${on ? ' class="on"' : ''}><button class="pt" data-a="pick" data-id="${esc(p.id)}" aria-pressed="${on}">${esc(p.title)}</button>${on ? `<span class="tag">${t(25)}</span>` : ''}${meta(p) ? `<span class="pm">${esc(meta(p))}</span>` : ''}
         <span class="ptools">${apps.length ? icons(apps, p) : t(12)}</span>
@@ -269,8 +309,8 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
     desk.innerHTML = `<header class="slate"><h1>${esc(cur.title)}</h1><p class="meta">${cur.prod ? `<span>${esc(cur.prod)}</span>` : ''}${start ? `<span>${fmt(start)}${end && end !== start ? ' – ' + fmt(end) : ''}</span>` : ''}${when ? `<span><b>${when}</b></span>` : ''}</p>
 </header>
       <a class="today" style="--c:var(${AC[id].c})" href="${link(id)}">${img(id)}<span><small>${tx(why)}</small><strong>${esc(AC[id].name)}</strong></span>${CHEV}</a>
-      ${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ph${k}"><h2 id="ph${k}">${L().ph[k]}<span>${tx('started', ids.filter(i => st[i]).length, ids.length)}</span></h2>${ids.map(i =>
-        `<a class="tool${st[i] ? '' : ' off'}" href="${link(i)}">${img(i)}<span><span class="nm">${esc(AC[i].name)}</span><br><span class="st">${esc(st[i] || tx('none'))}</span></span>${CHEV}</a>`).join('')}</section>`).join('')}`;
+      ${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ph${k}"><h2 id="ph${k}">${L().ph[k]}<span>${tx('started', ids.filter(i => st[i]).length, ids.length)}</span></h2><div class="tools">${ids.map(i =>
+        `<a class="tool${st[i] ? '' : ' off'}" style="--c:var(${AC[i].c})" href="${link(i)}">${img(i)}<span><span class="nm">${esc(AC[i].name)}</span><br><span class="st">${esc(st[i] || tx('none'))}</span></span>${CHEV}</a>`).join('')}</div></section>`).join('')}`;
   }
   addEventListener('hashchange', () => { edit = null; err = ''; render(); scrollTo(0, 0); });
   render();

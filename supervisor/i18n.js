@@ -6,3 +6,12 @@ self.L10N.pt = {"+ Aggiungi":"+ Adicionar","+ Giornata":"+ Dia","+ Nuovo progett
 // filter tabs carry their count ("Buone 2")
 Object.entries({en:['All','Circled','Holds','NGs'], es:['Todas','Buenas','Reservas','Malas'], fr:['Toutes','Bonnes','Réserves','Mauvaises'], de:['Alle','Gute','Reserven','NGs'], pt:['Todos','Bons','Reservas','NGs'], zh:['全部','好条','备用','废条']})
   .forEach(([l, w]) => ['Tutti', 'Buone', 'Riserve', 'Scarti'].forEach((k, i) => { self.L10N[l][k + ' {0}'] = w[i] + ' {0}'; }));
+// Word, Markdown e CSV accanto all'Excel (modulo condiviso ../assets/export.js)
+Object.entries({
+  en: ['the same tables as the Excel', 'the same tables, as text', 'all takes, for spreadsheets', 'Export library unavailable'],
+  es: ['las mismas tablas del Excel', 'las mismas tablas, en texto', 'todas las tomas, para hojas de cálculo', 'Librería de exportación no disponible'],
+  fr: ['les mêmes tableaux que l’Excel', 'les mêmes tableaux, en texte', 'toutes les prises, pour les tableurs', 'Bibliothèque d’export indisponible'],
+  de: ['dieselben Tabellen wie im Excel', 'dieselben Tabellen, als Text', 'alle Takes, für Tabellenkalkulationen', 'Export-Bibliothek nicht verfügbar'],
+  pt: ['as mesmas tabelas do Excel', 'as mesmas tabelas, em texto', 'todos os takes, para folhas de cálculo', 'Biblioteca de exportação indisponível'],
+  zh: ['与 Excel 相同的表格', '相同的表格，纯文本', '全部镜次，用于电子表格', '导出库不可用'],
+}).forEach(([l, w]) => ['le stesse tabelle dell’Excel', 'le stesse tabelle, in testo', 'tutti i ciak, per i fogli di calcolo', 'Libreria di export non disponibile'].forEach((k, i) => { self.L10N[l][k] = w[i]; }));

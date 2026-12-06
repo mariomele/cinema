@@ -313,15 +313,20 @@ async function printSheet() {
   window.print();
 }
 
-// ---------- CSV ----------
-function csv() {
-  const p = P(), sep = ['en', 'zh'].includes(LANG) ? ',' : ';'; // Excel in italiano, spagnolo, francese… vuole il punto e virgola
-  const q = v => { v = String(v ?? ''); return /["\n\r;,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+// ---------- esporta: le tabelle per ../assets/export.js (numeri come numeri) ----------
+const nOr = v => v === '' || isNaN(+String(v).replace(',', '.')) ? v : +String(v).replace(',', '.');
+function locRows(p) {
   const head = ['Nome', 'Set', 'Stato', 'Indirizzo', 'Latitudine', 'Longitudine', 'Mappa', 'Costo al giorno', ...CHK.flatMap(([, n]) => [tr(n), tr(n) + ' · ' + tr('Note')]), 'Contatti', 'Note'].map(tr);
-  const rows = p.locs.map(l => [l.name, l.set, tr(stName(l.status)), l.addr, l.lat, l.lng, gmaps(l), l.cost, ...CHK.flatMap(([k]) => [tr(CHS.find(c => c[0] === l.chk[k].s)[1]), l.chk[k].n]),
-    l.contacts.map(c => [c.name, c.role, c.tel].filter(Boolean).join(' ')).join(' | '), l.notes]);
-  const blob = new Blob(['﻿' + [head, ...rows].map(r => r.map(q).join(sep)).join('\r\n')], {type:'text/csv'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Location_${p.title.replace(/[^\w]+/g, '_')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return [head, ...p.locs.map(l => [l.name, l.set, tr(stName(l.status)), l.addr, nOr(l.lat), nOr(l.lng), gmaps(l), nOr(l.cost), ...CHK.flatMap(([k]) => [tr(CHS.find(c => c[0] === l.chk[k].s)[1]), l.chk[k].n]),
+    l.contacts.map(c => [c.name, c.role, c.tel].filter(Boolean).join(' ')).join(' | '), l.notes])];
+}
+// rubrica: un contatto per riga, con la location a cui appartiene
+const contactRows = p => [['Location', 'Set', 'Nome', 'Ruolo', 'Telefono'].map(tr), ...p.locs.flatMap(l => l.contacts.map(c => [l.name, l.set, c.name, c.role, c.tel]))];
+function openExport() {
+  const p = P();
+  CinemaExport.open({name:`Location_${p.title}`, title:`Location Scout · ${p.title}`, pdf:document.body.dataset.screen === 'loc' ? printSheet : null, // la stampa è la scheda della location aperta
+    tables:() => [{name:tr('Location'), rows:locRows(p)}, {name:tr('Contatti'), rows:contactRows(p)}],
+    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson()}]});
 }
 
 // ---------- Call Sheet: la location confermata entra nella memoria dei luoghi (st.mem.places, la stessa della scheda «Luoghi» di Call Sheet) ----------
@@ -443,7 +448,7 @@ const A = {
     <label>Primo giorno di riprese<input type="date" data-pf="date" value="${esc(p.date)}"></label>
     <p class="hint">Il giorno serve a calcolare gli orari del sole; ogni location può averne uno suo.</p>
     <div class="dbtns"><button data-a="pjson">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
-  csv,
+  export: openExport,
   flt: b => { flt = b.dataset.v; sessionStorage.setItem('ls.flt', flt); renderList(); },
   setq: b => { $('#q').value = b.dataset.v; flt = ''; renderList(); },
   addloc: () => { const p = P(), q = $('#q').value.trim(), l = fixL({status:'vedere', set:q && p.locs.some(x => norm(x.set) === norm(q)) ? q : ''}); p.locs.push(l); save(); openLoc(l.id); $('#loc [data-f=name]').focus(); },

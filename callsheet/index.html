@@ -42,12 +42,14 @@
       <button data-bar="del">Elimina versione</button>
       <button data-bar="json">Scarica JSON</button>
       <button data-bar="html">Scarica HTML</button>
+      <button data-bar="export" class="mob">Esporta</button>
       <button data-bar="share" class="mob">Condividi</button>
       <button data-bar="pdf" class="mob">PDF</button>
     </div></details>
     <button data-bar="send" class="pri" title="Manda il foglio a tutti i telefoni e le email inseriti">Invia a tutti</button>
     <button data-bar="share" class="desk">Condividi</button>
     <button data-bar="pdf" class="desk">PDF</button>
+    <button data-bar="export" class="desk" title="PDF, Excel, Word, CSV, Markdown, JSON o HTML">Esporta</button>
   </div>
   <div class="btns" data-on="mem">
     <button data-bar="addp">+ Persona</button>
@@ -76,6 +78,7 @@
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="i18n.js"></script>
+<script src="../assets/export.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

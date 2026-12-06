@@ -222,7 +222,7 @@ function renderTot() {
   $('#tot').innerHTML = `<div class="stats">${stat(of(x.scenes, p.totScenes), 'scene girate')}${stat(of(fmtE(x.pages), p.totPages && fmtE(p.totPages)), 'pagine girate')}${stat(of(p.days.length, p.totDays), 'giornate')}
       ${stat(aheadTxt(x.ahead), 'rispetto al piano', aheadCls(x.ahead))}${stat(x.setups, 'setup')}${stat(x.takes, 'ciak')}${stat(mss(x.screen), 'minuti di girato utile')}${stat(x.delay, 'minuti di ritardo')}</div>
     ${p.totPages && p.totDays ? `<p class="hint"><span>Il piano chiede</span> <b class="notr">${fmtE(Math.round(p.totPages / p.totDays))}</b> <span>pagine al giorno.</span></p>` : '<p class="hint">Scrivi scene, pagine e giornate totali in Progetto (o importale da Breakdown) per vedere anticipo e ritardo.</p>'}
-    <div class="tool"><button data-a="csv" class="pri">Esporta CSV</button></div>
+    <div class="tool"><button data-a="export" class="pri" title="PDF, Excel, Word, CSV, Markdown o JSON">Esporta</button></div>
     ${p.days.length ? `<div class="tw"><table><thead><tr><th>#</th><th>Data</th><th>Convocazione</th><th>Fine troupe</th><th>Scene girate</th><th>Pagine</th><th>A oggi</th><th>Setup</th><th>Ciak</th><th>Ritardi</th><th>Piano</th></tr></thead><tbody>${p.days.map((d, i) => {
       const y = progress(p, i);
       return `<tr data-a="openday" data-id="${d.id}"><td><b>${i + 1}</b></td><td class="notr">${esc(dateFmt(d.date))}</td><td class="notr">${esc(d.call)}</td><td class="notr">${esc(d.wrap)}</td><td class="notr">${esc(d.shot)}</td><td class="notr">${of(fmtE(d.pgShot), d.pgPlan && fmtE(d.pgPlan))}</td><td class="notr">${fmtE(y.pages)}</td><td class="notr">${esc(d.setups)}</td><td class="notr">${esc(d.takes)}</td><td class="notr">${delayMin(d) || ''}</td><td class="${aheadCls(y.ahead)}">${y.ahead == null ? '—' : `<span class="notr">${Math.abs(y.ahead) < .05 ? '0' : (y.ahead > 0 ? '+' : '−') + num1(Math.abs(y.ahead))}</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
@@ -245,15 +245,23 @@ function renderSheet() {
     <footer><div><span>Aiuto regista</span><b class="notr">${esc(p.ad)}</b></div><div><span>Direttore di produzione</span><b class="notr">${esc(p.pm)}</b></div></footer>`;
 }
 
-// ---------- CSV di tutte le giornate ----------
-function csv() {
-  const p = P(), q = v => /[",;\n]/.test(v = String(v ?? '')) ? `"${v.replace(/"/g, '""')}"` : v;
+// ---------- esporta: le tabelle per ../assets/export.js (numeri come numeri) ----------
+const nOr = v => { const n = +String(v ?? '').replace(',', '.'); return v === '' || v == null || !isFinite(n) ? v ?? '' : n; };
+// una riga per giornata
+function dayRows(p) {
   const head = ['Giorno', 'Data', 'Location', 'Convocazione troupe', 'Primo ciak', 'Inizio pranzo', 'Fine pranzo', 'Fine riprese', 'Fine troupe', 'Pianificate', 'Girate', 'Girate in parte', 'Aggiunte',
     'Pagine pianificate', 'Pagine girate', 'Setup', 'Ciak', 'Minuti di girato utile', 'Comparse', 'Minuti di ritardo', 'Ritardi', 'Incidenti e infortuni', 'Attrezzatura', 'Note generali'].map(tr);
-  const rows = p.days.map((d, i) => [i + 1, d.date, d.loc, d.call, d.first, d.lunchIn, d.lunchOut, d.camWrap, d.wrap, d.planned, d.shot, d.partial, d.added, fmtE(d.pgPlan), fmtE(d.pgShot),
-    d.setups, d.takes, d.screen, d.extras, delayMin(d), d.delays.map(x => `${x.min}′ ${x.cause}`).join(' | '), d.incidents, d.equip, d.notes]);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n')], {type:'text/csv'}));
-  a.download = `Report_${p.title.replace(/[^\w]+/g, '_')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return [head, ...p.days.map((d, i) => [i + 1, d.date, d.loc, d.call, d.first, d.lunchIn, d.lunchOut, d.camWrap, d.wrap, d.planned, d.shot, d.partial, d.added, fmtE(d.pgPlan), fmtE(d.pgShot),
+    nOr(d.setups), nOr(d.takes), nOr(d.screen), nOr(d.extras), delayMin(d), d.delays.map(x => `${x.min}′ ${x.cause}`).join(' | '), d.incidents, d.equip, d.notes])];
+}
+// orari del cast e ritardi, una riga per voce con la sua giornata
+const castRows = p => [['Giorno', 'Data', 'Personaggio', 'Attore / attrice', 'Convocazione', 'Sul set', 'Fine'].map(tr), ...p.days.flatMap((d, i) => d.cast.map(c => [i + 1, d.date, c.role, c.actor, c.call, c.set, c.wrap]))];
+const delayRows = p => [['Giorno', 'Data', 'Minuti', 'Causa'].map(tr), ...p.days.flatMap((d, i) => d.delays.map(x => [i + 1, d.date, nOr(x.min), x.cause]))];
+function openExport() {
+  const p = P();
+  CinemaExport.open({name:`Report_${p.title}`, title:`Report · ${p.title}`, pdf:A.print,
+    tables:() => [{name:tr('Giornate'), rows:dayRows(p)}, {name:tr('Cast'), rows:castRows(p)}, {name:tr('Ritardi'), rows:delayRows(p)}],
+    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson({dataset:{id:p.id}})}]});
 }
 
 // ---------- esempio (dati inventati) ----------
@@ -381,7 +389,7 @@ const A = {
   pjson: b => { const p = S.projects[b.dataset.id]; download(`Report_${p.title.replace(/[^\w]+/g, '_')}.json`, {app:'report', project:p}); },
   backup: () => download(`Report_backup_${new Date().toLocaleDateString('sv')}.json`, {app:'report', projects:S.projects}),
   imp: () => $('#impf').click(),
-  csv, close: () => $('#dlg').close(),
+  export: openExport, close: () => $('#dlg').close(),
   print: () => { if (!D()) return toast(tr('Aggiungi prima una giornata')); renderSheet(); window.print(); },
   lang: () => switchLang($('#lang').value)
 };

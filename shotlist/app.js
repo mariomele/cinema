@@ -297,6 +297,14 @@ for (const id of ['cam', 'gal']) $('#' + id).addEventListener('change', async e 
 });
 
 // ---------- azioni ----------
+// ---------- esporta: le tabelle per ../assets/export.js (numeri come numeri) ----------
+const nOr = v => v === '' || v == null || isNaN(+v) ? v ?? '' : +v;
+const shotRows = p => [['Scena', 'Inquadratura', 'Int./Est.', 'Momento', 'Set', 'Formato', 'Ottica (mm)', 'Movimento', 'Camera', 'Descrizione', 'Cast', 'Note', 'Setup (min)'].map(tr),
+  ...sorted(p).flatMap(s => s.shots.map((x, i) => [s.num, shotNum(s, i), tr(s.ie), tr(s.dn), s.set, tr(x.size), nOr(x.lens), tr(x.move), x.cam, x.desc, x.cast, x.notes, nOr(x.setup)]))];
+// una riga per scena: quante inquadrature e quanti minuti di setup
+const sceneRows = p => [['Scena', 'Int./Est.', 'Momento', 'Set', 'Cast', 'Inquadrature', 'Setup (min)'].map(tr),
+  ...sorted(p).map(s => [s.num, tr(s.ie), tr(s.dn), s.set, s.cast.join(', '), s.shots.length, setupOf(s.shots)])];
+
 const A = {
   back: () => document.body.dataset.screen === 'home' ? location.href = '../app/#scrivania' : go('home'),
   tab: b => go('proj', b.dataset.v),
@@ -333,12 +341,11 @@ const A = {
   settings: () => { const p = P(); dialog(`<div class="dh"><h2>Progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Titolo<input data-pf="title" class="notr" value="${esc(p.title)}"></label>
     <div class="dbtns"><button data-a="pjson">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
-  csv: () => {
-    const p = P(), sep = LANG === 'en' || LANG === 'zh' ? ',' : ';', cell = v => /[",;\n]/.test(v = String(v ?? '')) ? `"${v.replace(/"/g, '""')}"` : v;
-    const rows = [['Scena', 'Inquadratura', 'Int./Est.', 'Momento', 'Set', 'Formato', 'Ottica (mm)', 'Movimento', 'Camera', 'Descrizione', 'Cast', 'Note', 'Setup (min)'].map(tr),
-      ...sorted(p).flatMap(s => s.shots.map((x, i) => [s.num, shotNum(s, i), tr(s.ie), tr(s.dn), s.set, tr(x.size), x.lens, tr(x.move), x.cam, x.desc, x.cast, x.notes, x.setup]))];
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(cell).join(sep)).join('\r\n')], {type:'text/csv'}));
-    a.download = `ShotList_${p.title.replace(/[^\w]+/g, '_')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  export: () => {
+    const p = P();
+    CinemaExport.open({name:`ShotList_${p.title}`, title:`Shot List · ${p.title}`, pdf:A.print,
+      tables:() => [{name:tr('Inquadrature'), rows:shotRows(p)}, {name:tr('Scene'), rows:sceneRows(p)}],
+      extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson({dataset:{}})}]});
   },
   close: () => $('#dlg').close(),
   print: () => window.print(),

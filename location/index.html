@@ -35,9 +35,10 @@
   </div>
   <div class="btns" data-on="proj">
     <button data-a="settings">Progetto</button>
-    <button data-a="csv" title="Tutte le location in un foglio di calcolo">CSV</button>
+    <button data-a="export" title="PDF, Excel, Word, CSV, Markdown o JSON">Esporta</button>
   </div>
   <div class="btns" data-on="loc">
+    <button data-a="export" title="PDF, Excel, Word, CSV, Markdown o JSON">Esporta</button>
     <button data-a="print" title="Stampa o salva in PDF la scheda della location">Stampa</button>
   </div>
   <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
@@ -64,6 +65,7 @@
 <dialog id="dlg" tabindex="-1"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="i18n.js"></script>
+<script src="../assets/export.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
