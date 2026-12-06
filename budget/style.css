@@ -88,7 +88,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .cat summary .cnt{color:var(--mute);font-size:12px}
 .cat summary b{font-variant-numeric:tabular-nums}
 .cbody{padding:0 12px 12px;border-top:1px solid var(--line)}
-.lh,.ln{display:grid;grid-template-columns:minmax(0,1fr) 72px 124px 12px 96px 12px 60px 124px 110px 40px;gap:6px;align-items:center}
+.lh,.ln{display:grid;grid-template-columns:minmax(0,1fr) 72px 124px 12px 96px 12px 60px 160px 110px 40px;gap:6px;align-items:center}
 .lh{color:var(--mute);font-size:11px;padding:8px 0 2px}
 .lh span:nth-child(n+2){text-align:right}.lh span:nth-child(3),.lh span:nth-child(8){text-align:left}
 .ln{padding:4px 0;border-bottom:1px solid #26292d}
@@ -99,6 +99,8 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .ln .fr{min-width:0}
 .nets{margin-top:12px}
 .ln .t{text-align:right;font-variant-numeric:tabular-nums}
+.ln .pi{grid-column:1/-1;color:var(--mute);font-size:13px;line-height:1.35;margin-top:-2px;font-variant-numeric:tabular-nums}
+.dtot+.dtot{margin-top:8px}.dtot.dsm{font-size:17px;color:var(--mute)}
 .del{background:none;border-color:transparent;color:var(--mute);padding:0}
 .cfoot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:10px}
 .cfoot input.cname{width:auto;flex:0 1 220px;margin:0}
@@ -153,9 +155,9 @@ dialog h2{font:700 28px/1 BC,"Arial Narrow",sans-serif;margin:0}
   .lh span:nth-child(1),.lh span:nth-child(4),.lh span:nth-child(6),.lh span:nth-child(n+8){display:none}
   .lh span{text-align:left!important}
   /* riga sul telefono: descrizione sopra, numeri sotto, totale in fondo */
-  .ln{grid-template-columns:1fr 1fr 1fr 1fr;grid-template-areas:"d d d d" "q u r m" "f t t x";padding:10px 0}
+  .ln{grid-template-columns:1fr 1fr 1fr 1fr;grid-template-areas:"d d d d" "q u r m" "f t t x" "p p p p";padding:10px 0}
   .ln.auto{padding-left:8px}
-  .ln .d{grid-area:d}.ln .q{grid-area:q}.ln .u{grid-area:u}.ln .r{grid-area:r}.ln .m{grid-area:m}.ln .fr{grid-area:f}.ln .t{grid-area:t;font-weight:700}.ln .del{grid-area:x;justify-self:end;width:40px}
+  .ln .d{grid-area:d}.ln .q{grid-area:q}.ln .u{grid-area:u}.ln .r{grid-area:r}.ln .m{grid-area:m}.ln .fr{grid-area:f}.ln .t{grid-area:t;font-weight:700}.ln .pi{grid-area:p}.ln .del{grid-area:x;justify-self:end;width:40px}
   .ln .x{display:none}
   .cat summary.cs{grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"c n v" "c e a"}
   .cat summary.cs .cd{grid-area:c}.cat summary.cs .nm{grid-area:n}.cat summary.cs b{grid-area:v}
