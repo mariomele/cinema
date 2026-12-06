@@ -95,7 +95,8 @@ function progress(p, i = p.days.length - 1) {
     screen:upto.reduce((a, d) => a + secs(d.screen), 0), delay:upto.reduce((a, d) => a + delayMin(d), 0)};
 }
 const delayMin = d => d.delays.reduce((a, x) => a + (+x.min || 0), 0);
-const aheadTxt = a => a == null ? '—' : Math.abs(a) < .05 ? 'In linea col piano' : a > 0 ? `${num1(a)} giorni in anticipo` : `${num1(-a)} giorni di ritardo`;
+// un giorno al singolare: «1 giorno di ritardo»
+const aheadTxt = a => a == null ? '—' : Math.abs(a) < .05 ? 'In linea col piano' : num1(Math.abs(a)) === num1(1) ? (a > 0 ? `${num1(a)} giorno in anticipo` : `${num1(-a)} giorno di ritardo`) : a > 0 ? `${num1(a)} giorni in anticipo` : `${num1(-a)} giorni di ritardo`;
 const dayN = (p, d) => p.days.indexOf(d) + 1;
 const dayOfM = (p, d) => p.totDays ? `Giorno ${dayN(p, d)} di ${p.totDays}` : `Giorno ${dayN(p, d)}`;
 

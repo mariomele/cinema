@@ -64,10 +64,6 @@ main{width:100%;max-width:760px;margin:0 auto;padding:clamp(28px,6vw,72px) max(1
 .plist>li.on{position:relative;z-index:1;border-color:var(--ink)}
 .plist .tag{align-self:flex-start;font:500 12px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .plist .pm{color:var(--mute);font-size:14px}
-.ptools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;min-height:32px;font-size:13.5px;color:var(--mute)}
-.ptools a{display:block;line-height:0;border-radius:8px}
-.ptools img{width:32px;height:32px;border-radius:8px}
-.pact{display:flex;gap:16px;margin-top:4px}
 .pform{margin-top:18px;border:1px solid var(--rule);padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px 16px}
 .pform label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
 .pform .wide{grid-column:1/-1}
@@ -75,9 +71,6 @@ main{width:100%;max-width:760px;margin:0 auto;padding:clamp(28px,6vw,72px) max(1
 .pform input:focus-visible{outline:2px solid var(--ink);outline-offset:0}
 .pform .row{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .pform .err{color:var(--err);font-size:14px}
-.pfound{margin-top:22px}
-.pfound h3{font-weight:600;font-size:16px;margin:0 0 4px}
-.pfound .ptools .btn{margin-left:auto;min-height:40px}
 
 footer{max-width:760px;width:100%;margin:0 auto;padding:clamp(40px,6vw,64px) max(18px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));color:var(--mute);font-size:14px}
 footer b{color:var(--ink);font-weight:600}
@@ -90,11 +83,7 @@ footer b{color:var(--ink);font-weight:600}
 .plist>li:has(.pt:active){background:color-mix(in oklab,var(--ink) 8%,var(--case))}
 .plist .pt:focus-visible{outline:none}
 .plist>li:has(.pt:focus-visible){outline:2px solid var(--ink);outline-offset:-2px;z-index:2}
-.ptools a,.pact,.plist .tag,.plist .pm{position:relative;z-index:1}
-/* bersagli da 44px: icone e Modifica/Elimina */
-.ptools a{padding:6px;margin:-6px -2px}
 .lnk{min-height:44px}
-.pact{gap:24px}
 .btn:active{transform:translateY(1px)}
 
 h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
@@ -160,6 +149,34 @@ main,footer{max-width:960px}
 .tool:active,.today:active{background:var(--raise-2);transform:translateY(1px)}
 .tool:focus-visible,.today:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 footer b{font-weight:600}
+/* pagina progetti: la scheda dice a che punto è il progetto; il nastro dei dieci colori accende le app già usate */
+.prj h1{font-size:clamp(40px,7vw,64px)}
+.plist{align-items:start}
+.plist>li{padding:18px 20px 16px;gap:8px}
+.plist .pt{padding-right:44px}
+.plist .tag{font-size:11px}
+.when{font:500 13px/1.3 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--t-yellow)}
+.strip{display:flex;gap:3px;margin-top:8px}
+.strip i{flex:1;height:6px;border-radius:2px;background:var(--rule)}
+.strip i[style]{background:var(--c)}
+.pfoot{display:flex;justify-content:space-between;align-items:center;min-height:20px;color:var(--mute);font:500 12px/1 var(--font-mono);letter-spacing:.06em}
+.plist>li:has(.pt:hover) .chev{color:var(--ink)}
+.more{position:absolute;top:10px;right:8px;z-index:2}
+.more summary{list-style:none;width:44px;height:44px;display:grid;place-items:center;border-radius:999px;cursor:pointer;color:var(--mute)}
+.more summary::-webkit-details-marker{display:none}
+.more summary:hover,.more[open] summary{background:var(--raise-2);color:var(--ink)}
+.more summary:focus-visible{outline:2px solid var(--t-yellow);outline-offset:0}
+.menu{position:absolute;right:0;top:48px;min-width:170px;background:var(--raise-2);border:1px solid var(--rule);border-radius:var(--r-s);padding:6px;display:flex;flex-direction:column;box-shadow:0 12px 32px #0009}
+.menu button{font:inherit;font-size:15px;text-align:left;background:none;border:0;color:var(--ink);min-height:44px;padding:0 12px;border-radius:8px;cursor:pointer}
+.menu button:hover{background:var(--hover)}
+.menu .danger{color:var(--err)}
+.plist>li:has(.more[open]){z-index:3}
+.found{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:10px 12px 10px 16px;border:1px dashed var(--rule);border-radius:var(--r);color:var(--mute);font-size:15px}
+.found b{color:var(--ink);font-weight:600}
+.arch{margin-top:32px}
+.arch .when{color:var(--mute)}
+.arch summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-weight:600}
+.arch summary:hover,.arch[open] summary{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.tool:active,.today:active,.btn:active{transform:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -193,7 +210,7 @@ footer b{font-weight:600}
 <script>
 {
   // progetti condivisi: elenco unico (assets/progetti.js); qui crearli, rinominarli e vedere in quali app ci sono già
-  const IT = ["Progetti", "Un progetto vale per tutte le app: crealo una volta e usa gli strumenti che ti servono.", "Nuovo progetto", "Titolo", "Produzione", "Inizio riprese", "Fine riprese", "Salva", "Annulla", "Modifica", "Elimina", "Togliere «{0}» dall'elenco? I dati dentro le app restano.", "Non ancora usato in nessuna app", "Trovati nelle app", "Aggiungi", "Aggiungi tutti", "Ancora nessun progetto.", "Usato in", "Serve un titolo.", "Memoria piena: non salvato.", "Apri {0}", "Strumenti", "Lingua", "Cinema · I tuoi progetti", "Strumenti per «{0}»", "In uso", "Progetto d'esempio", "Preparo l'esempio…"], PT = {"en": ["Projects", "One project works across all the apps: create it once and use the tools you need.", "New project", "Title", "Production", "Shoot start", "Shoot end", "Save", "Cancel", "Edit", "Delete", "Remove “{0}” from the list? The data inside the apps stays.", "Not used in any app yet", "Found in the apps", "Add", "Add all", "No projects yet.", "Used in", "A title is needed.", "Storage full: not saved.", "Open {0}", "Tools", "Language", "Cinema · Your projects", "Tools for “{0}”", "In use", "Example project", "Setting up the example…"], "es": ["Proyectos", "Un proyecto vale para todas las apps: créalo una vez y usa las herramientas que necesites.", "Nuevo proyecto", "Título", "Producción", "Inicio de rodaje", "Fin de rodaje", "Guardar", "Cancelar", "Editar", "Eliminar", "¿Quitar «{0}» de la lista? Los datos dentro de las apps se mantienen.", "Aún no se usa en ninguna app", "Encontrados en las apps", "Añadir", "Añadir todos", "Aún no hay proyectos.", "Se usa en", "Hace falta un título.", "Memoria llena: no se ha guardado.", "Abrir {0}", "Herramientas", "Idioma", "Cinema · Tus proyectos", "Herramientas para «{0}»", "En uso", "Proyecto de ejemplo", "Preparando el ejemplo…"], "fr": ["Projets", "Un projet vaut pour toutes les apps : créez-le une fois et utilisez les outils dont vous avez besoin.", "Nouveau projet", "Titre", "Production", "Début du tournage", "Fin du tournage", "Enregistrer", "Annuler", "Modifier", "Supprimer", "Retirer « {0} » de la liste ? Les données dans les apps sont conservées.", "Pas encore utilisé dans une app", "Trouvés dans les apps", "Ajouter", "Tout ajouter", "Pas encore de projet.", "Utilisé dans", "Il faut un titre.", "Mémoire pleine : non enregistré.", "Ouvrir {0}", "Outils", "Langue", "Cinema · Vos projets", "Outils pour « {0} »", "En cours", "Projet d'exemple", "Préparation de l'exemple…"], "de": ["Projekte", "Ein Projekt gilt für alle Apps: einmal anlegen und die Werkzeuge nutzen, die du brauchst.", "Neues Projekt", "Titel", "Produktion", "Drehbeginn", "Drehende", "Speichern", "Abbrechen", "Bearbeiten", "Löschen", "„{0}“ aus der Liste entfernen? Die Daten in den Apps bleiben erhalten.", "Noch in keiner App verwendet", "In den Apps gefunden", "Hinzufügen", "Alle hinzufügen", "Noch keine Projekte.", "Verwendet in", "Ein Titel ist nötig.", "Speicher voll: nicht gespeichert.", "{0} öffnen", "Werkzeuge", "Sprache", "Cinema · Deine Projekte", "Werkzeuge für „{0}“", "Aktiv", "Beispielprojekt", "Beispiel wird vorbereitet…"], "pt": ["Projetos", "Um projeto vale para todas as apps: cria-o uma vez e usa as ferramentas de que precisas.", "Novo projeto", "Título", "Produção", "Início da rodagem", "Fim da rodagem", "Guardar", "Cancelar", "Editar", "Eliminar", "Retirar «{0}» da lista? Os dados dentro das apps mantêm-se.", "Ainda não usado em nenhuma app", "Encontrados nas apps", "Adicionar", "Adicionar todos", "Ainda não há projetos.", "Usado em", "É preciso um título.", "Memória cheia: não guardado.", "Abrir {0}", "Ferramentas", "Idioma", "Cinema · Os teus projetos", "Ferramentas para «{0}»", "Em uso", "Projeto de exemplo", "A preparar o exemplo…"], "zh": ["项目", "一个项目通用于所有应用：只需创建一次，再使用你需要的工具。", "新建项目", "标题", "制作公司", "开机日期", "杀青日期", "保存", "取消", "编辑", "删除", "从列表中移除“{0}”？应用中的数据会保留。", "尚未在任何应用中使用", "在应用中找到", "添加", "全部添加", "还没有项目。", "已用于", "需要填写标题。", "存储已满：未保存。", "打开 {0}", "工具", "语言", "Cinema · 你的项目", "「{0}」的工具", "使用中", "示例项目", "正在准备示例…"]};
+  const IT = ["Progetti", "Un progetto vale per tutte le app: crealo una volta e usa gli strumenti che ti servono.", "Nuovo progetto", "Titolo", "Produzione", "Inizio riprese", "Fine riprese", "Salva", "Annulla", "Modifica", "Elimina", "Togliere «{0}» dall'elenco? I dati dentro le app restano.", "Non ancora usato in nessuna app", "Trovati nelle app", "Aggiungi", "Aggiungi tutti", "Ancora nessun progetto.", "Usato in", "Serve un titolo.", "Memoria piena: non salvato.", "Apri {0}", "Strumenti", "Lingua", "Cinema · I tuoi progetti", "Strumenti per «{0}»", "In uso", "Progetto d'esempio", "Preparo l'esempio…", "Altre azioni", "Conclusi"], PT = {"en": ["Projects", "One project works across all the apps: create it once and use the tools you need.", "New project", "Title", "Production", "Shoot start", "Shoot end", "Save", "Cancel", "Edit", "Delete", "Remove “{0}” from the list? The data inside the apps stays.", "Not used in any app yet", "Found in the apps", "Add", "Add all", "No projects yet.", "Used in", "A title is needed.", "Storage full: not saved.", "Open {0}", "Tools", "Language", "Cinema · Your projects", "Tools for “{0}”", "In use", "Example project", "Setting up the example…", "More actions", "Wrapped"], "es": ["Proyectos", "Un proyecto vale para todas las apps: créalo una vez y usa las herramientas que necesites.", "Nuevo proyecto", "Título", "Producción", "Inicio de rodaje", "Fin de rodaje", "Guardar", "Cancelar", "Editar", "Eliminar", "¿Quitar «{0}» de la lista? Los datos dentro de las apps se mantienen.", "Aún no se usa en ninguna app", "Encontrados en las apps", "Añadir", "Añadir todos", "Aún no hay proyectos.", "Se usa en", "Hace falta un título.", "Memoria llena: no se ha guardado.", "Abrir {0}", "Herramientas", "Idioma", "Cinema · Tus proyectos", "Herramientas para «{0}»", "En uso", "Proyecto de ejemplo", "Preparando el ejemplo…", "Más acciones", "Terminados"], "fr": ["Projets", "Un projet vaut pour toutes les apps : créez-le une fois et utilisez les outils dont vous avez besoin.", "Nouveau projet", "Titre", "Production", "Début du tournage", "Fin du tournage", "Enregistrer", "Annuler", "Modifier", "Supprimer", "Retirer « {0} » de la liste ? Les données dans les apps sont conservées.", "Pas encore utilisé dans une app", "Trouvés dans les apps", "Ajouter", "Tout ajouter", "Pas encore de projet.", "Utilisé dans", "Il faut un titre.", "Mémoire pleine : non enregistré.", "Ouvrir {0}", "Outils", "Langue", "Cinema · Vos projets", "Outils pour « {0} »", "En cours", "Projet d'exemple", "Préparation de l'exemple…", "Plus d'actions", "Terminés"], "de": ["Projekte", "Ein Projekt gilt für alle Apps: einmal anlegen und die Werkzeuge nutzen, die du brauchst.", "Neues Projekt", "Titel", "Produktion", "Drehbeginn", "Drehende", "Speichern", "Abbrechen", "Bearbeiten", "Löschen", "„{0}“ aus der Liste entfernen? Die Daten in den Apps bleiben erhalten.", "Noch in keiner App verwendet", "In den Apps gefunden", "Hinzufügen", "Alle hinzufügen", "Noch keine Projekte.", "Verwendet in", "Ein Titel ist nötig.", "Speicher voll: nicht gespeichert.", "{0} öffnen", "Werkzeuge", "Sprache", "Cinema · Deine Projekte", "Werkzeuge für „{0}“", "Aktiv", "Beispielprojekt", "Beispiel wird vorbereitet…", "Weitere Aktionen", "Abgeschlossen"], "pt": ["Projetos", "Um projeto vale para todas as apps: cria-o uma vez e usa as ferramentas de que precisas.", "Novo projeto", "Título", "Produção", "Início da rodagem", "Fim da rodagem", "Guardar", "Cancelar", "Editar", "Eliminar", "Retirar «{0}» da lista? Os dados dentro das apps mantêm-se.", "Ainda não usado em nenhuma app", "Encontrados nas apps", "Adicionar", "Adicionar todos", "Ainda não há projetos.", "Usado em", "É preciso um título.", "Memória cheia: não guardado.", "Abrir {0}", "Ferramentas", "Idioma", "Cinema · Os teus projetos", "Ferramentas para «{0}»", "Em uso", "Projeto de exemplo", "A preparar o exemplo…", "Mais ações", "Concluídos"], "zh": ["项目", "一个项目通用于所有应用：只需创建一次，再使用你需要的工具。", "新建项目", "标题", "制作公司", "开机日期", "杀青日期", "保存", "取消", "编辑", "删除", "从列表中移除“{0}”？应用中的数据会保留。", "尚未在任何应用中使用", "在应用中找到", "添加", "全部添加", "还没有项目。", "已用于", "需要填写标题。", "存储已满：未保存。", "打开 {0}", "工具", "语言", "Cinema · 你的项目", "「{0}」的工具", "使用中", "示例项目", "正在准备示例…", "更多操作", "已完成"]};
   const t = (i, ...a) => { const l = document.documentElement.lang; return (PT[l]?.[i] ?? IT[i]).replace(/\{(\d)\}/g, (_, n) => a[n]); };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const APP = Object.fromEntries(CINEMA_APPS.map(a => [a.id, {href: '../' + a.href, icon: '../' + a.icon, name: a.name}]));
@@ -202,7 +219,6 @@ footer b{font-weight:600}
   const day = d => { if (!d) return ''; const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(document.documentElement.lang, {day: 'numeric', month: 'short', year: 'numeric'}); };
   const meta = p => [p.prod, [day(p.start), day(p.end)].filter(Boolean).join(' – ')].filter(Boolean).join(' · ');
   const go = (href, p) => p ? `${href}?progetto=${encodeURIComponent(p.title)}` : href;
-  const icons = (ids, p) => ids.map(id => APP[id] && `<a href="${esc(go(APP[id].href, p))}" title="${esc(APP[id].name)}" aria-label="${esc(t(20, APP[id].name))}"><img src="${esc(APP[id].icon)}" alt="" width="32" height="32"></a>`).join('');
   const form = p => `<form class="pform" data-id="${esc(p?.id || 'new')}" novalidate>
     <label class="wide">${t(3)}<input name="title" required maxlength="120" value="${esc(p?.title || '')}" autocomplete="off"></label>
     <label>${t(4)}<input name="prod" maxlength="120" value="${esc(p?.prod || '')}" autocomplete="off"></label>
@@ -227,15 +243,28 @@ footer b{font-weight:600}
     if (p) Progetti.setCurrent(p.id);
     busy = false; render();
   }
+  const DOTS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  // la scheda: titolo, a che punto sono le riprese, produzione e date, il nastro delle app usate; Modifica/Elimina nel menu «⋯»
+  const card = (p, cur) => {
+    if (edit === p.id) return `<li>${form(p)}</li>`;
+    const on = p.id === cur?.id, i = info(p), ids = PHASES.flat();
+    return `<li${on ? ' class="on"' : ''}><button class="pt" data-a="pick" data-id="${esc(p.id)}" aria-pressed="${on}">${esc(p.title)}</button>${on ? `<span class="tag">${t(25)}</span>` : ''}
+      ${i.when ? `<span class="when">${esc(i.when)}</span>` : ''}${meta(p) ? `<span class="pm">${esc(meta(p))}</span>` : ''}
+      <span class="strip" role="img" aria-label="${esc(i.used.length ? t(17) + ' ' + i.used.map(id => AC[id].name).join(', ') : t(12))}">${ids.map(id => `<i${i.used.includes(id) ? ` style="--c:var(${AC[id].c})"` : ''}></i>`).join('')}</span>
+      <span class="pfoot"><span>${i.used.length}/${ids.length}</span>${CHEV}</span>
+      <details class="more"><summary aria-label="${esc(t(28))}">${DOTS}</summary><div class="menu"><button data-a="edit" data-id="${esc(p.id)}">${t(9)}</button><button class="danger" data-a="del" data-id="${esc(p.id)}">${t(10)}</button></div></details></li>`;
+  };
   function render() {
-    const list = Progetti.list(), found = Progetti.found(), cur = Progetti.current(), H = 'h1';
-    box.innerHTML = `<div class="prj-h"><div><${H} id="prj-h">${t(0)}</${H}><p class="note">${list.length ? t(1) : t(16) + ' ' + t(1)}</p></div><div class="pbtns">${list.some(p => Progetti.norm(p.title) === Progetti.norm(DEMO)) ? '' : `<button class="btn" data-a="demo"${busy ? ' disabled' : ''}>${t(busy ? 27 : 26)}</button>`}${edit === 'new' ? '' : `<button class="btn pri" data-a="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>${t(2)}</button>`}</div></div>
+    const list = Progetti.list(), found = Progetti.found(), cur = Progetti.current();
+    // prima il progetto in uso, poi per data d'inizio; i progetti con le riprese finite vanno in «Conclusi»
+    const rows = list.map(p => ({p, i: info(p)})).sort((a, b) => (b.p.id === cur?.id) - (a.p.id === cur?.id) || (a.i.start || '9').localeCompare(b.i.start || '9') || a.p.title.localeCompare(b.p.title));
+    const live = rows.filter(r => !r.i.done || r.p.id === cur?.id).map(r => r.p), past = rows.filter(r => r.i.done && r.p.id !== cur?.id).map(r => r.p);
+    const empty = !list.length;
+    box.innerHTML = `<div class="prj-h"><div><h1 id="prj-h">${t(0)}</h1>${empty ? `<p class="note">${t(16)} ${t(1)}</p>` : ''}</div><div class="pbtns">${empty && !busy || busy ? `<button class="btn" data-a="demo"${busy ? ' disabled' : ''}>${t(busy ? 27 : 26)}</button>` : ''}${edit === 'new' ? '' : `<button class="btn pri" data-a="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>${t(2)}</button>`}</div></div>
+      ${found.length ? `<div class="found"><span><b>${t(13)}:</b> ${found.map(f => esc(f.title)).join(', ')}</span><button class="btn" data-a="addall">${found.length > 1 ? t(15) : t(14)}</button></div>` : ''}
       ${edit === 'new' ? form(null) : ''}
-      ${list.length ? `<ul class="plist">${list.map(p => edit === p.id ? `<li>${form(p)}</li>` : (() => { const apps = Progetti.apps(p); const on = p.id === cur?.id; return `<li${on ? ' class="on"' : ''}><button class="pt" data-a="pick" data-id="${esc(p.id)}" aria-pressed="${on}">${esc(p.title)}</button>${on ? `<span class="tag">${t(25)}</span>` : ''}${meta(p) ? `<span class="pm">${esc(meta(p))}</span>` : ''}
-        <span class="ptools">${apps.length ? icons(apps, p) : t(12)}</span>
-        <span class="pact"><button class="lnk" data-a="edit" data-id="${esc(p.id)}">${t(9)}</button><button class="lnk" data-a="del" data-id="${esc(p.id)}">${t(10)}</button></span></li>`; })()).join('')}</ul>` : ''}
-      ${found.length ? `<div class="pfound"><div class="prj-h"><h3>${t(13)}</h3>${found.length > 1 ? `<button class="lnk" data-a="addall">${t(15)}</button>` : ''}</div>
-        <ul class="plist">${found.map((f, i) => `<li><span class="pt">${esc(f.title)}</span><span class="ptools">${icons(f.apps)}<button class="btn" data-a="add" data-i="${i}">${t(14)}</button></span></li>`).join('')}</ul></div>` : ''}`;
+      ${live.length ? `<ul class="plist">${live.map(p => card(p, cur)).join('')}</ul>` : ''}
+      ${past.length ? `<details class="arch"${past.some(p => p.id === edit) ? ' open' : ''}><summary>${t(29)} (${past.length})</summary><ul class="plist">${past.map(p => card(p, cur)).join('')}</ul></details>` : ''}`;
     box.querySelector('.pform input')?.focus(); renderDesk();
   }
   box.addEventListener('click', e => {
@@ -245,8 +274,8 @@ footer b{font-weight:600}
     else if (a === 'cancel') { edit = null; err = ''; }
     else if (a === 'edit') { edit = b.dataset.id; err = ''; }
     else if (a === 'demo') return makeDemo();
-    else if (a === 'pick') { Progetti.setCurrent(b.dataset.id); location.hash = 'scrivania'; return; }
-    else if (a === 'del') { const p = Progetti.get(b.dataset.id); if (p && confirm(t(11, p.title))) Progetti.remove(p.id); }
+    else if (a === 'pick') { Progetti.setCurrent(b.dataset.id); location.hash = 'scrivania'; render(); return; }
+    else if (a === 'del') { b.closest('details')?.removeAttribute('open'); const p = Progetti.get(b.dataset.id); if (p && confirm(t(11, p.title))) Progetti.remove(p.id); }
     else if (a === 'add') { const f = found[+b.dataset.i]; if (f && !Progetti.create({title: f.title})) return alert(t(19)); }
     else if (a === 'addall') { for (const f of found) if (!Progetti.create({title: f.title})) { alert(t(19)); break; } }
     render();
@@ -262,7 +291,9 @@ footer b{font-weight:600}
   // ?esempio=<app>: il pulsante «Esempio» delle app porta qui; si costruisce il demo completo e si torna all'app
   { const id = new URLSearchParams(location.search).get('esempio');
     if (APP[id]) { history.replaceState(null, "", location.pathname); setTimeout(() => makeDemo().then(() => { location.href = `${APP[id].href}?progetto=${encodeURIComponent(DEMO)}`; })); } }
-  box.addEventListener('keydown', e => { if (e.key === 'Escape' && edit) { edit = null; err = ''; render(); } });
+  box.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const m = box.querySelector('.more[open]'); if (m) { m.open = false; m.querySelector('summary').focus(); } else if (edit) { edit = null; err = ''; render(); } });
+  // il menu «⋯» si chiude toccando fuori
+  addEventListener('click', e => box.querySelectorAll('.more[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; }));
   // lingua cambiata nella home, dati cambiati in un'altra scheda, ritorno da un'app: ridisegna
   new MutationObserver(render).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   addEventListener('storage', () => { if (!edit) render(); });
@@ -291,20 +322,25 @@ footer b{font-weight:600}
   const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   const desk = document.getElementById('desk'), back = document.querySelector('.back'), ARROW = back.querySelector('svg').outerHTML;
   const status = (id, p) => { try { return STATUS[id](p.title) || null; } catch (e) { return null; } };
+  const todayISO = () => { const now = new Date(); return new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  // a che punto è un progetto: giornate (date del progetto, se no quelle del Breakdown), stato delle app
+  function info(p) {
+    const sp = (() => { try { return find('spoglio.v1', 'projects', p.title); } catch (e) {} })(), days = (sp?.days || []).map(d => d.date).filter(Boolean).sort();
+    const start = p.start || days[0], end = p.end || days.at(-1) || start, today = todayISO();
+    const di = days.indexOf(today), until = start ? Math.round((new Date(start + 'T12:00') - new Date(today + 'T12:00')) / 864e5) : null, done = !!end && end < today;
+    const when = di >= 0 ? tx('dayOf', di + 1, days.length) : until > 0 ? tx('until', pl(until, 'cal')) : until === 0 ? tx('today') : done ? tx('after') : '';
+    const st = Object.fromEntries(Object.keys(STATUS).map(id => [id, status(id, p)]));
+    return {days, start, end, di, until, done, when, st, used: PHASES.flat().filter(id => st[id])};
+  }
   function renderDesk() {
     const cur = Progetti.current(), l = document.documentElement.lang;
     document.title = t(23); document.getElementById('lang').setAttribute('aria-label', t(22));
-    // prima la pagina dei progetti; aperto un progetto (#scrivania) la sua scrivania, con il ritorno ai progetti
-    const open = !!cur && location.hash === '#scrivania';
-    box.hidden = open; back.href = open ? '#' : '../'; back.innerHTML = ARROW + (open ? t(0) : 'Cinema');
+    // si apre sul progetto in uso; #progetti (o nessun progetto) mostra l'elenco
+    const open = !!cur && location.hash !== '#progetti';
+    box.hidden = open; back.href = open ? '#progetti' : '../'; back.innerHTML = ARROW + (open ? t(0) : 'Cinema');
     if (!open) { desk.innerHTML = ''; return; }
-    // giornate di ripresa: le date del progetto, se no quelle del Breakdown
-    const sp = (() => { try { return find('spoglio.v1', 'projects', cur.title); } catch (e) {} })(), days = (sp?.days || []).map(d => d.date).filter(Boolean).sort();
-    const start = cur.start || days[0], end = cur.end || days.at(-1), now = new Date(), today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    const di = days.indexOf(today), until = start ? Math.round((new Date(start + 'T12:00') - new Date(today + 'T12:00')) / 864e5) : null;
+    const {start, end, di, until, when, st} = info(cur);
     const fmt = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(l, {day: 'numeric', month: 'short'}); };
-    const when = di >= 0 ? tx('dayOf', di + 1, days.length) : until > 0 ? tx('until', pl(until, 'cal')) : '';
-    const st = Object.fromEntries(Object.keys(STATUS).map(id => [id, status(id, cur)]));
     // una cosa da fare: sul set Script Supervisor; poi la prima app non ancora aperta; prima delle riprese Call Sheet; dopo Report
     const first = PHASES.flat().find(id => !st[id]);
     const [id, why] = di >= 0 ? ['supervisor', 'today'] : first ? [first, 'next'] : until > 0 ? ['callsheet', 'before'] : ['report', 'after'];

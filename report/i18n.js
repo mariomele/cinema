@@ -56,6 +56,8 @@ const R = [
 ["In linea col piano", "On schedule", "Al día con el plan", "Dans les temps", "Im Plan", "Em linha com o plano", "与计划一致"],
 ["{0} giorni in anticipo", "{0} days ahead", "{0} días adelantados", "{0} jours d'avance", "{0} Tage voraus", "{0} dias adiantados", "提前 {0} 天"],
 ["{0} giorni di ritardo", "{0} days behind", "{0} días de retraso", "{0} jours de retard", "{0} Tage im Verzug", "{0} dias de atraso", "落后 {0} 天"],
+["{0} giorno in anticipo", "{0} day ahead", "{0} día adelantado", "{0} jour d'avance", "{0} Tag voraus", "{0} dia adiantado", "提前 {0} 天"],
+["{0} giorno di ritardo", "{0} day behind", "{0} día de retraso", "{0} jour de retard", "{0} Tag im Verzug", "{0} dia de atraso", "落后 {0} 天"],
 ["Giorno {0} di {1}", "Day {0} of {1}", "Día {0} de {1}", "Jour {0} sur {1}", "Drehtag {0} von {1}", "Dia {0} de {1}", "第 {0} 天（共 {1} 天）"],
 ["Giorno {0}", "Day {0}", "Día {0}", "Jour {0}", "Drehtag {0}", "Dia {0}", "第 {0} 天"],
 ["{0} setup", "{0} setups", "{0} emplazamientos", "{0} plans", "{0} Einstellungen", "{0} planos", "{0} 个机位"],
