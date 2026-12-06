@@ -276,6 +276,9 @@ function renderCons() {
       <div class="stat"><b data-o="ctot">${money(T.totA)}</b><span>Speso, con oneri</span></div>
       <div class="stat"><b data-o="cvar" class="${vcls(base, T.totA)}">${smoney(base - T.totA)}</b><span>Scostamento</span></div>
       <div class="stat"><b data-o="cpct">${pct(base ? T.totA / base : 0)}</b><span>Speso sul preventivo</span></div></div>
+    ${T.split ? (() => { const paid = T.split.r.map((_, i) => !!p.paid?.[i]), inc = sum(T.split.r.filter((_, i) => paid[i]));
+      return `<h3 class="gt3"><span>Rate del cliente</span></h3><div class="stats">${T.split.r.map((v, i) => `<label class="stat rata${paid[i] ? ' on' : ''}"><b>${money(v)}</b><span><input type="checkbox" data-rata="${i}"${paid[i] ? ' checked' : ''}> ${tr(`Rata ${i + 1} · ${T.split.pc[i]}%`)} · ${paid[i] ? tr('incassata') : tr('da incassare')}</span></label>`).join('')}</div>
+      <div class="stats"><div class="stat"><b>${money(inc)}</b><span>Incassato</span></div><div class="stat"><b>${money(T.price - inc)}</b><span>Da incassare</span></div><div class="stat"><b class="${inc - T.totA < -0.005 ? 'over' : 'ok'}">${smoney(inc - T.totA)}</b><span>Incassato − speso</span></div></div>`; })() : ''}
     <p class="hint">Scrivi lo speso di ogni riga quando arriva la fattura. Scostamento = preventivo − speso: rosso quando sfori.</p>
     <div class="sh" aria-hidden="true"><span></span><span></span><span>Preventivo</span><span>Speso</span><span>Scostamento</span></div>` +
     GROUPS.map(([g, gn]) => {
@@ -332,6 +335,8 @@ function onEdit(e) {
   }
 }
 $('main').addEventListener('input', onEdit);
+// rata del cliente incassata sì/no, dal consuntivo
+$('main').addEventListener('change', e => { const i = e.target.dataset?.rata; if (i == null) return; mut(p => { p.paid = Array.isArray(p.paid) ? p.paid : []; p.paid[+i] = e.target.checked; }); });
 $('main').addEventListener('change', e => { if (e.target.dataset.ck === 'code') { sortCats(P()); save(); render(); } });
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details[data-c]') && d.open !== isOpen(d.dataset.c)) opened[opened.has(d.dataset.c) ? 'delete' : 'add'](d.dataset.c); }, true);
 // in stampa il dettaglio esce tutto aperto

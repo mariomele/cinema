@@ -262,6 +262,12 @@ const R = [
 ["Rata {0} · {1}%", "Instalment {0} · {1}%", "Plazo {0} · {1}%", "Échéance {0} · {1} %", "Rate {0} · {1}%", "Prestação {0} · {1}%", "第 {0} 期 · {1}%"],
 ["Le rate fanno {0}%, non 100%", "Instalments add up to {0}%, not 100%", "Los plazos suman {0}%, no 100%", "Les échéances font {0} %, pas 100 %", "Die Raten ergeben {0}%, nicht 100%", "As prestações somam {0}%, não 100%", "分期合计 {0}%，不是 100%"],
 ["Rate del cliente: scrivi le percentuali separate da +, per esempio 50+30+20. Si calcolano sul totale al cliente.", "Client instalments: type the percentages separated by +, e.g. 50+30+20. They're calculated on the total to client.", "Plazos del cliente: escribe los porcentajes separados por +, por ejemplo 50+30+20. Se calculan sobre el total al cliente.", "Échéances du client : saisissez les pourcentages séparés par +, par exemple 50+30+20. Calculées sur le total client.", "Kundenraten: Prozente mit + trennen, z. B. 50+30+20. Berechnet auf den Gesamtbetrag an den Kunden.", "Prestações do cliente: escreve as percentagens separadas por +, por exemplo 50+30+20. Calculam-se sobre o total ao cliente.", "客户分期：用 + 分隔百分比，例如 50+30+20。按客户总价计算。"],
+["Rate del cliente", "Client instalments", "Plazos del cliente", "Échéances du client", "Kundenraten", "Prestações do cliente", "客户分期"],
+["incassata", "received", "cobrado", "encaissée", "eingegangen", "recebida", "已收"],
+["da incassare", "to receive", "por cobrar", "à encaisser", "offen", "a receber", "待收"],
+["Incassato", "Received", "Cobrado", "Encaissé", "Eingegangen", "Recebido", "已收款"],
+["Da incassare", "To receive", "Por cobrar", "À encaisser", "Offen", "A receber", "待收款"],
+["Incassato − speso", "Received − spent", "Cobrado − gastado", "Encaissé − dépensé", "Eingegangen − ausgegeben", "Recebido − gasto", "已收 − 已花"],
 ];
 const L = {en:{}, es:{}, fr:{}, de:{}, pt:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'de', 'pt', 'zh'].forEach((k, i) => { if (t[i]) L[k][it] = t[i]; });
