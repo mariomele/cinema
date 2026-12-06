@@ -268,6 +268,9 @@ const R = [
 ["Incassato", "Received", "Cobrado", "Encaissé", "Eingegangen", "Recebido", "已收款"],
 ["Da incassare", "To receive", "Por cobrar", "À encaisser", "Offen", "A receber", "待收款"],
 ["Incassato − speso", "Received − spent", "Cobrado − gastado", "Encaissé − dépensé", "Eingegangen − ausgegeben", "Recebido − gasto", "已收 − 已花"],
+["Rata", "Instalment", "Plazo", "Échéance", "Rate", "Prestação", "分期"],
+["Importo", "Amount", "Importe", "Montant", "Betrag", "Valor", "金额"],
+["Stato", "Status", "Estado", "État", "Status", "Estado", "状态"],
 ];
 const L = {en:{}, es:{}, fr:{}, de:{}, pt:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'de', 'pt', 'zh'].forEach((k, i) => { if (t[i]) L[k][it] = t[i]; });

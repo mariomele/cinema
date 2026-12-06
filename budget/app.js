@@ -136,7 +136,8 @@ function totals(p) {
   // budget del cliente: tolto il markup dell'agenzia resta il netto per la produzione
   // rate del cliente: «50+30+20» → tre rate sul totale al cliente; se la somma non fa 100 lo si dice
   const parts_ = String(p.split || '').split(/[+,;\s]+/).map(x => num(x)).filter(x => x > 0), price = tot + mk;
-  const split = parts_.length ? {r:parts_.map(x => x * price / 100), pc:parts_, ok:Math.abs(sum(parts_) - 100) < 0.01} : null;
+  const split = parts_.length ? {r:parts_.map(x => x * price / 100), pc:parts_, ok:Math.abs(sum(parts_) - 100) < 0.01, paid:parts_.map((_, i) => !!p.paid?.[i])} : null;
+  if (split) { split.inc = sum(split.r.filter((_, i) => split.paid[i])); split.due = price - split.inc; }
   const net = p.client ? p.client / (1 + num(p.mk) / 100) : null;
   const net0 = sum(Object.values(grp).map(x => x.n || 0)), nx = Object.values(grp).some(x => x.nx);
   return {cat, grp, sub, gross, fr, netPay:net0, nx, cont, tot, subA, frA, totA:subA, spent:p.cats.some(c => cat[c.id].spent),
@@ -276,9 +277,9 @@ function renderCons() {
       <div class="stat"><b data-o="ctot">${money(T.totA)}</b><span>Speso, con oneri</span></div>
       <div class="stat"><b data-o="cvar" class="${vcls(base, T.totA)}">${smoney(base - T.totA)}</b><span>Scostamento</span></div>
       <div class="stat"><b data-o="cpct">${pct(base ? T.totA / base : 0)}</b><span>Speso sul preventivo</span></div></div>
-    ${T.split ? (() => { const paid = T.split.r.map((_, i) => !!p.paid?.[i]), inc = sum(T.split.r.filter((_, i) => paid[i]));
+    ${T.split ? (() => { const paid = T.split.paid, inc = T.split.inc;
       return `<h3 class="gt3"><span>Rate del cliente</span></h3><div class="stats">${T.split.r.map((v, i) => `<label class="stat rata${paid[i] ? ' on' : ''}"><b>${money(v)}</b><span><input type="checkbox" data-rata="${i}"${paid[i] ? ' checked' : ''}> ${tr(`Rata ${i + 1} · ${T.split.pc[i]}%`)} · ${paid[i] ? tr('incassata') : tr('da incassare')}</span></label>`).join('')}</div>
-      <div class="stats"><div class="stat"><b>${money(inc)}</b><span>Incassato</span></div><div class="stat"><b>${money(T.price - inc)}</b><span>Da incassare</span></div><div class="stat"><b class="${inc - T.totA < -0.005 ? 'over' : 'ok'}">${smoney(inc - T.totA)}</b><span>Incassato − speso</span></div></div>`; })() : ''}
+      <div class="stats"><div class="stat"><b>${money(inc)}</b><span>Incassato</span></div><div class="stat"><b>${money(T.split.due)}</b><span>Da incassare</span></div><div class="stat"><b class="${inc - T.totA < -0.005 ? 'over' : 'ok'}">${smoney(inc - T.totA)}</b><span>Incassato − speso</span></div></div>`; })() : ''}
     <p class="hint">Scrivi lo speso di ogni riga quando arriva la fattura. Scostamento = preventivo − speso: rosso quando sfori.</p>
     <div class="sh" aria-hidden="true"><span></span><span></span><span>Preventivo</span><span>Speso</span><span>Scostamento</span></div>` +
     GROUPS.map(([g, gn]) => {
@@ -378,8 +379,14 @@ function lineRows(p) {
 }
 // markup, netto e ritenute, solo quando ci sono
 const extraRows = (p, T, f) => [p.mk && [tr(`Markup agenzia ${p.mk}%`), cents(T.mk)], p.mk && [tr('Totale al cliente'), cents(T.price)],
-  ...(T.split ? T.split.r.map((v, i) => [tr(`Rata ${i + 1} · ${T.split.pc[i]}%`), cents(v)]) : []), T.net != null && [tr('Budget del cliente'), cents(p.client)], T.net != null && [tr('Netto per la produzione'), cents(T.net)],
+  ...(T.split ? T.split.r.map((v, i) => [`${tr(`Rata ${i + 1} · ${T.split.pc[i]}%`)} · ${tr(T.split.paid[i] ? 'incassata' : 'da incassare')}`, cents(v)]) : []), T.split && [tr('Incassato'), cents(T.split.inc)], T.split && [tr('Da incassare'), cents(T.split.due)], T.net != null && [tr('Budget del cliente'), cents(p.client)], T.net != null && [tr('Netto per la produzione'), cents(T.net)],
   T.rit && [tr(`Ritenute d'acconto ${p.ra}%`), cents(T.rit)]].filter(Boolean).map(f);
+// rate del cliente: una tabella a parte, con lo stato di ogni rata e il confronto con lo speso
+function splitRows(p) {
+  const T = totals(p), x = T.split; if (!x) return null;
+  return {name:tr('Rate del cliente'), rows:[['Rata', '%', 'Importo', 'Stato'].map(tr), ...x.r.map((v, i) => [i + 1, x.pc[i], cents(v), tr(x.paid[i] ? 'incassata' : 'da incassare')]),
+    [], [tr('Totale al cliente'), sum(x.pc), cents(T.price), x.ok ? '' : tr(`Le rate fanno ${sum(x.pc)}%, non 100%`)], [tr('Incassato'), '', cents(x.inc), ''], [tr('Da incassare'), '', cents(x.due), ''], [tr('Incassato − speso'), '', cents(x.inc - T.totA), '']]};
+}
 // top sheet: una riga per categoria, preventivo, % sul totale e consuntivo
 function topRows(p) {
   const T = totals(p), share = v => T.tot ? Math.round(v / T.tot * 1000) / 10 : '', rows = [['Gruppo', 'Conto', 'Categoria', 'Preventivo', '%', 'Speso', 'Scostamento'].map(tr)];
@@ -392,7 +399,7 @@ function topRows(p) {
 function exportP() {
   const p = P();
   CinemaExport.open({name:`Budget_${p.title}`, title:`Budget · ${p.title}`, pdf:A.print,
-    tables:() => [{name:tr('Dettaglio'), rows:lineRows(p)}, {name:tr('Top sheet'), rows:topRows(p)}],
+    tables:() => [{name:tr('Dettaglio'), rows:lineRows(p)}, {name:tr('Top sheet'), rows:topRows(p)}, splitRows(p)].filter(Boolean),
     extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson()}]});
 }
 
@@ -554,6 +561,11 @@ console.assert((() => { const near = (a, b) => Math.abs(a - b) < 1e-9;
 // netto concordato 400 con ritenuta 20% → lordo 500; fattura 1000 con ex ENPALS 10% → 100 di contributi
 console.assert((() => { const T = totals({fringe:0, cont:0, ra:20, enp:10, cats:[{id:'a', g:'atl', lines:[{qty:1, rate:400, mult:1, pay:'ran'}, {qty:1, rate:1000, mult:1, pay:'fen'}]}]});
   return Math.abs(T.sub - 1600) < 1e-9 && Math.abs(T.gross - 1500) < 1e-9 && Math.abs(T.fr - 100) < 1e-9 && Math.abs(T.rit - 100) < 1e-9; })(), 'budget net/enpals self-check failed');
+// assunzione 1000 al 33% → 1330, +10% imprevisti, +10% markup = 1609,30; rate 50+30+20, la prima incassata
+console.assert((() => { const near = (a, b) => Math.abs(a - b) < 1e-6;
+  const T = totals({fringe:33, cont:10, mk:10, split:'50+30+20', paid:[true], cats:[{id:'a', g:'atl', lines:[{qty:1, rate:1000, mult:1, pay:'dip'}]}]});
+  return near(T.sub, 1330) && near(T.price, 1609.3) && near(T.split.r[0], 804.65) && near(T.split.inc, 804.65) && near(T.split.due, 804.65) && T.split.ok
+    && near(sum(T.split.r), T.price) && !totals({fringe:0, cont:0, split:'50+30', cats:[]}).split.ok; })(), 'budget instalments self-check failed');
 // self-check del Breakdown: cast per giornata, righe a giorni sotto la linea, e una riga toccata a mano non cambia
 console.assert((() => {
   const sp = {id:'s', title:'t', cast:{A:{id:1, actor:'X'}, B:{id:2}}, scenes:[{id:'1', el:{cast:['A', 'B']}}, {id:'2', el:{cast:['A']}}, {id:'3', el:{cast:['B']}}],
