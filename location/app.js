@@ -421,7 +421,7 @@ $('#q').addEventListener('input', renderList);
 
 // ---------- azioni ----------
 const A = {
-  back: () => { const s = document.body.dataset.screen; if (s === 'home') location.href = '../'; else go(s === 'loc' ? 'proj' : 'home'); },
+  back: () => { const s = document.body.dataset.screen; if (s === 'home') location.href = '../app/#scrivania'; else go(s === 'loc' ? 'proj' : 'home'); },
   tab: b => go('proj', b.dataset.v),
   open: b => open(b.dataset.id),
   openloc: b => openLoc(b.dataset.id),

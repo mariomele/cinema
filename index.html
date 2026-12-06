@@ -2,8 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cinema · App per il set</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cinema Production Studio · App per il set</title>
 <meta name="description" content="Dieci app gratuite per il set, dallo spoglio al montaggio: Breakdown & Stripboard, Budget, Location Scout, Shot List & Storyboard, Call Sheet, Script Supervisor, Camera Report, Continuity, Marker e Production Report. Offline, senza account, in 7 lingue.">
 <meta name="theme-color" content="#0d0d0e">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/bc-700.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
-<meta property="og:title" content="Cinema · App per il set">
+<meta property="og:title" content="Cinema Production Studio · App per il set">
 <meta property="og:description" content="Dieci app gratuite per il set, dallo spoglio al montaggio. Offline, senza account, in 7 lingue.">
 <meta property="og:url" content="https://mariomele.github.io/cinema/">
 <meta property="og:image" content="https://mariomele.github.io/cinema/assets/og.png">
@@ -20,92 +20,130 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://mariomele.github.io/cinema/assets/og.png">
 <style>
+/* Hallmark · presentazione · macrostructure: Marquee Hero con prima/dopo interattivo · tone: playful-technical · anchor hue: i colori delle dieci app
+ * pre-emit critique: P5 H4 E4 S5 R4 V5 · solo italiano · nessun numero inventato: ogni dato viene dal progetto d'esempio */
 @font-face{font-family:BC;src:url(assets/bc-700.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:BC;src:url(assets/bc-600.woff2) format("woff2");font-weight:600;font-display:swap}
 :root{
-  --case:#0c0c0d;--cell:#0c0c0d;--ink:#ecebe8;--mute:#9b978f;--rule:#262524;
+  --case:#100f0e;--raise:#1b1a18;--raise-2:#24221f;--ink:#f3efe6;--mute:#a39e94;--rule:#2e2c28;--on-color:#14110d;
+  --paper:#efe6d2;--paper-ink:#2a251d;--paper-mute:#6f6656;--chat:#1f2c22;
   --t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa;
-  color-scheme:dark;
-  --ink-hi:#fff;--hover:#ffffff0a;
   --font-display:BC,"Arial Narrow",sans-serif;--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
-  --ease-out:cubic-bezier(.16,1,.3,1);--dur:.2s;
+  --ease-out:cubic-bezier(.16,1,.3,1);--ease-spring:cubic-bezier(.34,1.3,.64,1);
+  --r:16px;--r-s:10px;
   --ph-frame:#3a3836;--ph-ground:#161514;--ph-screen:#22201e;--ph-line:#55524d;--ph-bar:#2c2a28;--ph-home-a:#2b2a3a;--ph-home-b:#1b1a19;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;min-width:0}
-::selection{background:var(--ink);color:var(--case)}
 html,body{overflow-x:clip}
-html{background:var(--case)}
-body{margin:0;color:var(--ink);background:var(--case);
-  font:17px/1.5 var(--font-body);min-height:100dvh;display:flex;flex-direction:column}
+body{margin:0;background:var(--case);color:var(--ink);font:17px/1.55 var(--font-body)}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-main{width:100%;max-width:1080px;margin:0 auto;padding:clamp(28px,6vw,72px) max(18px,env(safe-area-inset-left)) 24px;flex:1}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left))}
 
-h1{font:700 clamp(64px,13vw,132px)/.86 var(--font-display);margin:0;letter-spacing:.01em;text-transform:uppercase}
-.lead{font-size:clamp(17px,2vw,20px);max-width:44ch;margin:18px 0 0;color:var(--mute);text-wrap:pretty}
-.lead b{font-weight:600;color:var(--ink)}
-.cta{margin:32px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
-.cta.again{margin-top:clamp(28px,4vw,40px)}
-.ctanote{color:var(--mute);font-size:15px;max-width:34ch}
-.logo{display:block;width:clamp(64px,9vw,88px);height:auto;margin:0 0 18px}
-.open{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:0 28px 0 20px;background:var(--ink);color:var(--case);font-weight:600;font-size:19px;text-decoration:none}
-.open:hover{background:var(--ink-hi)}
-.open svg{transition:transform .2s var(--ease-out)}
-.open:hover svg{transform:translateX(3px)}
+/* striscia di colore delle dieci app: la firma della pagina */
+.ribbon{display:flex;height:6px}
+.ribbon i{flex:1;background:var(--c)}
 
-/* le app: un provino a contatto. Le celle sono divise da un filetto; le app che passano dati alle altre hanno le celle grandi; l'ordine resta quello del lavoro */
-.bento{list-style:none;margin:clamp(36px,6vw,64px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
-.bento li{display:flex;min-height:172px;background:var(--cell)}
-.bento .full{min-height:0}
-.bento .xl{grid-column:span 2;grid-row:span 2}
-.bento .w{grid-column:span 2}
-.bento .full{grid-column:1/-1}
-.card{--k:10%;flex:1;display:flex;flex-direction:column;color:var(--ink);background:color-mix(in oklab,var(--c) var(--k),var(--cell));transition:none}
-.xl .card{--k:14%}
-.card summary{list-style:none;cursor:pointer;flex:1;display:flex;flex-direction:column;gap:6px;padding:18px 20px 20px}
-.card summary::-webkit-details-marker{display:none}
-.card summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.card .more{padding:0 20px 20px;font-size:15px;line-height:1.5;color:var(--ink);max-width:62ch}
-.card .more p{margin:0}
-.card .top{display:flex;align-items:center;gap:10px;margin-bottom:auto;padding-bottom:20px}
-.card img{width:40px;height:40px;border-radius:10px;flex:none}
-.card .no{margin-left:auto;font:500 12px/1 var(--font-mono);letter-spacing:.06em;color:var(--c);font-variant-numeric:tabular-nums}
-.card .go{width:18px;height:18px;flex:none;color:var(--c);transition:transform .2s var(--ease-out)}
-.card[open] .go{transform:rotate(180deg)}
-.nm{font-weight:600;font-size:19px;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
-.job{font-size:14.5px;line-height:1.4;color:var(--mute);text-wrap:pretty}
-.xl .card summary{padding:24px 28px 28px}
-.xl .card .more{padding:0 28px 28px}
-.xl .card img{width:56px;height:56px;border-radius:13px}
-.xl .nm{font-size:clamp(28px,3.2vw,38px);letter-spacing:-.02em;line-height:1.08}
-.xl .job{font-size:16px}
-.links{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);font-size:13.5px;line-height:1.4}
-.links b{font-weight:400;color:var(--mute);margin-right:2px}
-.links span:not(:last-child)::after{content:",";color:var(--mute)}
-.full .card summary{flex-direction:row;align-items:center;gap:20px;padding:18px 28px}
-.full .card .more{padding:0 28px 20px}
-.full .card .top{margin:0;padding:0}
-.full .no{margin-left:4px}
-.full .nm{font-size:22px;white-space:nowrap}
-.full .links{margin:0 0 0 auto;padding:0;border:0}
+/* apertura */
+.lockup{display:flex;align-items:center;gap:clamp(14px,2vw,20px);margin:0 0 clamp(28px,4vw,40px)}
+.lockup img{width:clamp(64px,8vw,96px);height:auto;flex:none}
+.lockup p{margin:0;display:flex;flex-direction:column;font:700 clamp(40px,6vw,64px)/.86 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
+.lockup .ps{font-size:.42em;letter-spacing:.06em;color:var(--t-yellow);margin-top:.3em}
+.hero{display:grid;gap:clamp(32px,5vw,56px);align-items:center;padding:clamp(28px,6vw,72px) 0 clamp(56px,8vw,96px)}
+@media (min-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}}
+h1{font:700 clamp(48px,9vw,96px)/.88 var(--font-display);text-transform:uppercase;letter-spacing:.01em;margin:0;overflow-wrap:anywhere}
+h1 .hl{color:var(--t-yellow)}
+.lede{font-size:clamp(18px,2vw,21px);line-height:1.45;margin:22px 0 0;max-width:36ch;color:var(--mute)}
+.lede b{color:var(--ink);font-weight:600}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.open{display:inline-flex;align-items:center;gap:12px;min-height:58px;padding:0 26px 0 18px;border-radius:999px;background:var(--t-yellow);color:var(--on-color);font-weight:700;font-size:18px;text-decoration:none;white-space:nowrap;transition:transform .25s var(--ease-spring)}
+.open img{width:32px;height:32px}
+.open:hover{transform:translateY(-2px)}
+.open:active{transform:translateY(1px)}
+.ghost{display:inline-flex;align-items:center;min-height:58px;padding:0 22px;border-radius:999px;border:1px solid var(--rule);text-decoration:none;font-weight:600;white-space:nowrap}
+.ghost:hover{background:var(--raise)}
+.ghost:active{transform:translateY(1px)}
+.sub{display:block;margin-top:14px;color:var(--mute);font-size:14.5px}
 
-.flow{margin:clamp(48px,8vw,96px) 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(28px,4vw,56px);border-top:1px solid var(--rule);padding-top:clamp(28px,4vw,44px)}
-.flow h2{font-weight:600;font-size:clamp(20px,2.2vw,24px);line-height:1.2;letter-spacing:-.01em;margin:0 0 16px}
-.flow p{margin:0;color:var(--mute);max-width:52ch;text-wrap:pretty}
-.flow p+p{margin-top:10px}
-.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:0;list-style:none;font-size:14px;font-weight:500}
-.chain li{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--mute)}
-.chain .c{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--rule);color:var(--ink)}
-.chain .c::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
-.chain .dv{border-style:dashed}
-.chain .dv::before{display:none}
-.install .ih{grid-column:1/-1}
-.install h3{font-weight:600;font-size:16px;line-height:1.2;margin:0 0 14px}
-.install{grid-template-columns:1fr}
-.shots{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-template-columns:repeat(4,minmax(128px,1fr));gap:clamp(12px,2vw,22px);counter-reset:st;overflow-x:auto;scroll-snap-type:x mandatory}
+/* prima / con Cinema: la stessa scena in sei posti */
+.stage{background:var(--raise);border-radius:var(--r);padding:clamp(14px,3vw,22px);border:1px solid var(--rule)}
+.switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--case);border:1px solid var(--rule)}
+.switch button{font:inherit;font-size:clamp(13px,3.9vw,15px);padding:0 6px;font-weight:600;min-height:44px;border:0;border-radius:999px;background:none;color:var(--mute);cursor:pointer;white-space:nowrap;transition:color .3s}
+.switch button[aria-pressed="true"]{background:var(--ink);color:var(--case)}
+.switch button:active{transform:translateY(1px)}
+[data-mode="prima"] .switch [data-m="cinema"]{color:var(--t-yellow);animation:nudge 1.6s var(--ease-out) 1s 3}
+@keyframes nudge{0%,100%{transform:none}40%{transform:scale(1.06)}}
+.desk{position:relative;height:372px;margin-top:16px}
+.doc{--x:var(--px);--y:var(--py);--rot:var(--pr);position:absolute;left:0;right:0;top:0;margin:0 auto;width:min(calc(100% - 64px),400px);height:52px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;padding:0 14px;border-radius:var(--r-s);
+  background:var(--paper);color:var(--paper-ink);box-shadow:0 1px 0 var(--rule);
+  transform:translate(var(--x),var(--y)) rotate(var(--rot));transition:transform .8s var(--ease-spring),background-color .5s,color .5s;transition-delay:calc(var(--i) * 60ms)}
+.doc .ico{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font:700 11px/1 var(--font-mono);background:var(--paper-ink);color:var(--paper)}
+.doc .ico img{width:28px;height:28px;border-radius:7px;display:block}
+.doc .t{display:grid;line-height:1.2}
+.doc .t>span{grid-area:1/1;display:flex;flex-direction:column;transition:opacity .35s;transition-delay:calc(var(--i) * 60ms + .2s)}
+.doc small{font:500 11px/1.3 var(--font-mono);letter-spacing:.02em;color:var(--paper-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc b{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc .new{opacity:0}
+.doc .ico .new-i{display:none}
+.doc.chat{background:var(--chat);color:var(--ink)}
+.doc.chat small{color:var(--mute)}
+.doc.chat .ico{background:var(--t-green);color:var(--on-color)}
+/* con Cinema: in fila, ognuna del colore della sua app, unite da un filo */
+.thread{position:absolute;left:50%;top:26px;height:calc(5 * 62px);width:3px;margin-left:calc(min(50% - 32px,200px) * -1 + 27px);background:linear-gradient(var(--t-white),var(--t-yellow),var(--t-violet),var(--t-blue),var(--t-orange),var(--t-red));border-radius:3px;transform:scaleY(0);transform-origin:top;transition:transform .9s var(--ease-out) .3s}
+[data-mode="cinema"] .doc{--x:0px;--y:calc(var(--i) * 62px);--rot:0deg;background:var(--raise-2);color:var(--ink);box-shadow:inset 3px 0 0 var(--c)}
+[data-mode="cinema"] .doc small{color:var(--mute)}
+[data-mode="cinema"] .doc .old{opacity:0}
+[data-mode="cinema"] .doc .new{opacity:1}
+[data-mode="cinema"] .doc .ico{background:none}
+[data-mode="cinema"] .doc .ico .old-i{display:none}
+[data-mode="cinema"] .doc .ico .new-i{display:block}
+[data-mode="cinema"] .thread{transform:scaleY(1)}
+.cap{margin:14px 0 0;min-height:3em;font-size:15.5px;line-height:1.45}
+.cap>span{display:none}
+.cap .hint{display:block;margin-top:8px;color:var(--t-yellow);font-weight:600}
+[data-mode="prima"] .cap .c-prima,[data-mode="cinema"] .cap .c-cinema{display:block}
+.cap b{font-weight:600}
+
+/* titoli di sezione */
+section{padding:clamp(56px,9vw,112px) 0 0}
+h2{font:700 clamp(40px,7vw,76px)/.9 var(--font-display);text-transform:uppercase;letter-spacing:.01em;margin:0;overflow-wrap:anywhere;max-width:16ch}
+.kick{color:var(--mute);margin:14px 0 0;max-width:52ch;font-size:clamp(17px,1.8vw,19px)}
+
+/* com'era, com'è */
+.swap{list-style:none;margin:32px 0 0;padding:0;display:grid;gap:12px}
+.swap li{display:grid;gap:6px 24px;padding:18px 20px;border-radius:var(--r);background:var(--raise);border:1px solid var(--rule)}
+@media (min-width:760px){.swap li{grid-template-columns:150px minmax(0,1fr) minmax(0,1.2fr);align-items:center}}
+.swap .k{font:700 22px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
+.swap .was{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--t-red);text-decoration-thickness:2px}
+.swap .now{display:flex;gap:10px;align-items:center;font-weight:600}
+.swap .now img{width:30px;height:30px;border-radius:8px;flex:none}
+
+/* export: un formato per chi riceve i dati */
+.fmt{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+.fmt li{display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:var(--r);background:var(--raise);border:1px solid var(--rule);border-top:4px solid var(--c)}
+.fmt b{font:700 28px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;color:var(--c)}
+.fmt span{color:var(--mute);font-size:15.5px;line-height:1.4}
+/* integrazione AI */
+.ai{margin-top:16px;padding:clamp(20px,4vw,32px);border-radius:var(--r);background:var(--ink);color:var(--on-color)}
+.ai-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ai-tag{font:700 14px/1 var(--font-mono);letter-spacing:.08em;padding:6px 10px;border-radius:999px;background:var(--on-color);color:var(--t-yellow)}
+.ai h3{font:700 clamp(30px,4.4vw,44px)/.95 var(--font-display);text-transform:uppercase;letter-spacing:.02em;margin:0}
+.ai>p{margin:12px 0 0;max-width:52ch;font-size:17px;font-weight:500}
+.flow{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;counter-reset:f}
+.flow li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;padding:14px;border-radius:var(--r-s);background:var(--paper)}
+.flow img,.flow .dv{width:40px;height:40px;border-radius:9px}
+.flow .dv{display:grid;place-items:center;font:700 14px/1 var(--font-mono);background:var(--on-color);color:var(--t-red)}
+.flow b{display:block;font-weight:700}
+.flow span{font-size:15px;line-height:1.4}
+
+/* installazione: due piattaforme, quattro passi disegnati ciascuna */
+.plats{display:grid;gap:16px;margin-top:32px}
+.plat{padding:clamp(18px,3vw,28px);border-radius:var(--r);background:var(--raise);border:1px solid var(--rule)}
+.plat h3{font:700 26px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;margin:0 0 18px}
+.shots{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2vw,22px);counter-reset:st;overflow-x:auto;scroll-snap-type:x mandatory}
 .shots li{counter-increment:st;scroll-snap-align:start;min-width:0}
 .shots p{margin:10px 0 0;color:var(--mute);font-size:14.5px;line-height:1.35;text-wrap:pretty}
-.shots p::before{content:counter(st);display:inline-block;width:22px;height:22px;margin-right:7px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--mute);color:var(--ink);font:600 12px/22px var(--font-mono);text-align:center}
+.shots p::before{content:counter(st);display:inline-block;width:22px;height:22px;margin-right:7px;border-radius:50%;background:var(--t-yellow);color:var(--on-color);font:700 12px/22px var(--font-mono);text-align:center}
 .shots p b{color:var(--ink);font-weight:600}
 /* telefono disegnato: cornice, schermo, barre; .hit è il punto da toccare */
 .ph{position:relative;aspect-ratio:9/16;max-width:170px;border:2px solid var(--ph-frame);border-radius:22px;background:var(--ph-ground);overflow:hidden;display:flex;flex-direction:column;padding:16px 8px 10px}
@@ -133,157 +171,230 @@ h1{font:700 clamp(64px,13vw,132px)/.86 var(--font-display);margin:0;letter-spaci
 .sheet span,.menu span{padding:7px 6px;border-radius:6px;line-height:1.2}
 .sheet .hit,.menu .hit{font-weight:700}
 @media (max-width:640px){.shots{grid-template-columns:repeat(4,46%)}}
-@media (prefers-reduced-motion:reduce){.hit{animation:none}}
-.flow .facts a{color:var(--ink);font-weight:600}
-.flow ul.facts{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.facts li{display:grid;grid-template-columns:22px 1fr;gap:10px;color:var(--mute)}
-.facts b{color:var(--ink);font-weight:600}
-.facts svg{margin-top:3px}
+.upd{margin:16px 0 0;color:var(--mute);max-width:62ch}.upd b{color:var(--ink)}
 
-footer{max-width:1080px;width:100%;margin:0 auto;padding:clamp(40px,6vw,72px) max(18px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;color:var(--mute);font-size:14px}
-footer .by{font-weight:600;color:var(--ink)}
-footer a{text-underline-offset:4px;text-decoration-color:var(--rule)}
-footer a:hover{text-decoration-color:currentColor}
+/* le dieci app: icona, nome, cosa fa, descrizione */
+.apps{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;counter-reset:a}
+.apps a{display:flex;flex-direction:column;gap:10px;height:100%;padding:20px;border-radius:var(--r);background:var(--raise);border:1px solid var(--rule);border-top:4px solid var(--c);text-decoration:none;transition:transform .2s var(--ease-out),background .2s}
+.apps a:hover{background:var(--raise-2);transform:translateY(-2px)}
+.apps a:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.apps .ah{display:flex;align-items:center;gap:12px}
+.apps img{width:48px;height:48px;border-radius:11px;flex:none}
+.apps .nm{font:700 24px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
+.apps .job{font-weight:600;color:var(--c)}
+.apps .desc{color:var(--mute);font-size:15.5px;line-height:1.45;margin:0}
+@media (prefers-reduced-motion:reduce){.apps a{transition:none}.apps a:hover{transform:none}}
 
-@media (max-width:700px){
-  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .bento li{min-height:150px}
-  .bento .xl,.bento .full,.bento .pw{grid-column:1/-1;grid-row:auto}
-  .bento .w{grid-column:span 1}
-  .card summary,.xl .card summary{padding:14px 16px 16px}
-  .card .more,.xl .card .more{padding:0 16px 16px}
-  .card img{width:36px;height:36px;border-radius:9px}
-  .xl .card img{width:44px;height:44px;border-radius:11px}
-  .nm{font-size:17px}
-  .xl .nm{font-size:26px}
-  .job,.xl .job{font-size:14px}
-  .full .card summary{flex-direction:column;align-items:stretch;gap:6px;padding:14px 16px 16px}
-  .full .card .top{margin-bottom:12px}
-  .full .nm{font-size:17px;white-space:normal}
-  .full .links{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--rule)}
-}
-@media (prefers-reduced-motion:reduce){.card,.card .go{transition:none}}
-.bento li{align-self:start}
-.bento li:has(.card:not([open])){align-self:stretch}
-.upd{max-width:62ch;margin-top:28px}.upd h3{margin:20px 0 6px}
-.langbar{display:flex;justify-content:flex-end;margin:-8px 0 12px}.langsel{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:999px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.8}
+/* lingua */
+.langbar{display:flex;justify-content:flex-end;padding-top:16px}
+.langsel{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:999px;background:transparent;color:inherit;border:1px solid var(--rule)}
 
-/* schede: la tinta più forte è uno strato del colore dell'app che cambia solo opacità */
-.card{position:relative;isolation:isolate}
-.card::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--c);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease-out)}
-.card:hover::before,.card[open]::before{opacity:.09}
-.card:has(summary:active)::before{opacity:.14}
-.open{transition:transform var(--dur) var(--ease-out)}
-.open:active{transform:translateY(1px)}
-@media (prefers-reduced-motion:reduce){.card::before,.open{transition:none}}
+/* per tutta la troupe: un riquadro pieno di colore per reparto */
+.crew{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.crew li{background:var(--c);color:var(--on-color);border-radius:var(--r);padding:20px;min-height:184px;display:flex;flex-direction:column;transition:transform .3s var(--ease-spring)}
+.crew li:hover{transform:rotate(-1.2deg) translateY(-3px)}
+.crew li:nth-child(even):hover{transform:rotate(1.2deg) translateY(-3px)}
+.crew h3{font:700 30px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;margin:0}
+.crew p{margin:8px 0 0;font-size:15.5px;line-height:1.4;font-weight:500}
+.crew .ics{display:flex;gap:6px;margin-top:auto;padding-top:18px}
+.crew .ics img{width:36px;height:36px;border-radius:9px;box-shadow:0 0 0 2px var(--on-color)}
 
-h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
+/* cose concrete, come adesivi */
+.stick{list-style:none;margin:32px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
+.stick li{padding:14px 20px;border-radius:999px;background:var(--raise);border:1px solid var(--rule);font-size:16px}
+.stick li:nth-child(odd){transform:rotate(-1.5deg)}
+.stick li:nth-child(even){transform:rotate(1.2deg)}
+.stick b{font:700 22px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;margin-right:6px}
+
+/* chiusura */
+.end{margin:clamp(64px,10vw,120px) 0 0;padding:clamp(32px,6vw,64px);border-radius:var(--r);background:var(--raise);border:1px solid var(--rule);text-align:center}
+.end h2{margin:0 auto;max-width:14ch}
+.end .ctas{justify-content:center}
+.end p{color:var(--mute);margin:16px auto 0;max-width:46ch;font-size:15px}
+footer{padding:40px 0 calc(32px + env(safe-area-inset-bottom));color:var(--mute);font-size:14px}
+
+@media (prefers-reduced-motion:reduce){.doc,.doc .t>span,.thread,.open,.crew li{transition:none}.crew li:hover,.crew li:nth-child(even):hover{transform:none}.switch button{animation:none!important}.hit{animation:none}}
 </style>
 </head>
 <body>
-<main>
-  <div class="langbar"><select id="lang" class="langsel" aria-label="Lingua"></select></div>
-  <h1><img class="logo" src="assets/logo.svg" alt="" width="88" height="88">Cinema</h1>
-  <p class="lead" data-t="0">Dieci app per il set, <b>dallo spoglio al montaggio</b>. Gratis, senza account, funzionano offline sul telefono.</p>
-
-  <p class="cta"><a class="open" href="app/"><img src="assets/logo-mark.svg" alt="" width="28" height="28"><span data-t="33">Apri l'app</span><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a><span class="ctanote" data-t="34">Progetti e strumenti in un'unica app da installare sul telefono.</span></p>
-
-  <section id="apps" aria-label="Le app, nell'ordine in cui si usano"></section>
-  <p class="cta again"><a class="open" href="app/"><img src="assets/logo-mark.svg" alt="" width="28" height="28"><span data-t="33">Apri l'app</span><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a><span class="ctanote" data-t="34">Progetti e strumenti in un'unica app da installare sul telefono.</span></p>
-
-  <section class="flow">
+<div class="ribbon" aria-hidden="true">
+  <i style="--c:var(--t-white)"></i><i style="--c:var(--t-teal)"></i><i style="--c:var(--t-green)"></i><i style="--c:var(--t-violet)"></i><i style="--c:var(--t-yellow)"></i><i style="--c:var(--t-blue)"></i><i style="--c:var(--t-orange)"></i><i style="--c:var(--t-pink)"></i><i style="--c:var(--t-red)"></i><i style="--c:var(--t-grey)"></i>
+</div>
+<div class="wrap">
+  <div class="langbar"><select id="lang" class="langsel" aria-label="Lingua" data-a="lang"></select></div>
+  <header class="hero">
     <div>
-      <h2 data-t="1">Si passano i dati</h2>
-      <ul class="chain" aria-label="Il percorso dei dati">
-        <li><span class="c" style="--c:var(--t-white)">Breakdown</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-yellow)">Call Sheet</span></li>
-      </ul>
-      <ul class="chain" aria-label="Dalla preparazione al rapporto">
-        <li><span class="c" style="--c:var(--t-white)">Breakdown</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-teal)">Budget</span></li><li><span class="c" style="--c:var(--t-violet)">Shot List</span></li><li><span class="c" style="--c:var(--t-pink)">Continuity</span></li>
-      </ul>
-      <ul class="chain" aria-label="Sul set">
-        <li><span class="c" style="--c:var(--t-green)">Location</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-yellow)">Call Sheet</span></li><li><span class="c" style="--c:var(--t-blue)">Supervisor</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c" style="--c:var(--t-orange)">Camera</span></li><li><span class="c" style="--c:var(--t-grey)">Report</span></li>
-      </ul>
-      <ul class="chain" aria-label="Dal set al montaggio">
-        <li><span class="c" style="--c:var(--t-blue)">Supervisor</span></li><li><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 2v10M2 7h10"/></svg><span class="c" style="--c:var(--t-red)">Marker</span></li><li><svg viewBox="0 0 28 14" width="28" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h22M18 2l6 5-6 5"/></svg><span class="c dv">DaVinci Resolve</span></li>
-      </ul>
-      <p data-t="2">Una giornata del piano diventa un foglio di convocazione già compilato. Le note di edizione e i marker presi col timecode finiscono sulle clip di DaVinci Resolve, con un CSV o con un prompt per Claude.</p>
+      <div class="lockup"><img src="assets/logo.svg" alt="" width="96" height="96"><p><span>Cinema</span><span class="ps">Production Studio</span></p></div>
+      <h1 data-t="h1">Meno fogli.<br><span class="hl">Più cinema.</span></h1>
+      <p data-t="lede" class="lede">Dieci app per tutta la troupe, dal copione al montaggio. <b>Scrivi una scena una volta: arriva a ogni reparto</b>, aggiornata.</p>
+      <div class="ctas"><a class="open" href="app/"><img src="assets/logo.svg" alt=""><span data-t="open">Apri l'app</span></a><a data-t="who" class="ghost" href="#troupe">Chi la usa</a></div>
+      <span data-t="sub" class="sub">Gratis · senza account · funziona anche senza campo</span>
     </div>
-    <div>
-      <h2 data-t="3">Restano sul telefono</h2>
-      <ul class="facts">
-        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0M3 3l18 18"/></svg><span data-t="4"><b>Offline.</b> Dopo la prima apertura funzionano anche senza campo.</span></li>
-        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span data-t="5"><b>Si installano.</b> Dal browser, come un'app: <a href="#installa">ecco come</a>.</span></li>
-        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span data-t="6"><b>Niente account.</b> I dati restano sul dispositivo; il backup è un file.</span></li>
-        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-t="7"><b>Sette lingue.</b> Italiano, inglese, spagnolo, francese, tedesco, portoghese, cinese.</span></li>
-      </ul>
+
+    <div class="stage" id="stage" data-mode="prima">
+      <div class="switch" role="group" aria-label="Confronto" data-a="cmp">
+        <button data-t="before" type="button" data-m="prima" aria-pressed="true">Di solito</button>
+        <button data-t="with" type="button" data-m="cinema" aria-pressed="false">Con Cinema App</button>
+      </div>
+      <div class="desk" aria-hidden="true">
+        <span class="thread"></span>
+        <div class="doc" style="--i:0;--px:-18px;--py:6px;--pr:-6deg;--c:var(--t-white)"><span class="ico"><span class="old-i">PDF</span><img class="new-i" src="spoglio/icon.svg" alt=""></span><span class="t">
+          <span class="old"><small data-t="o1s">copione_DEF_2.pdf</small><b data-t="o1b">3. INT. CUCINA DELLA NONNA – SERA</b></span>
+          <span class="new"><small data-t="n1s">Breakdown · striscia</small><b data-t="n1b">Scena 3 · Cucina della nonna · sera</b></span></span></div>
+        <div class="doc" style="--i:1;--px:26px;--py:62px;--pr:4deg;--c:var(--t-yellow)"><span class="ico"><span class="old-i">DOC</span><img class="new-i" src="callsheet/icon.svg" alt=""></span><span class="t">
+          <span class="old"><small data-t="o2s">odg_13-12_ok.docx</small><b data-t="o2b">ore 8:00 · sc. 1 – 3 – 6</b></span>
+          <span class="new"><small data-t="n2s">Call Sheet · Giorno 01</small><b data-t="n2b">13 dic · 08:00 · scene 1, 3, 6</b></span></span></div>
+        <div class="doc chat" style="--i:2;--px:-30px;--py:124px;--pr:-3deg;--c:var(--t-violet)"><span class="ico"><span class="old-i">✉</span><img class="new-i" src="shotlist/icon.svg" alt=""></span><span class="t">
+          <span class="old"><small data-t="o3s">chat di produzione</small><b data-t="o3b">chi ha l'ultima versione del piano??</b></span>
+          <span class="new"><small>Shot List · 3A</small><b data-t="n3b">Mezza figura · 50 mm · a mano</b></span></span></div>
+        <div class="doc" style="--i:3;--px:20px;--py:184px;--pr:5deg;--c:var(--t-blue)"><span class="ico"><span class="old-i">✎</span><img class="new-i" src="supervisor/icons/icon-192.png" alt=""></span><span class="t">
+          <span class="old"><small data-t="o4s">rapportino di edizione (carta)</small><b data-t="o4b">3A/2 buona? ricontrollare</b></span>
+          <span class="new"><small>Script Supervisor</small><b data-t="n4b">3A/2 · A001C006 · buona</b></span></span></div>
+        <div class="doc" style="--i:4;--px:-14px;--py:246px;--pr:-5deg;--c:var(--t-orange)"><span class="ico"><span class="old-i">XLS</span><img class="new-i" src="camera/icon.svg" alt=""></span><span class="t">
+          <span class="old"><small>camera_report_v2.xlsx</small><b data-t="o5b">rullo A001 · clip ?</b></span>
+          <span class="new"><small>Camera Report · Cam A</small><b>A001C005 – C008 · T2.8 · ISO 800</b></span></span></div>
+        <div class="doc" style="--i:5;--px:28px;--py:306px;--pr:3deg;--c:var(--t-red)"><span class="ico"><span class="old-i">TXT</span><img class="new-i" src="marker/icon.svg" alt=""></span><span class="t">
+          <span class="old"><small data-t="o6s">note_montaggio.txt</small><b data-t="o6b">sc 3: la buona è la 2… forse</b></span>
+          <span class="new"><small>DaVinci Resolve · marker</small><b data-t="n6b">A001C006 · buona della 3A</b></span></span></div>
+      </div>
+      <p class="cap" aria-live="polite">
+        <span data-t="cap1" class="c-prima"><b>Sei documenti, la stessa scena riscritta in ognuno.</b> Basta un cambio di piano e qualcuno lavora sulla versione vecchia. <span class="hint">Tocca «Con Cinema App» per vedere la differenza.</span></span>
+        <span data-t="cap2" class="c-cinema"><b>Con Cinema App, una scena si scrive una volta.</b> Ogni reparto la ritrova nella sua app, già aggiornata, fino alla clip in montaggio.</span>
+      </p>
+    </div>
+  </header>
+</div>
+
+<div class="wrap">
+  <section aria-labelledby="sw-h">
+    <h2 data-t="sw-h" id="sw-h">La giornata, senza ricopiare</h2>
+    <p data-t="sw-k" class="kick">Quello che oggi si riscrive a mano, qui passa da solo da un'app all'altra.</p>
+    <ul class="swap">
+      <li><span data-t="k1" class="k">Spoglio</span><span data-t="w1" class="was">Copiare le scene una a una in un foglio</span><span class="now"><img src="spoglio/icon.svg" alt=""><span data-t="n1">Incolli il copione: ogni scena diventa una striscia</span></span></li>
+      <li><span data-t="k2" class="k">Ordine del giorno</span><span data-t="w2" class="was">Riscriverlo ogni sera, e rimandarlo a tutti</span><span class="now"><img src="callsheet/icon.svg" alt=""><span data-t="n2">Nasce dalla giornata del piano, già compilato</span></span></li>
+      <li><span data-t="k3" class="k">Sul set</span><span data-t="w3" class="was">Report su carta, da ricopiare a fine giornata</span><span class="now"><img src="supervisor/icons/icon-192.png" alt=""><span data-t="n3">Take segnate sul telefono, anche senza campo</span></span></li>
+      <li><span data-t="k4" class="k">Rapporto</span><span data-t="w4" class="was">Contare scene e take dai fogli di tutti</span><span class="now"><img src="report/icon.svg" alt=""><span data-t="n4">Il rapporto di produzione prende i numeri dal set</span></span></li>
+      <li><span data-t="edit" class="k">Montaggio</span><span data-t="w5" class="was">Cercare le note di edizione tra carte e chat</span><span class="now"><img src="marker/icon.svg" alt=""><span data-t="n5">Le note arrivano sulle clip in DaVinci Resolve</span></span></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="ex-h">
+    <h2 data-t="ex-h" id="ex-h">Esporta come serve</h2>
+    <p data-t="ex-k" class="kick">Ogni app consegna i dati nel formato di chi li riceve: la produzione, il DIT, il montaggio. E con l'AI il set entra direttamente nella timeline.</p>
+    <ul class="fmt">
+      <li style="--c:var(--t-yellow)"><b>PDF</b><span data-t="f-pdf">Call sheet, piano di lavorazione, liste e rapporti impaginati, da stampare o mandare.</span></li>
+      <li style="--c:var(--t-green)"><b>Excel</b><span data-t="f-xls">Il log delle take di Script Supervisor in .xlsx, una riga per ciak.</span></li>
+      <li style="--c:var(--t-teal)"><b>CSV</b><span data-t="f-csv">Budget, location, inquadrature, camera, rapporto e marker per Excel, Numbers o Google Fogli.</span></li>
+      <li style="--c:var(--t-white)"><b>Markdown</b><span data-t="f-md">Note leggibili da una persona e da Claude.</span></li>
+      <li style="--c:var(--t-red)"><b>EDL · FCPXML</b><span data-t="f-edl">Marker con il timecode per DaVinci Resolve e Final Cut.</span></li>
+      <li style="--c:var(--t-grey)"><b>JSON</b><span data-t="f-json">Il backup completo di un progetto, da riaprire su un altro telefono.</span></li>
+    </ul>
+    <div class="ai">
+      <div class="ai-h"><span class="ai-tag">AI</span><h3>Claude + DaVinci Resolve</h3></div>
+      <p data-t="ai-p">Con l'MCP di DaVinci Resolve collegato a Claude, quello che segni sul set arriva sulle clip senza ricopiarlo.</p>
+      <ol class="flow">
+        <li><img src="marker/icon.svg" alt=""><span data-t="fl1"><b>Sul set</b>segni marker con l'ora del giorno e take buone o da rifare.</span></li>
+        <li><img src="supervisor/icons/icon-192.png" alt=""><span data-t="fl2"><b>L'app prepara</b>un prompt o un file .md per Claude, oppure uno script Python per Resolve.</span></li>
+        <li><span class="dv">DV</span><span data-t="fl3"><b>Claude, con l'MCP,</b>mette i marker sulle clip e sincronizza l'audio nel progetto aperto.</span></li>
+      </ol>
     </div>
   </section>
 
-  <section class="flow install" id="installa" aria-labelledby="inst-h">
-    <div class="ih">
-      <h2 id="inst-h" data-t="8">Installarle sul telefono</h2>
-      <p data-t="9">Si installa l'app, non questa pagina: tocca <b>Apri l'app</b> e da lì aggiungila alla schermata Home. Dentro trovi progetti e strumenti; aprila una volta col campo e poi funziona anche offline.</p>
-    </div>
-    <div class="plat">
-      <h3 data-t="10">iPhone e iPad</h3>
-      <ol class="shots" aria-label="iPhone e iPad, quattro passi">
-        <li><div class="ph" aria-hidden="true"><div class="scr app"><b></b><b></b><b></b></div><div class="sbar"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg><span class="url">github.io</span></div></div><p data-t="11">Apri l'app in <b>Safari</b></p></li>
-        <li><div class="ph" aria-hidden="true"><div class="scr app"><b></b><b></b><b></b></div><div class="sbar"><span class="hit"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg></span><span class="url">github.io</span></div></div><p data-t="12">Tocca <b>Condividi</b> (o il menu ···)</p></li>
-        <li><div class="ph" aria-hidden="true"><div class="scr dim"></div><div class="sheet"><span data-t="13">Copia</span><span data-t="14">Aggiungi ai Preferiti</span><span class="hit"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg><span data-t="15">Aggiungi alla schermata Home</span></span></div></div><p data-t="16">Scegli <b>Aggiungi alla schermata Home</b></p></li>
-        <li><div class="ph" aria-hidden="true"><div class="scr home"><i style="--c:var(--t-white)"></i><i style="--c:var(--t-yellow)"></i><i style="--c:var(--t-blue)"></i><i style="--c:var(--t-red)"></i><i></i><i></i><i></i><i class="new"><img src="assets/logo.svg" alt=""></i></div></div><p data-t="17">Tocca <b>Aggiungi</b>: l'app è tra le altre</p></li>
+  <section id="troupe" aria-labelledby="tr-h">
+    <h2 data-t="tr-h" id="tr-h">Una per ogni reparto</h2>
+    <p data-t="tr-k" class="kick">Ognuno apre la sua app. Il progetto è lo stesso per tutti.</p>
+    <ul class="crew">
+      <li style="--c:var(--t-yellow)"><h3 data-t="c1h">Produzione</h3><p data-t="c1p">Piano di lavorazione, budget, convocazioni e rapporto di fine giornata.</p><span class="ics"><img src="spoglio/icon.svg" alt="Breakdown"><img src="budget/icon.svg" alt="Budget"><img src="callsheet/icon.svg" alt="Call Sheet"><img src="report/icon.svg" alt="Production Report"></span></li>
+      <li style="--c:var(--t-violet)"><h3 data-t="c2h">Regia</h3><p data-t="c2p">Le inquadrature di ogni scena e lo storyboard, da stampare per il set.</p><span class="ics"><img src="shotlist/icon.svg" alt="Shot List"></span></li>
+      <li style="--c:var(--t-green)"><h3 data-t="c3h">Location</h3><p data-t="c3p">Sopralluoghi con foto, posizione e stato: candidata, confermata, scartata.</p><span class="ics"><img src="location/icon.svg" alt="Location Scout"></span></li>
+      <li style="--c:var(--t-blue)"><h3 data-t="c4h">Edizione</h3><p data-t="c4p">Ciak, take buone e da rifare, continuità di costumi e trucco.</p><span class="ics"><img src="supervisor/icons/icon-192.png" alt="Script Supervisor"><img src="continuity/icon.svg" alt="Continuity"></span></li>
+      <li style="--c:var(--t-orange)"><h3 data-t="c5h">Camera</h3><p data-t="c5p">Rulli, clip e dati di macchina per ogni take, pronti per il DIT.</p><span class="ics"><img src="camera/icon.svg" alt="Camera Report"></span></li>
+      <li style="--c:var(--t-red)"><h3 data-t="edit">Montaggio</h3><p data-t="c6p">Marker con il timecode e le note del set direttamente sulle clip.</p><span class="ics"><img src="marker/icon.svg" alt="Marker"></span></li>
+    </ul>
+  </section>
+
+  <section id="le-app" aria-labelledby="ap-h">
+    <h2 data-t="ap-h" id="ap-h">Le dieci app</h2>
+    <p data-t="ap-k" class="kick">Nell'ordine del lavoro, dallo spoglio al montaggio. Tocca una scheda per aprire l'app.</p>
+    <ol class="apps" id="apps"></ol>
+  </section>
+
+  <section aria-labelledby="ok-h">
+    <h2 data-t="ok-h" id="ok-h">Niente da firmare</h2>
+    <ul class="stick">
+      <li data-t="s1"><b>Gratis</b>nessun abbonamento</li>
+      <li data-t="s2"><b>Senza account</b>i dati restano sul telefono</li>
+      <li data-t="s3"><b>Offline</b>anche in aperta campagna</li>
+      <li data-t="s4"><b>7 lingue</b>per troupe internazionali</li>
+      <li data-t="s5"><b>Si installa</b>dal browser, come un'app</li>
+    </ul>
+  </section>
+
+  <section id="installa" aria-labelledby="in-h">
+    <h2 data-t="in-h" id="in-h">Sul telefono in quattro tocchi</h2>
+    <p data-t="in-k" class="kick">Si installa l'app, non questa pagina: tocca <b>Apri l'app</b> e da lì aggiungila alla schermata Home. Aprila una volta col campo, poi funziona anche offline.</p>
+    <div class="plats">
+      <div class="plat">
+      <h3 data-t="ios-h">iPhone e iPad</h3>
+      <ol class="shots" aria-label="iPhone e iPad, quattro passi" data-a="ios">
+        <li><div class="ph" aria-hidden="true"><div class="scr app"><b></b><b></b><b></b></div><div class="sbar"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg><span class="url">github.io</span></div></div><p data-t="i1">Apri l'app in <b>Safari</b></p></li>
+        <li><div class="ph" aria-hidden="true"><div class="scr app"><b></b><b></b><b></b></div><div class="sbar"><span class="hit"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg></span><span class="url">github.io</span></div></div><p data-t="i2">Tocca <b>Condividi</b> (o il menu ···)</p></li>
+        <li><div class="ph" aria-hidden="true"><div class="scr dim"></div><div class="sheet"><span data-t="m-copy">Copia</span><span data-t="m-fav">Aggiungi ai Preferiti</span><span class="hit"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg><span data-t="m-home">Aggiungi alla schermata Home</span></span></div></div><p data-t="i3">Scegli <b>Aggiungi alla schermata Home</b></p></li>
+        <li><div class="ph" aria-hidden="true"><div class="scr home"><i style="--c:var(--t-white)"></i><i style="--c:var(--t-yellow)"></i><i style="--c:var(--t-blue)"></i><i style="--c:var(--t-red)"></i><i></i><i></i><i></i><i class="new"><img src="assets/logo.svg" alt=""></i></div></div><p data-t="i4">Tocca <b>Aggiungi</b>: l'app è tra le altre</p></li>
       </ol>
     </div>
-    <div class="plat">
+      <div class="plat">
       <h3>Android</h3>
-      <ol class="shots" aria-label="Android, quattro passi">
-        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="kb" aria-hidden="true">⋮</span></div><div class="scr app"><b></b><b></b><b></b></div></div><p data-t="18">Apri l'app in <b>Chrome</b></p></li>
-        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="hit"><span class="kb" aria-hidden="true">⋮</span></span></div><div class="scr app"><b></b><b></b><b></b></div></div><p data-t="19">Tocca il menu <b>⋮</b></p></li>
-        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="kb" aria-hidden="true">⋮</span></div><div class="scr dim"></div><div class="menu"><span data-t="20">Nuova scheda</span><span data-t="21">Cronologia</span><span class="hit" data-t="22">Installa app</span><span data-t="23">Impostazioni</span></div></div><p data-t="24">Scegli <b>Installa app</b> (o Aggiungi a schermata Home)</p></li>
-        <li><div class="ph" aria-hidden="true"><div class="scr home"><i style="--c:var(--t-white)"></i><i style="--c:var(--t-yellow)"></i><i style="--c:var(--t-blue)"></i><i style="--c:var(--t-red)"></i><i></i><i></i><i></i><i class="new"><img src="assets/logo.svg" alt=""></i></div></div><p data-t="25">Conferma con <b>Installa</b></p></li>
+      <ol class="shots" aria-label="Android, quattro passi" data-a="and">
+        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="kb" aria-hidden="true">⋮</span></div><div class="scr app"><b></b><b></b><b></b></div></div><p data-t="a1">Apri l'app in <b>Chrome</b></p></li>
+        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="hit"><span class="kb" aria-hidden="true">⋮</span></span></div><div class="scr app"><b></b><b></b><b></b></div></div><p data-t="a2">Tocca il menu <b>⋮</b></p></li>
+        <li><div class="ph" aria-hidden="true"><div class="tbar"><span class="url">github.io</span><span class="kb" aria-hidden="true">⋮</span></div><div class="scr dim"></div><div class="menu"><span data-t="m-new">Nuova scheda</span><span data-t="m-hist">Cronologia</span><span data-t="m-inst" class="hit">Installa app</span><span data-t="m-set">Impostazioni</span></div></div><p data-t="a3">Scegli <b>Installa app</b> (o Aggiungi a schermata Home)</p></li>
+        <li><div class="ph" aria-hidden="true"><div class="scr home"><i style="--c:var(--t-white)"></i><i style="--c:var(--t-yellow)"></i><i style="--c:var(--t-blue)"></i><i style="--c:var(--t-red)"></i><i></i><i></i><i></i><i class="new"><img src="assets/logo.svg" alt=""></i></div></div><p data-t="a4">Conferma con <b>Installa</b></p></li>
       </ol>
     </div>
-    <div class="upd">
-      <h3 data-t="26">Dove funzionano</h3>
-      <p data-t="27">Su telefono, iPad e computer (Safari, Chrome, Edge), in sette lingue: italiano, inglese, spagnolo, francese, tedesco, portoghese e cinese. La lingua si cambia dentro ogni app.</p>
-      <h3 data-t="28">Aggiornarle</h3>
-      <p data-t="29">Si aggiornano da sole: quando apri un'app con il campo, scarica la versione nuova. Se vedi ancora quella vecchia, chiudila del tutto (scorri via la sua finestra dalle app aperte) e riaprila. Non serve reinstallarla e i dati restano sul telefono.</p>
     </div>
+    <p data-t="upd" class="upd"><b>Si aggiornano da sole.</b> Quando apri un'app col campo scarica la versione nuova. Se vedi ancora quella vecchia, chiudila dalle app aperte e riaprila: i dati restano sul telefono.</p>
   </section>
-</main>
-<footer>
-  <span class="by">Mario Mele · NOOR</span>
-  <a href="https://github.com/mariomele/cinema" data-t="30">Codice su GitHub</a>
-</footer>
+
+  <div class="end">
+    <h2 data-t="end-h">Il prossimo set comincia qui</h2>
+    <div class="ctas"><a class="open" href="app/"><img src="assets/logo.svg" alt=""><span data-t="open">Apri l'app</span></a></div>
+    <p data-t="end-p">Dentro trovi un progetto d'esempio già pronto, «I pomodori della nonna»: tutte le app, già collegate tra loro. Da installare è l'app che si apre da qui: <a href="#installa">ecco come</a>.</p>
+  </div>
+  <footer><span>Mario Mele · NOOR</span> · <a data-t="gh" href="https://github.com/mariomele/cinema">Codice su GitHub</a></footer>
+</div>
 <script src="assets/apps.js"></script>
 <script>
 {
-  // Per aggiungere una nuova app: crea la sua cartella nel repo e aggiungi una riga qui (nell'ordine del lavoro).
-  const LAYOUT = {"spoglio": {"size": "xl", "links": ["Budget", "Shot List", "Continuity", "Call Sheet", "Report"], "dir": "out"}, "shotlist": {"size": "w"}, "supervisor": {"size": "xl", "links": ["Camera Report", "Report", "DaVinci Resolve"], "dir": "out"}, "marker": {"size": "pw"}, "report": {"size": "full", "links": ["Breakdown", "Supervisor"], "dir": "in"}};
-  const APPS = CINEMA_APPS.map(a => ({...a, job: a.job.it, ...LAYOUT[a.id]}));
+  // presentazione in 7 lingue: l'italiano è nell'HTML, le altre lingue qui per chiave (data-t testo, data-a etichetta); la scelta è condivisa con le app (cinema-lang)
+  const D = {"en": {"@lang": "Language", "@cmp": "Comparison", "@ios": "iPhone and iPad, four steps", "@and": "Android, four steps", "h1": "Less paper.<br><span class=\"hl\">More cinema.</span>", "lede": "Ten apps for the whole crew, from script to edit. <b>Write a scene once: it reaches every department</b>, up to date.", "open": "Open the app", "who": "Who it's for", "sub": "Free · no account · works without signal", "before": "Usually", "with": "With Cinema App", "o1s": "script_FINAL_2.pdf", "o1b": "3. INT. GRANDMA'S KITCHEN – EVENING", "n1s": "Breakdown · strip", "n1b": "Scene 3 · Grandma's kitchen · evening", "o2s": "callsheet_12-13_ok.docx", "o2b": "8:00 am · sc. 1 – 3 – 6", "n2s": "Call Sheet · Day 01", "n2b": "Dec 13 · 08:00 · scenes 1, 3, 6", "o3s": "production chat", "o3b": "who has the latest schedule??", "n3b": "Medium shot · 50 mm · handheld", "o4s": "script notes (paper)", "o4b": "3A/2 good? check again", "n4b": "3A/2 · A001C006 · good", "o5b": "roll A001 · clip ?", "o6s": "edit_notes.txt", "o6b": "sc 3: the good one is take 2… maybe", "n6b": "A001C006 · good take of 3A", "cap1": "<b>Six documents, the same scene rewritten in each.</b> One schedule change and someone is working from the old version. <span class=\"hint\">Tap “With Cinema App” to see the difference.</span>", "cap2": "<b>With Cinema App, a scene is written once.</b> Every department finds it in its own app, already up to date, all the way to the clip in the edit.", "sw-h": "The day, with no copying out", "sw-k": "What gets rewritten by hand today moves on its own here, from one app to the next.", "k1": "Breakdown", "w1": "Copying scenes one by one into a spreadsheet", "n1": "Paste the script: every scene becomes a strip", "k2": "Call sheet", "w2": "Rewriting it every night and sending it to everyone again", "n2": "It comes from the schedule day, already filled in", "k3": "On set", "w3": "Paper reports to copy out at wrap", "n3": "Takes logged on the phone, even without signal", "k4": "Report", "w4": "Counting scenes and takes from everyone's sheets", "n4": "The production report takes its numbers from set", "edit": "Editing", "w5": "Hunting for script notes in papers and chats", "n5": "Notes land on the clips in DaVinci Resolve", "ex-h": "Export the way you need", "ex-k": "Every app hands over its data in the format of whoever receives it: production, the DIT, the edit. And with AI, the set goes straight into the timeline.", "f-pdf": "Call sheets, schedules, lists and reports laid out to print or send.", "f-xls": "The Script Supervisor take log in .xlsx, one row per slate.", "f-csv": "Budget, locations, shots, camera, report and markers for Excel, Numbers or Google Sheets.", "f-md": "Notes readable by a person and by Claude.", "f-edl": "Timecoded markers for DaVinci Resolve and Final Cut.", "f-json": "A full project backup, to reopen on another phone.", "ai-p": "With the DaVinci Resolve MCP connected to Claude, what you log on set reaches the clips without being copied out.", "fl1": "<b>On set</b>you mark time-of-day markers and takes that are good or need redoing.", "fl2": "<b>The app prepares</b>a prompt or an .md file for Claude, or a Python script for Resolve.", "fl3": "<b>Claude, through the MCP,</b>puts the markers on the clips and syncs the audio in the open project.", "tr-h": "One for every department", "tr-k": "Everyone opens their own app. The project is the same for all.", "c1h": "Production", "c1p": "Shooting schedule, budget, call times and the end-of-day report.", "c2h": "Directing", "c2p": "The shots for every scene and the storyboard, to print for set.", "c3h": "Locations", "c3p": "Scouting with photos, position and status: candidate, confirmed, rejected.", "c4h": "Script", "c4p": "Slates, good takes and retakes, costume and make-up continuity.", "c5h": "Camera", "c5p": "Rolls, clips and camera data for every take, ready for the DIT.", "c6p": "Timecoded markers and set notes right on the clips.", "ap-h": "The ten apps", "ap-k": "In the order of the work, from breakdown to edit. Tap a card to open the app.", "ok-h": "Nothing to sign", "s1": "<b>Free</b>no subscription", "s2": "<b>No account</b>data stays on your phone", "s3": "<b>Offline</b>even out in the countryside", "s4": "<b>7 languages</b>for international crews", "s5": "<b>Installs</b>from the browser, like an app", "in-h": "On your phone in four taps", "in-k": "You install the app, not this page: tap <b>Open the app</b> and add it to your Home Screen from there. Open it once with signal, then it works offline too.", "ios-h": "iPhone and iPad", "i1": "Open the app in <b>Safari</b>", "i2": "Tap <b>Share</b> (or the ··· menu)", "m-copy": "Copy", "m-fav": "Add to Favorites", "m-home": "Add to Home Screen", "i3": "Choose <b>Add to Home Screen</b>", "i4": "Tap <b>Add</b>: the app sits with the others", "a1": "Open the app in <b>Chrome</b>", "a2": "Tap the <b>⋮</b> menu", "m-new": "New tab", "m-hist": "History", "m-inst": "Install app", "m-set": "Settings", "a3": "Choose <b>Install app</b> (or Add to Home screen)", "a4": "Confirm with <b>Install</b>", "upd": "<b>They update themselves.</b> When you open an app with signal, it downloads the new version. If you still see the old one, close it from your open apps and reopen it: your data stays on the phone.", "end-h": "Your next shoot starts here", "end-p": "Inside there's a ready-made example project, “I pomodori della nonna”: all the apps, already linked together. What you install is the app that opens from here: <a href=\"#installa\">here's how</a>.", "gh": "Code on GitHub"}, "es": {"@lang": "Idioma", "@cmp": "Comparación", "@ios": "iPhone y iPad, cuatro pasos", "@and": "Android, cuatro pasos", "h1": "Menos papeles.<br><span class=\"hl\">Más cine.</span>", "lede": "Diez apps para todo el equipo, del guion al montaje. <b>Escribe una escena una vez: llega a cada departamento</b>, actualizada.", "open": "Abrir la app", "who": "Quién la usa", "sub": "Gratis · sin cuenta · funciona sin cobertura", "before": "Lo habitual", "with": "Con Cinema App", "o1s": "guion_DEF_2.pdf", "o1b": "3. INT. COCINA DE LA ABUELA – ATARDECER", "n1s": "Breakdown · tira", "n1b": "Escena 3 · Cocina de la abuela · tarde", "o2s": "orden_13-12_ok.docx", "o2b": "8:00 h · esc. 1 – 3 – 6", "n2s": "Call Sheet · Día 01", "n2b": "13 dic · 08:00 · escenas 1, 3, 6", "o3s": "chat de producción", "o3b": "¿¿quién tiene la última versión del plan??", "n3b": "Plano medio · 50 mm · cámara en mano", "o4s": "parte de continuidad (papel)", "o4b": "3A/2 ¿buena? revisar", "n4b": "3A/2 · A001C006 · buena", "o5b": "rollo A001 · clip ?", "o6s": "notas_montaje.txt", "o6b": "esc 3: la buena es la 2… quizá", "n6b": "A001C006 · buena de la 3A", "cap1": "<b>Seis documentos, la misma escena reescrita en cada uno.</b> Basta un cambio de plan y alguien trabaja con la versión vieja. <span class=\"hint\">Toca «Con Cinema App» para ver la diferencia.</span>", "cap2": "<b>Con Cinema App, una escena se escribe una vez.</b> Cada departamento la encuentra en su app, ya actualizada, hasta el clip en el montaje.", "sw-h": "La jornada, sin copiar a mano", "sw-k": "Lo que hoy se reescribe a mano, aquí pasa solo de una app a otra.", "k1": "Desglose", "w1": "Copiar las escenas una a una en una hoja", "n1": "Pegas el guion: cada escena se vuelve una tira", "k2": "Orden del día", "w2": "Reescribirla cada noche y reenviarla a todos", "n2": "Nace del día del plan, ya rellenada", "k3": "En el set", "w3": "Partes en papel, para pasar a limpio al final del día", "n3": "Tomas anotadas en el móvil, incluso sin cobertura", "k4": "Parte", "w4": "Contar escenas y tomas en las hojas de todos", "n4": "El parte de producción toma los números del set", "edit": "Montaje", "w5": "Buscar las notas de continuidad entre papeles y chats", "n5": "Las notas llegan a los clips en DaVinci Resolve", "ex-h": "Exporta como necesites", "ex-k": "Cada app entrega los datos en el formato de quien los recibe: producción, el DIT, montaje. Y con la IA el set entra directamente en la línea de tiempo.", "f-pdf": "Órdenes del día, plan de rodaje, listas y partes maquetados, para imprimir o enviar.", "f-xls": "El registro de tomas de Script Supervisor en .xlsx, una fila por claqueta.", "f-csv": "Presupuesto, localizaciones, planos, cámara, parte y marcadores para Excel, Numbers o Hojas de cálculo de Google.", "f-md": "Notas legibles por una persona y por Claude.", "f-edl": "Marcadores con timecode para DaVinci Resolve y Final Cut.", "f-json": "La copia completa de un proyecto, para abrirla en otro móvil.", "ai-p": "Con el MCP de DaVinci Resolve conectado a Claude, lo que anotas en el set llega a los clips sin copiarlo.", "fl1": "<b>En el set</b>marcas con la hora del día y tomas buenas o por repetir.", "fl2": "<b>La app prepara</b>un prompt o un archivo .md para Claude, o un script Python para Resolve.", "fl3": "<b>Claude, con el MCP,</b>pone los marcadores en los clips y sincroniza el audio en el proyecto abierto.", "tr-h": "Una para cada departamento", "tr-k": "Cada uno abre su app. El proyecto es el mismo para todos.", "c1h": "Producción", "c1p": "Plan de rodaje, presupuesto, citaciones y parte de fin de jornada.", "c2h": "Dirección", "c2p": "Los planos de cada escena y el storyboard, para imprimir para el set.", "c3h": "Localizaciones", "c3p": "Localizaciones con fotos, ubicación y estado: candidata, confirmada, descartada.", "c4h": "Continuidad", "c4p": "Claquetas, tomas buenas y por repetir, raccord de vestuario y maquillaje.", "c5h": "Cámara", "c5p": "Rollos, clips y datos de cámara de cada toma, listos para el DIT.", "c6p": "Marcadores con timecode y las notas del set directamente en los clips.", "ap-h": "Las diez apps", "ap-k": "En el orden del trabajo, del desglose al montaje. Toca una ficha para abrir la app.", "ok-h": "Nada que firmar", "s1": "<b>Gratis</b>sin suscripción", "s2": "<b>Sin cuenta</b>los datos se quedan en el móvil", "s3": "<b>Sin conexión</b>incluso en pleno campo", "s4": "<b>7 idiomas</b>para equipos internacionales", "s5": "<b>Se instala</b>desde el navegador, como una app", "in-h": "En el móvil en cuatro toques", "in-k": "Se instala la app, no esta página: toca <b>Abrir la app</b> y desde allí añádela a la pantalla de inicio. Ábrela una vez con cobertura y después funciona también sin conexión.", "ios-h": "iPhone y iPad", "i1": "Abre la app en <b>Safari</b>", "i2": "Toca <b>Compartir</b> (o el menú ···)", "m-copy": "Copiar", "m-fav": "Añadir a Favoritos", "m-home": "Añadir a pantalla de inicio", "i3": "Elige <b>Añadir a pantalla de inicio</b>", "i4": "Toca <b>Añadir</b>: la app está con las demás", "a1": "Abre la app en <b>Chrome</b>", "a2": "Toca el menú <b>⋮</b>", "m-new": "Nueva pestaña", "m-hist": "Historial", "m-inst": "Instalar app", "m-set": "Configuración", "a3": "Elige <b>Instalar app</b> (o Añadir a pantalla de inicio)", "a4": "Confirma con <b>Instalar</b>", "upd": "<b>Se actualizan solas.</b> Cuando abres una app con cobertura, descarga la versión nueva. Si aún ves la vieja, ciérrala desde las apps abiertas y vuelve a abrirla: los datos se quedan en el móvil.", "end-h": "El próximo rodaje empieza aquí", "end-p": "Dentro encontrarás un proyecto de ejemplo ya listo, «I pomodori della nonna»: todas las apps, ya conectadas entre sí. Lo que se instala es la app que se abre desde aquí: <a href=\"#installa\">así se hace</a>.", "gh": "Código en GitHub"}, "fr": {"@lang": "Langue", "@cmp": "Comparaison", "@ios": "iPhone et iPad, quatre étapes", "@and": "Android, quatre étapes", "h1": "Moins de papier.<br><span class=\"hl\">Plus de cinéma.</span>", "lede": "Dix apps pour toute l'équipe, du scénario au montage. <b>Écrivez une scène une fois : elle arrive à chaque département</b>, à jour.", "open": "Ouvrir l'app", "who": "Pour qui", "sub": "Gratuit · sans compte · fonctionne sans réseau", "before": "D'habitude", "with": "Avec Cinema App", "o1s": "scenario_DEF_2.pdf", "o1b": "3. INT. CUISINE DE MAMIE – SOIR", "n1s": "Breakdown · bande", "n1b": "Scène 3 · Cuisine de mamie · soir", "o2s": "feuille_13-12_ok.docx", "o2b": "8 h 00 · sc. 1 – 3 – 6", "n2s": "Call Sheet · Jour 01", "n2b": "13 déc. · 08:00 · scènes 1, 3, 6", "o3s": "chat de production", "o3b": "qui a la dernière version du plan ??", "n3b": "Plan taille · 50 mm · à l'épaule", "o4s": "rapport de scripte (papier)", "o4b": "3A/2 bonne ? à revérifier", "n4b": "3A/2 · A001C006 · bonne", "o5b": "bobine A001 · clip ?", "o6s": "notes_montage.txt", "o6b": "sc 3 : la bonne, c'est la 2… peut-être", "n6b": "A001C006 · bonne de la 3A", "cap1": "<b>Six documents, la même scène réécrite dans chacun.</b> Un changement de plan suffit, et quelqu'un travaille sur l'ancienne version. <span class=\"hint\">Touchez « Avec Cinema App » pour voir la différence.</span>", "cap2": "<b>Avec Cinema App, une scène s'écrit une fois.</b> Chaque département la retrouve dans son app, déjà à jour, jusqu'au clip au montage.", "sw-h": "La journée, sans recopier", "sw-k": "Ce qu'on réécrit aujourd'hui à la main passe ici tout seul d'une app à l'autre.", "k1": "Dépouillement", "w1": "Recopier les scènes une à une dans un tableau", "n1": "Vous collez le scénario : chaque scène devient une bande", "k2": "Feuille de service", "w2": "La réécrire chaque soir et la renvoyer à tous", "n2": "Elle naît de la journée du plan, déjà remplie", "k3": "Sur le plateau", "w3": "Rapports papier, à recopier en fin de journée", "n3": "Prises notées sur le téléphone, même sans réseau", "k4": "Rapport", "w4": "Compter scènes et prises sur les feuilles de chacun", "n4": "Le rapport de production prend les chiffres du plateau", "edit": "Montage", "w5": "Chercher les notes de la scripte entre papiers et chats", "n5": "Les notes arrivent sur les clips dans DaVinci Resolve", "ex-h": "Exportez comme il faut", "ex-k": "Chaque app livre les données dans le format de celui qui les reçoit : la production, le DIT, le montage. Et avec l'IA, le plateau entre directement dans la timeline.", "f-pdf": "Feuilles de service, plan de travail, listes et rapports mis en page, à imprimer ou envoyer.", "f-xls": "Le journal des prises de Script Supervisor en .xlsx, une ligne par clap.", "f-csv": "Budget, décors, plans, caméra, rapport et marqueurs pour Excel, Numbers ou Google Sheets.", "f-md": "Des notes lisibles par une personne et par Claude.", "f-edl": "Marqueurs avec timecode pour DaVinci Resolve et Final Cut.", "f-json": "La sauvegarde complète d'un projet, à rouvrir sur un autre téléphone.", "ai-p": "Avec le MCP de DaVinci Resolve relié à Claude, ce que vous notez sur le plateau arrive sur les clips sans le recopier.", "fl1": "<b>Sur le plateau</b>vous posez des marqueurs à l'heure du jour et notez les prises bonnes ou à refaire.", "fl2": "<b>L'app prépare</b>un prompt ou un fichier .md pour Claude, ou un script Python pour Resolve.", "fl3": "<b>Claude, avec le MCP,</b>place les marqueurs sur les clips et synchronise le son dans le projet ouvert.", "tr-h": "Une pour chaque département", "tr-k": "Chacun ouvre son app. Le projet est le même pour tous.", "c1h": "Production", "c1p": "Plan de travail, budget, convocations et rapport de fin de journée.", "c2h": "Réalisation", "c2p": "Les plans de chaque scène et le storyboard, à imprimer pour le plateau.", "c3h": "Décors", "c3p": "Repérages avec photos, position et statut : candidat, confirmé, écarté.", "c4h": "Scripte", "c4p": "Claps, prises bonnes et à refaire, raccords costumes et maquillage.", "c5h": "Caméra", "c5p": "Bobines, clips et données caméra pour chaque prise, prêts pour le DIT.", "c6p": "Des marqueurs avec timecode et les notes du plateau directement sur les clips.", "ap-h": "Les dix apps", "ap-k": "Dans l'ordre du travail, du dépouillement au montage. Touchez une fiche pour ouvrir l'app.", "ok-h": "Rien à signer", "s1": "<b>Gratuit</b>sans abonnement", "s2": "<b>Sans compte</b>les données restent sur le téléphone", "s3": "<b>Hors ligne</b>même en pleine campagne", "s4": "<b>7 langues</b>pour les équipes internationales", "s5": "<b>S'installe</b>depuis le navigateur, comme une app", "in-h": "Sur le téléphone en quatre gestes", "in-k": "On installe l'app, pas cette page : touchez <b>Ouvrir l'app</b> puis, de là, ajoutez-la à l'écran d'accueil. Ouvrez-la une fois avec du réseau, ensuite elle fonctionne aussi hors ligne.", "ios-h": "iPhone et iPad", "i1": "Ouvrez l'app dans <b>Safari</b>", "i2": "Touchez <b>Partager</b> (ou le menu ···)", "m-copy": "Copier", "m-fav": "Ajouter aux favoris", "m-home": "Sur l'écran d'accueil", "i3": "Choisissez <b>Sur l'écran d'accueil</b>", "i4": "Touchez <b>Ajouter</b> : l'app est avec les autres", "a1": "Ouvrez l'app dans <b>Chrome</b>", "a2": "Touchez le menu <b>⋮</b>", "m-new": "Nouvel onglet", "m-hist": "Historique", "m-inst": "Installer l'app", "m-set": "Paramètres", "a3": "Choisissez <b>Installer l'app</b> (ou Ajouter à l'écran d'accueil)", "a4": "Confirmez avec <b>Installer</b>", "upd": "<b>Elles se mettent à jour toutes seules.</b> Quand vous ouvrez une app avec du réseau, elle télécharge la nouvelle version. Si vous voyez encore l'ancienne, fermez-la depuis les apps ouvertes et rouvrez-la : les données restent sur le téléphone.", "end-h": "Le prochain tournage commence ici", "end-p": "À l'intérieur, un projet d'exemple déjà prêt, « I pomodori della nonna » : toutes les apps, déjà reliées entre elles. Ce qu'on installe, c'est l'app qui s'ouvre d'ici : <a href=\"#installa\">voici comment</a>.", "gh": "Code sur GitHub"}, "de": {"@lang": "Sprache", "@cmp": "Vergleich", "@ios": "iPhone und iPad, vier Schritte", "@and": "Android, vier Schritte", "h1": "Weniger Zettel.<br><span class=\"hl\">Mehr Kino.</span>", "lede": "Zehn Apps für die ganze Crew, vom Drehbuch bis zum Schnitt. <b>Schreib eine Szene einmal: Sie erreicht jede Abteilung</b>, immer aktuell.", "open": "App öffnen", "who": "Für wen", "sub": "Kostenlos · ohne Konto · funktioniert ohne Netz", "before": "Normalerweise", "with": "Mit Cinema App", "o1s": "drehbuch_FINAL_2.pdf", "o1b": "3. INNEN. OMAS KÜCHE – ABEND", "n1s": "Breakdown · Streifen", "n1b": "Szene 3 · Omas Küche · Abend", "o2s": "dispo_13-12_ok.docx", "o2b": "8:00 Uhr · Sz. 1 – 3 – 6", "n2s": "Call Sheet · Tag 01", "n2b": "13. Dez. · 08:00 · Szenen 1, 3, 6", "o3s": "Produktions-Chat", "o3b": "wer hat den neuesten Drehplan??", "n3b": "Halbnahe · 50 mm · Handkamera", "o4s": "Script-Bericht (Papier)", "o4b": "3A/2 gut? nochmal prüfen", "n4b": "3A/2 · A001C006 · gut", "o5b": "Rolle A001 · Clip ?", "o6s": "schnitt_notizen.txt", "o6b": "Sz 3: die gute ist die 2… vielleicht", "n6b": "A001C006 · guter Take von 3A", "cap1": "<b>Sechs Dokumente, dieselbe Szene in jedem neu geschrieben.</b> Eine Planänderung, und schon arbeitet jemand mit der alten Version. <span class=\"hint\">Tippe auf „Mit Cinema App“, um den Unterschied zu sehen.</span>", "cap2": "<b>Mit Cinema App schreibst du eine Szene einmal.</b> Jede Abteilung findet sie in ihrer App, schon aktuell, bis zum Clip im Schnitt.", "sw-h": "Der Drehtag, ohne Abschreiben", "sw-k": "Was heute von Hand abgeschrieben wird, wandert hier von selbst von App zu App.", "k1": "Drehbuchauszug", "w1": "Szenen einzeln in eine Tabelle abschreiben", "n1": "Drehbuch einfügen: Jede Szene wird ein Streifen", "k2": "Tagesdisposition", "w2": "Jeden Abend neu schreiben und an alle schicken", "n2": "Entsteht aus dem Drehtag im Plan, schon ausgefüllt", "k3": "Am Set", "w3": "Berichte auf Papier, abends abzutippen", "n3": "Takes am Handy notiert, auch ohne Netz", "k4": "Tagesbericht", "w4": "Szenen und Takes aus allen Zetteln zusammenzählen", "n4": "Der Produktionsbericht holt die Zahlen vom Set", "edit": "Schnitt", "w5": "Script-Notizen zwischen Zetteln und Chats suchen", "n5": "Die Notizen landen auf den Clips in DaVinci Resolve", "ex-h": "Exportieren, wie du es brauchst", "ex-k": "Jede App liefert die Daten im Format dessen, der sie bekommt: Produktion, DIT, Schnitt. Und mit KI landet das Set direkt in der Timeline.", "f-pdf": "Dispos, Drehplan, Listen und Berichte im Layout, zum Drucken oder Verschicken.", "f-xls": "Das Take-Log von Script Supervisor als .xlsx, eine Zeile pro Klappe.", "f-csv": "Budget, Motive, Einstellungen, Kamera, Bericht und Marker für Excel, Numbers oder Google Tabellen.", "f-md": "Notizen, die ein Mensch und Claude lesen können.", "f-edl": "Marker mit Timecode für DaVinci Resolve und Final Cut.", "f-json": "Das komplette Backup eines Projekts, zum Öffnen auf einem anderen Handy.", "ai-p": "Ist das DaVinci-Resolve-MCP mit Claude verbunden, landet, was du am Set notierst, ohne Abschreiben auf den Clips.", "fl1": "<b>Am Set</b>setzt du Marker mit Tageszeit und markierst gute Takes oder Wiederholungen.", "fl2": "<b>Die App bereitet vor:</b>einen Prompt oder eine .md-Datei für Claude oder ein Python-Skript für Resolve.", "fl3": "<b>Claude setzt über das MCP</b>die Marker auf die Clips und synchronisiert den Ton im offenen Projekt.", "tr-h": "Eine für jede Abteilung", "tr-k": "Jeder öffnet seine App. Das Projekt ist für alle dasselbe.", "c1h": "Produktion", "c1p": "Drehplan, Budget, Dispos und Tagesbericht.", "c2h": "Regie", "c2p": "Die Einstellungen jeder Szene und das Storyboard, zum Ausdrucken fürs Set.", "c3h": "Motive", "c3p": "Motivsuche mit Fotos, Standort und Status: Kandidat, bestätigt, verworfen.", "c4h": "Script", "c4p": "Klappen, gute Takes und Wiederholungen, Anschluss bei Kostüm und Maske.", "c5h": "Kamera", "c5p": "Rollen, Clips und Kameradaten zu jedem Take, bereit für den DIT.", "c6p": "Marker mit Timecode und die Notizen vom Set direkt auf den Clips.", "ap-h": "Die zehn Apps", "ap-k": "In der Reihenfolge der Arbeit, vom Drehbuchauszug bis zum Schnitt. Tippe auf eine Karte, um die App zu öffnen.", "ok-h": "Nichts zu unterschreiben", "s1": "<b>Kostenlos</b>kein Abo", "s2": "<b>Ohne Konto</b>die Daten bleiben auf dem Handy", "s3": "<b>Offline</b>auch mitten auf dem Land", "s4": "<b>7 Sprachen</b>für internationale Crews", "s5": "<b>Installierbar</b>aus dem Browser, wie eine App", "in-h": "In vier Tipps aufs Handy", "in-k": "Installiert wird die App, nicht diese Seite: Tippe auf <b>App öffnen</b> und füge sie dort zum Home-Bildschirm hinzu. Einmal mit Netz öffnen, danach läuft sie auch offline.", "ios-h": "iPhone und iPad", "i1": "Öffne die App in <b>Safari</b>", "i2": "Tippe auf <b>Teilen</b> (oder das Menü ···)", "m-copy": "Kopieren", "m-fav": "Zu Favoriten", "m-home": "Zum Home-Bildschirm", "i3": "Wähle <b>Zum Home-Bildschirm</b>", "i4": "Tippe auf <b>Hinzufügen</b>: Die App ist bei den anderen", "a1": "Öffne die App in <b>Chrome</b>", "a2": "Tippe auf das Menü <b>⋮</b>", "m-new": "Neuer Tab", "m-hist": "Verlauf", "m-inst": "App installieren", "m-set": "Einstellungen", "a3": "Wähle <b>App installieren</b> (oder Zum Startbildschirm hinzufügen)", "a4": "Bestätige mit <b>Installieren</b>", "upd": "<b>Sie aktualisieren sich selbst.</b> Öffnest du eine App mit Netz, lädt sie die neue Version. Siehst du noch die alte, schließe sie in den offenen Apps und öffne sie neu: Die Daten bleiben auf dem Handy.", "end-h": "Der nächste Dreh beginnt hier", "end-p": "Drinnen wartet ein fertiges Beispielprojekt, „I pomodori della nonna“: alle Apps, schon miteinander verbunden. Installiert wird die App, die sich von hier öffnet: <a href=\"#installa\">so geht’s</a>.", "gh": "Code auf GitHub"}, "pt": {"@lang": "Língua", "@cmp": "Comparação", "@ios": "iPhone e iPad, quatro passos", "@and": "Android, quatro passos", "h1": "Menos papel.<br><span class=\"hl\">Mais cinema.</span>", "lede": "Dez apps para toda a equipa, do guião à montagem. <b>Escreves uma cena uma vez: chega a cada departamento</b>, atualizada.", "open": "Abrir a app", "who": "Quem a usa", "sub": "Grátis · sem conta · funciona sem rede", "before": "Normalmente", "with": "Com Cinema App", "o1s": "guiao_DEF_2.pdf", "o1b": "3. INT. COZINHA DA AVÓ – FIM DE TARDE", "n1s": "Breakdown · tira", "n1b": "Cena 3 · Cozinha da avó · tarde", "o2s": "ordem_13-12_ok.docx", "o2b": "8:00 · cena 1 – 3 – 6", "n2s": "Call Sheet · Dia 01", "n2b": "13 dez · 08:00 · cenas 1, 3, 6", "o3s": "chat da produção", "o3b": "quem tem a última versão do plano??", "n3b": "Plano médio · 50 mm · câmara à mão", "o4s": "relatório de continuidade (papel)", "o4b": "3A/2 boa? confirmar", "n4b": "3A/2 · A001C006 · boa", "o5b": "rolo A001 · clip ?", "o6s": "notas_montagem.txt", "o6b": "cena 3: a boa é a 2… talvez", "n6b": "A001C006 · boa da 3A", "cap1": "<b>Seis documentos, a mesma cena reescrita em cada um.</b> Basta uma mudança no plano e alguém trabalha na versão antiga. <span class=\"hint\">Toca em «Com Cinema App» para ver a diferença.</span>", "cap2": "<b>Com Cinema App, uma cena escreve-se uma vez.</b> Cada departamento encontra-a na sua app, já atualizada, até ao clip na montagem.", "sw-h": "O dia, sem copiar à mão", "sw-k": "O que hoje se reescreve à mão passa aqui sozinho de uma app para outra.", "k1": "Decupagem", "w1": "Copiar as cenas uma a uma para uma folha", "n1": "Colas o guião: cada cena torna-se uma tira", "k2": "Ordem do dia", "w2": "Reescrevê-la todas as noites e reenviá-la a todos", "n2": "Nasce do dia do plano, já preenchida", "k3": "No set", "w3": "Relatórios em papel, para passar a limpo ao fim do dia", "n3": "Takes anotados no telemóvel, mesmo sem rede", "k4": "Relatório", "w4": "Contar cenas e takes nas folhas de todos", "n4": "O relatório de produção tira os números do set", "edit": "Montagem", "w5": "Procurar as notas de continuidade entre papéis e chats", "n5": "As notas chegam aos clips no DaVinci Resolve", "ex-h": "Exporta como precisas", "ex-k": "Cada app entrega os dados no formato de quem os recebe: a produção, o DIT, a montagem. E com IA o set entra diretamente na timeline.", "f-pdf": "Ordens do dia, plano de rodagem, listas e relatórios paginados, para imprimir ou enviar.", "f-xls": "O registo de takes do Script Supervisor em .xlsx, uma linha por claquete.", "f-csv": "Orçamento, locais, planos, câmara, relatório e marcadores para Excel, Numbers ou Google Sheets.", "f-md": "Notas legíveis por uma pessoa e pelo Claude.", "f-edl": "Marcadores com timecode para DaVinci Resolve e Final Cut.", "f-json": "O backup completo de um projeto, para reabrir noutro telemóvel.", "ai-p": "Com o MCP do DaVinci Resolve ligado ao Claude, o que anotas no set chega aos clips sem o copiar.", "fl1": "<b>No set</b>marcas com a hora do dia e takes bons ou a repetir.", "fl2": "<b>A app prepara</b>um prompt ou um ficheiro .md para o Claude, ou um script Python para o Resolve.", "fl3": "<b>O Claude, com o MCP,</b>põe os marcadores nos clips e sincroniza o áudio no projeto aberto.", "tr-h": "Uma para cada departamento", "tr-k": "Cada um abre a sua app. O projeto é o mesmo para todos.", "c1h": "Produção", "c1p": "Plano de rodagem, orçamento, convocatórias e relatório de fim de dia.", "c2h": "Realização", "c2p": "Os planos de cada cena e o storyboard, para imprimir para o set.", "c3h": "Locais", "c3p": "Repérages com fotos, posição e estado: candidato, confirmado, descartado.", "c4h": "Continuidade", "c4p": "Claquetes, takes bons e a repetir, continuidade de guarda-roupa e caracterização.", "c5h": "Câmara", "c5p": "Rolos, clips e dados de câmara de cada take, prontos para o DIT.", "c6p": "Marcadores com timecode e as notas do set diretamente nos clips.", "ap-h": "As dez apps", "ap-k": "Pela ordem do trabalho, da decupagem à montagem. Toca num cartão para abrir a app.", "ok-h": "Nada para assinar", "s1": "<b>Grátis</b>sem assinatura", "s2": "<b>Sem conta</b>os dados ficam no telemóvel", "s3": "<b>Offline</b>mesmo em pleno campo", "s4": "<b>7 línguas</b>para equipas internacionais", "s5": "<b>Instala-se</b>a partir do navegador, como uma app", "in-h": "No telemóvel em quatro toques", "in-k": "Instala-se a app, não esta página: toca em <b>Abrir a app</b> e, a partir daí, adiciona-a ao ecrã principal. Abre-a uma vez com rede e depois funciona também offline.", "ios-h": "iPhone e iPad", "i1": "Abre a app no <b>Safari</b>", "i2": "Toca em <b>Partilhar</b> (ou no menu ···)", "m-copy": "Copiar", "m-fav": "Adicionar aos Favoritos", "m-home": "Adicionar ao ecrã principal", "i3": "Escolhe <b>Adicionar ao ecrã principal</b>", "i4": "Toca em <b>Adicionar</b>: a app fica com as outras", "a1": "Abre a app no <b>Chrome</b>", "a2": "Toca no menu <b>⋮</b>", "m-new": "Novo separador", "m-hist": "Histórico", "m-inst": "Instalar app", "m-set": "Definições", "a3": "Escolhe <b>Instalar app</b> (ou Adicionar ao ecrã principal)", "a4": "Confirma com <b>Instalar</b>", "upd": "<b>Atualizam-se sozinhas.</b> Quando abres uma app com rede, ela descarrega a versão nova. Se ainda vês a antiga, fecha-a nas apps abertas e volta a abri-la: os dados ficam no telemóvel.", "end-h": "A próxima rodagem começa aqui", "end-p": "Lá dentro encontras um projeto de exemplo já pronto, «I pomodori della nonna»: todas as apps, já ligadas entre si. O que se instala é a app que se abre a partir daqui: <a href=\"#installa\">vê como</a>.", "gh": "Código no GitHub"}, "zh": {"@lang": "语言", "@cmp": "对比", "@ios": "iPhone 和 iPad，四个步骤", "@and": "Android，四个步骤", "h1": "更少纸张。<br><span class=\"hl\">更多电影。</span>", "lede": "十款应用，服务整个剧组，从剧本到剪辑。<b>一场戏只写一次，就能送达每个部门</b>，始终是最新版本。", "open": "打开应用", "who": "谁在用", "sub": "免费 · 无需账户 · 没有信号也能用", "before": "通常", "with": "用 Cinema App", "o1s": "剧本_定稿_2.pdf", "o1b": "3. 内景 奶奶的厨房 – 傍晚", "n1s": "Breakdown · 场景条", "n1b": "第3场 · 奶奶的厨房 · 傍晚", "o2s": "通告_12-13_ok.docx", "o2b": "8:00 · 第1、3、6场", "n2s": "Call Sheet · 第01天", "n2b": "12月13日 · 08:00 · 第1、3、6场", "o3s": "制片群聊", "o3b": "谁有最新版的拍摄计划？？", "n3b": "中景 · 50毫米 · 手持", "o4s": "场记单（纸质）", "o4b": "3A/2 可用？再确认", "n4b": "3A/2 · A001C006 · 可用", "o5b": "卷 A001 · 片段 ?", "o6s": "剪辑笔记.txt", "o6b": "第3场：可用的是第2条……大概", "n6b": "A001C006 · 3A 的可用条", "cap1": "<b>六份文件，同一场戏各写一遍。</b>计划一改，总有人还在用旧版本。<span class=\"hint\">点「用 Cinema App」看看区别。</span>", "cap2": "<b>用 Cinema App，一场戏只写一次。</b>每个部门都在自己的应用里看到最新版本，一直到剪辑里的片段。", "sw-h": "一天的工作，无需誊抄", "sw-k": "今天还在手抄的内容，在这里会自动从一个应用传到另一个。", "k1": "剧本分解", "w1": "把场景一场场抄进表格", "n1": "粘贴剧本：每场戏都变成一条场景条", "k2": "通告单", "w2": "每晚重写，再发给所有人", "n2": "直接由拍摄计划的当天生成，已填好", "k3": "片场", "w3": "纸质报表，收工后再誊抄", "n3": "在手机上记录每一条，没信号也行", "k4": "报告", "w4": "从每个人的表格里统计场次和条数", "n4": "制片报告直接取用片场数据", "edit": "剪辑", "w5": "在纸张和聊天记录里翻找场记笔记", "n5": "笔记直接出现在 DaVinci Resolve 的片段上", "ex-h": "按需导出", "ex-k": "每个应用都以接收方需要的格式交付数据：制片、DIT、剪辑。借助 AI，片场直接进入时间线。", "f-pdf": "通告单、拍摄计划、清单和报告排好版，可打印或发送。", "f-xls": "Script Supervisor 的拍摄记录导出为 .xlsx，每次打板一行。", "f-csv": "预算、场地、镜头、摄影机、报告和标记，可在 Excel、Numbers 或 Google 表格中打开。", "f-md": "人和 Claude 都能读懂的笔记。", "f-edl": "带时间码的标记，用于 DaVinci Resolve 和 Final Cut。", "f-json": "项目的完整备份，可在另一部手机上重新打开。", "ai-p": "DaVinci Resolve 的 MCP 接入 Claude 后，你在片场记下的内容无需誊抄就能到达片段上。", "fl1": "<b>在片场</b>按时刻打标记，标出可用条和需重拍的条。", "fl2": "<b>应用会生成</b>给 Claude 的提示词或 .md 文件，或给 Resolve 的 Python 脚本。", "fl3": "<b>Claude 通过 MCP</b>把标记放到片段上，并在打开的项目中同步音频。", "tr-h": "每个部门一款", "tr-k": "各自打开自己的应用，项目对所有人都是同一个。", "c1h": "制片", "c1p": "拍摄计划、预算、通告和收工报告。", "c2h": "导演", "c2p": "每场戏的镜头和故事板，可打印带到片场。", "c3h": "场地", "c3p": "勘景照片、位置和状态：候选、确认、淘汰。", "c4h": "场记", "c4p": "打板、可用条与重拍条，服装和化妆的连戏。", "c5h": "摄影", "c5p": "每一条的卷号、片段和摄影机参数，直接交给 DIT。", "c6p": "带时间码的标记和片场笔记直接出现在片段上。", "ap-h": "十款应用", "ap-k": "按工作顺序排列，从剧本分解到剪辑。点卡片即可打开应用。", "ok-h": "无需签约", "s1": "<b>免费</b>无需订阅", "s2": "<b>无需账户</b>数据保存在手机上", "s3": "<b>离线可用</b>荒郊野外也行", "s4": "<b>7 种语言</b>适合国际剧组", "s5": "<b>可安装</b>从浏览器安装，就像应用一样", "in-h": "四步装到手机上", "in-k": "要安装的是应用，不是这个页面：点<b>打开应用</b>，再从那里添加到主屏幕。有信号时打开一次，之后离线也能用。", "ios-h": "iPhone 和 iPad", "i1": "在 <b>Safari</b> 中打开应用", "i2": "点<b>共享</b>（或 ··· 菜单）", "m-copy": "拷贝", "m-fav": "添加到个人收藏", "m-home": "添加到主屏幕", "i3": "选择<b>添加到主屏幕</b>", "i4": "点<b>添加</b>：应用就和其他应用在一起了", "a1": "在 <b>Chrome</b> 中打开应用", "a2": "点<b>⋮</b>菜单", "m-new": "新标签页", "m-hist": "历史记录", "m-inst": "安装应用", "m-set": "设置", "a3": "选择<b>安装应用</b>（或添加到主屏幕）", "a4": "点<b>安装</b>确认", "upd": "<b>自动更新。</b>有信号时打开应用就会下载新版本。如果还看到旧版，从后台关掉再重新打开：数据仍保存在手机上。", "end-h": "下一次拍摄从这里开始", "end-p": "里面有一个现成的示例项目「I pomodori della nonna」：所有应用都已相互连接。要安装的是从这里打开的应用：<a href=\"#installa\">看看怎么做</a>。", "gh": "GitHub 上的代码"}};
+  const TT = {"en": "Cinema Production Studio · Apps for the set", "es": "Cinema Production Studio · Apps para el rodaje", "fr": "Cinema Production Studio · Apps pour le tournage", "de": "Cinema Production Studio · Apps für den Dreh", "pt": "Cinema Production Studio · Apps para o set", "zh": "Cinema Production Studio · 片场应用"};
+  const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const links = a => a.links ? `<span class="links"><b data-t="${a.dir === 'in' ? 32 : 31}">${a.dir === 'in' ? 'Riceve da' : 'Passa i dati a'}</b>${a.links.map(x => `<span>${esc(x)}</span>`).join('')}</span>` : '';
-  const go = '<svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
-  document.getElementById('apps').innerHTML = `<ol class="bento">${APPS.map((a, i) =>
-    `<li class="${a.size || ''}"><details class="card" style="--c:var(${a.c})"><summary><span class="top"><img src="${esc(a.icon)}" alt="" width="40" height="40"><span class="no" aria-hidden="true">A${String(i + 1).padStart(3, '0')}</span>${go}</span><span class="nm">${esc(a.name)}</span><span class="job">${esc(a.job)}</span>${links(a)}</summary><div class="more"><p class="desc">${esc(a.desc.it)}</p></div></details></li>`).join('')}</ol>`;
+  const list = document.getElementById('apps');
+  const T = [...document.querySelectorAll('[data-t]')], A = [...document.querySelectorAll('[data-a]')];
+  const IT = T.map(e => e.innerHTML), ITA = A.map(e => e.getAttribute('aria-label')), ITTITLE = document.title;
+  const sel = document.getElementById('lang');
+  sel.innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
+  const set = l => {
+    l = D[l] || l === 'it' ? l : 'en'; document.documentElement.lang = l; sel.value = l;
+    T.forEach((e, i) => { e.innerHTML = l === 'it' ? IT[i] : D[l][e.dataset.t]; });
+    A.forEach((e, i) => { e.setAttribute('aria-label', l === 'it' ? ITA[i] : D[l]['@' + e.dataset.a]); });
+    document.title = l === 'it' ? ITTITLE : TT[l];
+    list.innerHTML = CINEMA_APPS.map(a => `<li><a href="${esc(a.href)}" style="--c:var(${a.c})"><span class="ah"><img src="${esc(a.icon)}" alt="" width="48" height="48"><span class="nm">${esc(a.name)}</span></span><span class="job">${esc(a.job[l])}</span><p class="desc">${esc(a.desc[l])}</p></a></li>`).join('');
+  };
+  let saved = null; try { saved = localStorage.getItem('cinema-lang'); } catch {}
+  const auto = (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => x === 'it' || D[x]) || 'en';
+  set(saved || auto);
+  sel.addEventListener('change', () => { try { localStorage.setItem('cinema-lang', sel.value); } catch {} set(sel.value); });
 }
 </script>
 <script>
 {
-  // home in 7 lingue: testi italiani nell'HTML, gli altri qui per indice data-t; la scelta resta in localStorage
-  const D = {"en": ["Ten apps for the set, <b>from breakdown to edit</b>. Free, no account, they work offline on your phone.", "They pass data along", "A day of the schedule becomes a call sheet already filled in. Script notes and timecode markers land on the clips in DaVinci Resolve, through a CSV or a prompt for Claude.", "They stay on your phone", "<b>Offline.</b> After the first launch they work with no signal.", "<b>They install.</b> From the browser, like an app: <a href=\"#installa\">here's how</a>.", "<b>No account.</b> Data stays on the device; the backup is a file.", "<b>Seven languages.</b> Italian, English, Spanish, French, German, Portuguese, Chinese.", "Install them on your phone", "You install the app, not this page: tap <b>Open the app</b> and add it to your Home Screen from there. Inside are your projects and the tools; open it once with signal and then it works offline too.", "iPhone and iPad", "Open the app in <b>Safari</b>", "Tap <b>Share</b> (or the ··· menu)", "Copy", "Add to Favourites", "Add to Home Screen", "Choose <b>Add to Home Screen</b>", "Tap <b>Add</b>: the app sits with the others", "Open the app in <b>Chrome</b>", "Tap the <b>⋮</b> menu", "New tab", "History", "Install app", "Settings", "Choose <b>Install app</b> (or Add to Home screen)", "Confirm with <b>Install</b>", "Where they work", "On phone, iPad and computer (Safari, Chrome, Edge), in seven languages: Italian, English, Spanish, French, German, Portuguese and Chinese. You change the language inside each app.", "Updating them", "They update themselves: when you open an app with a signal, it downloads the new version. If you still see the old one, close it completely (swipe its window away from the open apps) and reopen it. No need to reinstall, and your data stays on the phone.", "Code on GitHub", "Feeds", "Fed by", "Open the app", "Projects and tools in one app to install on your phone."], "es": ["Diez apps para el rodaje, <b>del desglose al montaje</b>. Gratis, sin cuenta, funcionan sin conexión en el móvil.", "Se pasan los datos", "Una jornada del plan se convierte en una hoja de citación ya rellenada. Las notas de continuidad y los marcadores con timecode llegan a los clips de DaVinci Resolve, con un CSV o un prompt para Claude.", "Se quedan en el móvil", "<b>Sin conexión.</b> Tras la primera apertura funcionan sin cobertura.", "<b>Se instalan.</b> Desde el navegador, como una app: <a href=\"#installa\">así se hace</a>.", "<b>Sin cuenta.</b> Los datos se quedan en el dispositivo; la copia es un archivo.", "<b>Siete idiomas.</b> Italiano, inglés, español, francés, alemán, portugués, chino.", "Instalarlas en el móvil", "Se instala la app, no esta página: toca <b>Abrir la app</b> y añádela a la pantalla de inicio desde allí. Dentro están los proyectos y las herramientas; ábrela una vez con cobertura y después funciona también sin conexión.", "iPhone y iPad", "Abre la app en <b>Safari</b>", "Toca <b>Compartir</b> (o el menú ···)", "Copiar", "Añadir a Favoritos", "Añadir a pantalla de inicio", "Elige <b>Añadir a pantalla de inicio</b>", "Toca <b>Añadir</b>: la app está con las demás", "Abre la app en <b>Chrome</b>", "Toca el menú <b>⋮</b>", "Nueva pestaña", "Historial", "Instalar app", "Ajustes", "Elige <b>Instalar app</b> (o Añadir a pantalla de inicio)", "Confirma con <b>Instalar</b>", "Dónde funcionan", "En móvil, iPad y ordenador (Safari, Chrome, Edge), en siete idiomas: italiano, inglés, español, francés, alemán, portugués y chino. El idioma se cambia dentro de cada app.", "Actualizarlas", "Se actualizan solas: al abrir una app con cobertura, descarga la versión nueva. Si aún ves la antigua, ciérrala del todo (desliza su ventana fuera de las apps abiertas) y vuelve a abrirla. No hace falta reinstalarla y los datos se quedan en el móvil.", "Código en GitHub", "Pasa datos a", "Recibe de", "Abrir la app", "Proyectos y herramientas en una sola app para instalar en el móvil."], "fr": ["Dix apps pour le tournage, <b>du dépouillement au montage</b>. Gratuites, sans compte, elles marchent hors ligne sur le téléphone.", "Elles se passent les données", "Une journée du plan devient une feuille de service déjà remplie. Les notes de scripte et les marqueurs au timecode arrivent sur les plans de DaVinci Resolve, par un CSV ou un prompt pour Claude.", "Elles restent sur le téléphone", "<b>Hors ligne.</b> Après la première ouverture, elles marchent sans réseau.", "<b>Elles s'installent.</b> Depuis le navigateur, comme une app : <a href=\"#installa\">voici comment</a>.", "<b>Pas de compte.</b> Les données restent sur l'appareil ; la sauvegarde est un fichier.", "<b>Sept langues.</b> Italien, anglais, espagnol, français, allemand, portugais, chinois.", "Les installer sur le téléphone", "C'est l'app qui s'installe, pas cette page : touchez <b>Ouvrir l'app</b> et ajoutez-la à l'écran d'accueil depuis là. Dedans, vos projets et les outils ; ouvrez-la une fois avec du réseau et ensuite elle marche aussi hors ligne.", "iPhone et iPad", "Ouvre l'app dans <b>Safari</b>", "Touche <b>Partager</b> (ou le menu ···)", "Copier", "Ajouter aux favoris", "Sur l'écran d'accueil", "Choisis <b>Sur l'écran d'accueil</b>", "Touche <b>Ajouter</b> : l'app est avec les autres", "Ouvre l'app dans <b>Chrome</b>", "Touche le menu <b>⋮</b>", "Nouvel onglet", "Historique", "Installer l'app", "Paramètres", "Choisis <b>Installer l'app</b> (ou Ajouter à l'écran d'accueil)", "Confirme avec <b>Installer</b>", "Où elles marchent", "Sur téléphone, iPad et ordinateur (Safari, Chrome, Edge), en sept langues : italien, anglais, espagnol, français, allemand, portugais et chinois. La langue se change dans chaque app.", "Les mettre à jour", "Elles se mettent à jour seules : quand tu ouvres une app avec du réseau, elle télécharge la nouvelle version. Si tu vois encore l'ancienne, ferme-la complètement (balaie sa fenêtre hors des apps ouvertes) et rouvre-la. Pas besoin de la réinstaller, les données restent sur le téléphone.", "Code sur GitHub", "Alimente", "Reçoit de", "Ouvrir l'app", "Projets et outils dans une seule app à installer sur le téléphone."], "de": ["Zehn Apps für den Dreh, <b>von der Auflösung bis zum Schnitt</b>. Kostenlos, ohne Konto, offline auf dem Handy.", "Sie geben Daten weiter", "Ein Drehtag aus dem Plan wird zur fertig ausgefüllten Tagesdispo. Script-Notizen und Timecode-Marker landen auf den Clips in DaVinci Resolve, per CSV oder Prompt für Claude.", "Sie bleiben auf dem Handy", "<b>Offline.</b> Nach dem ersten Öffnen laufen sie auch ohne Netz.", "<b>Installierbar.</b> Aus dem Browser, wie eine App: <a href=\"#installa\">so geht's</a>.", "<b>Kein Konto.</b> Die Daten bleiben auf dem Gerät; das Backup ist eine Datei.", "<b>Sieben Sprachen.</b> Italienisch, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch, Chinesisch.", "Auf dem Handy installieren", "Installiert wird die App, nicht diese Seite: Tippe auf <b>App öffnen</b> und füge sie von dort zum Home-Bildschirm hinzu. Darin sind Projekte und Werkzeuge; einmal mit Netz öffnen, danach geht sie auch offline.", "iPhone und iPad", "Öffne die App in <b>Safari</b>", "Tippe auf <b>Teilen</b> (oder das Menü ···)", "Kopieren", "Zu Favoriten", "Zum Home-Bildschirm", "Wähle <b>Zum Home-Bildschirm</b>", "Tippe auf <b>Hinzufügen</b>: die App liegt bei den anderen", "Öffne die App in <b>Chrome</b>", "Tippe auf das Menü <b>⋮</b>", "Neuer Tab", "Verlauf", "App installieren", "Einstellungen", "Wähle <b>App installieren</b> (oder Zum Startbildschirm hinzufügen)", "Mit <b>Installieren</b> bestätigen", "Wo sie laufen", "Auf Handy, iPad und Computer (Safari, Chrome, Edge), in sieben Sprachen: Italienisch, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch und Chinesisch. Die Sprache stellst du in jeder App ein.", "Aktualisieren", "Sie aktualisieren sich selbst: Öffnest du eine App mit Netz, lädt sie die neue Version. Siehst du noch die alte, schließe sie ganz (wische ihr Fenster aus den offenen Apps) und öffne sie neu. Neu installieren ist nicht nötig, die Daten bleiben auf dem Handy.", "Code auf GitHub", "Liefert an", "Bekommt von", "App öffnen", "Projekte und Werkzeuge in einer App zum Installieren aufs Handy."], "pt": ["Dez apps para o set, <b>da decupagem à montagem</b>. Grátis, sem conta, funcionam offline no telemóvel.", "Passam os dados entre si", "Um dia do plano torna-se uma ordem do dia já preenchida. As notas de continuidade e os marcadores com timecode vão para os clips do DaVinci Resolve, por CSV ou por um prompt para o Claude.", "Ficam no telemóvel", "<b>Offline.</b> Depois da primeira abertura funcionam sem rede.", "<b>Instalam-se.</b> A partir do navegador, como uma app: <a href=\"#installa\">veja como</a>.", "<b>Sem conta.</b> Os dados ficam no dispositivo; a cópia de segurança é um ficheiro.", "<b>Sete línguas.</b> Italiano, inglês, espanhol, francês, alemão, português, chinês.", "Instalar no telemóvel", "Instala-se a app, não esta página: toca em <b>Abrir a app</b> e adiciona-a ao ecrã principal a partir daí. Lá dentro estão os projetos e as ferramentas; abre-a uma vez com rede e depois funciona também offline.", "iPhone e iPad", "Abre a app no <b>Safari</b>", "Toca em <b>Partilhar</b> (ou no menu ···)", "Copiar", "Adicionar aos Favoritos", "Adicionar ao ecrã principal", "Escolhe <b>Adicionar ao ecrã principal</b>", "Toca em <b>Adicionar</b>: a app fica junto às outras", "Abre a app no <b>Chrome</b>", "Toca no menu <b>⋮</b>", "Novo separador", "Histórico", "Instalar app", "Definições", "Escolhe <b>Instalar app</b> (ou Adicionar ao ecrã principal)", "Confirma com <b>Instalar</b>", "Onde funcionam", "No telemóvel, iPad e computador (Safari, Chrome, Edge), em sete línguas: italiano, inglês, espanhol, francês, alemão, português e chinês. A língua muda-se dentro de cada app.", "Atualizar", "Atualizam-se sozinhas: quando abres uma app com rede, ela descarrega a versão nova. Se ainda vês a antiga, fecha-a de todo (desliza a janela para fora das apps abertas) e volta a abri-la. Não é preciso reinstalar e os dados ficam no telemóvel.", "Código no GitHub", "Passa dados a", "Recebe de", "Abrir a app", "Projetos e ferramentas numa só app para instalar no telemóvel."], "zh": ["十款片场应用，<b>从剧本拆解到剪辑</b>。免费、无需账号，手机离线可用。", "数据互通", "计划中的一天直接变成填好的通告单。场记笔记和时间码标记通过 CSV 或 Claude 提示词进入 DaVinci Resolve 的片段。", "数据留在手机上", "<b>离线。</b>首次打开后，没有信号也能用。", "<b>可安装。</b>从浏览器安装，像普通应用一样：<a href=\"#installa\">方法见此</a>。", "<b>无需账号。</b>数据保存在设备上，备份就是一个文件。", "<b>七种语言。</b>意大利语、英语、西班牙语、法语、德语、葡萄牙语、中文。", "安装到手机", "要安装的是应用，而不是这个页面：点<b>打开应用</b>，再从那里添加到主屏幕。里面有项目和所有工具；联网打开一次，之后离线也能用。", "iPhone 和 iPad", "在 <b>Safari</b> 中打开应用", "点 <b>共享</b>（或 ··· 菜单）", "拷贝", "添加到个人收藏", "添加到主屏幕", "选择 <b>添加到主屏幕</b>", "点 <b>添加</b>：应用出现在其他应用中", "在 <b>Chrome</b> 中打开应用", "点 <b>⋮</b> 菜单", "新标签页", "历史记录", "安装应用", "设置", "选择 <b>安装应用</b>（或添加到主屏幕）", "点 <b>安装</b> 确认", "适用设备", "支持手机、iPad 和电脑（Safari、Chrome、Edge），共七种语言：意大利语、英语、西班牙语、法语、德语、葡萄牙语和中文。语言在每个应用内切换。", "更新", "应用会自动更新：有信号时打开应用，就会下载新版本。如果仍是旧版，彻底关闭它（在多任务界面划掉窗口）再重新打开。无需重新安装，数据仍保存在手机上。", "GitHub 上的代码", "数据传给", "数据来自", "打开应用", "项目和工具都在一个应用里，可安装到手机上。"]}, JOBS = Object.fromEntries(['en','es','fr','de','pt','zh'].map(l => [l, CINEMA_APPS.map(a => a.job[l])])), TT = {"en": "Cinema · Apps for the set", "es": "Cinema · Apps para el rodaje", "fr": "Cinema · Apps pour le tournage", "de": "Cinema · Apps für den Dreh", "pt": "Cinema · Apps para o set", "zh": "Cinema · 片场应用"}, NAV = {"it": ["Le app, nell'ordine in cui si usano", "Lingua"], "en": ["The apps, in the order you use them", "Language"], "es": ["Las apps, en el orden en que se usan", "Idioma"], "fr": ["Les apps, dans l'ordre d'utilisation", "Langue"], "de": ["Die Apps in der Reihenfolge der Arbeit", "Sprache"], "pt": ["As apps, pela ordem em que se usam", "Língua"], "zh": ["按使用顺序排列的应用", "语言"]};
-  const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
-  const IT = [...document.querySelectorAll('[data-t]')].map(e => e.innerHTML), ITJOB = [...document.querySelectorAll('#apps .job')].map(e => e.textContent), ITTITLE = document.title;
-  const sel = document.getElementById('lang');
-  sel.innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">${l}</option>`).join('');
-  const set = l => { l = NAV[l] ? l : 'it'; document.documentElement.lang = l; sel.value = l;
-    document.querySelectorAll('[data-t]').forEach((e, i) => { e.innerHTML = l === 'it' ? IT[i] : D[l][+e.dataset.t]; });
-    document.querySelectorAll('#apps .job').forEach((e, i) => { e.textContent = l === 'it' ? ITJOB[i] : JOBS[l][i]; });
-    document.querySelectorAll('#apps .desc').forEach((e, i) => { e.textContent = CINEMA_APPS[i].desc[l] || CINEMA_APPS[i].desc.it; });
-    document.title = l === 'it' ? ITTITLE : TT[l]; document.getElementById('apps').setAttribute('aria-label', NAV[l][0]); sel.setAttribute('aria-label', NAV[l][1]); };
-  let saved = null; try { saved = localStorage.getItem('cinema-lang'); } catch {}
-  const auto = (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(x => NAV[x]) || 'en';
-  set(saved || auto);
-  sel.addEventListener('change', () => { try { localStorage.setItem('cinema-lang', sel.value); } catch {} set(sel.value); });
+  // prima / con Cinema App: parte da «Di solito», la differenza si vede toccando
+  const st = document.getElementById('stage'), bs = st.querySelectorAll('.switch button');
+  const set = m => { st.dataset.mode = m; bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); };
+  bs.forEach(b => b.addEventListener('click', () => set(b.dataset.m)));
 }
 </script>
 </body>

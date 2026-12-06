@@ -22,7 +22,7 @@
   --ink-hi:#fff;--hover:#ffffff0a;
   --font-display:BC,"Arial Narrow",sans-serif;--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
   --ease-out:cubic-bezier(.16,1,.3,1);--dur:.2s;
-  --field:#151514;--err:#f0a08f;
+  --field:#151514;--err:#f0a08f;--raise:#131312;
 }
 *{box-sizing:border-box;min-width:0}
 ::selection{background:var(--ink);color:var(--case)}
@@ -32,11 +32,10 @@ body{margin:0;color:var(--ink);background:var(--case);
   font:17px/1.5 var(--font-body);min-height:100dvh;display:flex;flex-direction:column}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-main{width:100%;max-width:1080px;margin:0 auto;padding:clamp(28px,6vw,72px) max(18px,env(safe-area-inset-left)) 24px;flex:1}
+main{width:100%;max-width:760px;margin:0 auto;padding:clamp(28px,6vw,72px) max(18px,env(safe-area-inset-left)) 24px;flex:1}
 
 
 /* home dell'app: barra con ritorno alla presentazione, poi progetti e strumenti */
-main{max-width:1080px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 28px}
 .back{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--ink);text-decoration:none;font:700 22px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
 .back svg{width:22px;height:22px}
@@ -80,24 +79,8 @@ main{max-width:1080px}
 .pfound h3{font-weight:600;font-size:16px;margin:0 0 4px}
 .pfound .ptools .btn{margin-left:auto;min-height:40px}
 
-.tools{margin-top:clamp(40px,6vw,64px)}
-.tools h2{font-weight:600;font-size:clamp(20px,2.2vw,24px);letter-spacing:-.01em;margin:0 0 16px}
-.tgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
-.tgrid li{display:flex;background:var(--case)}
-.card{--k:10%;flex:1;display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px;color:var(--ink);text-decoration:none;background:color-mix(in oklab,var(--c) var(--k),var(--cell));transition:none}
-.card:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.card .top{display:flex;align-items:center;gap:10px;margin-bottom:auto;padding-bottom:16px}
-.card .go{width:16px;height:16px;flex:none;color:var(--c);opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s var(--ease-out)}
-.card:hover .go,.card:focus-visible .go{opacity:1;transform:none}
-.nm{font-weight:600;font-size:19px;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
-.job{font-size:14.5px;line-height:1.4;color:var(--mute);text-wrap:pretty}
-.nm{font-size:17px}
-.job{font-size:14px}
-.card img{width:36px;height:36px;border-radius:9px}
-.card .go{margin-left:auto}
-footer{max-width:1080px;width:100%;margin:0 auto;padding:clamp(40px,6vw,64px) max(18px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));color:var(--mute);font-size:14px}
+footer{max-width:760px;width:100%;margin:0 auto;padding:clamp(40px,6vw,64px) max(18px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));color:var(--mute);font-size:14px}
 footer b{color:var(--ink);font-weight:600}
-@media (prefers-reduced-motion:reduce){.card,.card .go{transition:none}}
 
 /* la casella intera sceglie il progetto: il titolo può andare a capo senza essere un link su due righe */
 .plist>li{position:relative}
@@ -112,15 +95,33 @@ footer b{color:var(--ink);font-weight:600}
 .ptools a{padding:6px;margin:-6px -2px}
 .lnk{min-height:44px}
 .pact{gap:24px}
-/* schede strumenti: tinta più forte come strato che cambia solo opacità */
-.card{position:relative;isolation:isolate}
-.card::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--c);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease-out)}
-.card:hover::before,.card:focus-visible::before{opacity:.09}
-.card:active::before{opacity:.14}
 .btn:active{transform:translateY(1px)}
-@media (prefers-reduced-motion:reduce){.card::before{transition:none}}
 
 h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
+
+/* scrivania di produzione: il progetto in uso in alto, una cosa da fare adesso, gli strumenti per fase con lo stato vero dei dati */
+.slate{border-top:2px solid var(--ink);padding-top:16px}
+.slate h1{font:700 clamp(40px,9vw,76px)/.9 var(--font-display);text-transform:uppercase;letter-spacing:.01em;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;color:var(--mute);font:500 13px/1.4 var(--font-mono);letter-spacing:.04em;text-transform:uppercase}
+.meta b{color:var(--ink);font-weight:500}
+.today{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;gap:14px;align-items:center;margin:28px 0 0;padding:16px;background:var(--raise);border:1px solid var(--rule);border-left:3px solid var(--c);text-decoration:none}
+.today:hover{background:color-mix(in oklab,var(--ink) 4%,var(--raise))}
+.today small{display:block;color:var(--mute);font:500 12px/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+.today strong{font-weight:600;font-size:18px;line-height:1.25}
+.phase{margin-top:40px}
+.phase h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 4px;font:700 26px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
+.phase h2 span{font:500 12px/1 var(--font-mono);color:var(--mute);letter-spacing:.06em}
+.tool{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;gap:14px;align-items:center;min-height:72px;padding:12px 4px;border-bottom:1px solid var(--rule);text-decoration:none}
+.tool:hover{background:var(--hover)}
+.tool:active,.today:active{background:var(--raise)}
+.tool img,.today img{width:44px;height:44px;border-radius:10px;display:block}
+.tool .nm{font-weight:600;font-size:17px;line-height:1.25}
+.tool .st{color:var(--ink);font:500 13px/1.4 var(--font-mono);letter-spacing:.02em}
+.tool.off .st{color:var(--mute)}
+.chev{width:20px;height:20px;color:var(--mute)}
+.tool:hover .chev,.today:hover .chev{color:var(--ink)}
+.tool:focus-visible,.today:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -129,8 +130,8 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
 <body>
 <main>
   <div class="bar"><a class="back" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Cinema</a><select id="lang" class="langsel" aria-label="Lingua"></select></div>
+  <div id="desk"></div>
   <section class="prj" id="progetti" aria-labelledby="prj-h"></section>
-  <section class="tools" id="tools" aria-label="Strumenti"></section>
 </main>
 <footer><b>Mario Mele · NOOR</b></footer>
 <script src="../assets/apps.js"></script>
@@ -187,15 +188,15 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
     busy = false; render();
   }
   function render() {
-    const list = Progetti.list(), found = Progetti.found(), cur = Progetti.current();
-    box.innerHTML = `<div class="prj-h"><div><h1 id="prj-h">${t(0)}</h1><p class="note">${list.length ? t(1) : t(16) + ' ' + t(1)}</p></div><div class="pbtns">${list.some(p => Progetti.norm(p.title) === Progetti.norm(DEMO)) ? '' : `<button class="btn" data-a="demo"${busy ? ' disabled' : ''}>${t(busy ? 27 : 26)}</button>`}${edit === 'new' ? '' : `<button class="btn" data-a="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>${t(2)}</button>`}</div></div>
+    const list = Progetti.list(), found = Progetti.found(), cur = Progetti.current(), H = 'h1';
+    box.innerHTML = `<div class="prj-h"><div><${H} id="prj-h">${t(0)}</${H}><p class="note">${list.length ? t(1) : t(16) + ' ' + t(1)}</p></div><div class="pbtns">${list.some(p => Progetti.norm(p.title) === Progetti.norm(DEMO)) ? '' : `<button class="btn" data-a="demo"${busy ? ' disabled' : ''}>${t(busy ? 27 : 26)}</button>`}${edit === 'new' ? '' : `<button class="btn" data-a="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>${t(2)}</button>`}</div></div>
       ${edit === 'new' ? form(null) : ''}
       ${list.length ? `<ul class="plist">${list.map(p => edit === p.id ? `<li>${form(p)}</li>` : (() => { const apps = Progetti.apps(p); const on = p.id === cur?.id; return `<li${on ? ' class="on"' : ''}><button class="pt" data-a="pick" data-id="${esc(p.id)}" aria-pressed="${on}">${esc(p.title)}</button>${on ? `<span class="tag">${t(25)}</span>` : ''}${meta(p) ? `<span class="pm">${esc(meta(p))}</span>` : ''}
         <span class="ptools">${apps.length ? icons(apps, p) : t(12)}</span>
         <span class="pact"><button class="lnk" data-a="edit" data-id="${esc(p.id)}">${t(9)}</button><button class="lnk" data-a="del" data-id="${esc(p.id)}">${t(10)}</button></span></li>`; })()).join('')}</ul>` : ''}
       ${found.length ? `<div class="pfound"><div class="prj-h"><h3>${t(13)}</h3>${found.length > 1 ? `<button class="lnk" data-a="addall">${t(15)}</button>` : ''}</div>
         <ul class="plist">${found.map((f, i) => `<li><span class="pt">${esc(f.title)}</span><span class="ptools">${icons(f.apps)}<button class="btn" data-a="add" data-i="${i}">${t(14)}</button></span></li>`).join('')}</ul></div>` : ''}`;
-    box.querySelector('.pform input')?.focus(); renderTools();
+    box.querySelector('.pform input')?.focus(); renderDesk();
   }
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
@@ -204,7 +205,7 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
     else if (a === 'cancel') { edit = null; err = ''; }
     else if (a === 'edit') { edit = b.dataset.id; err = ''; }
     else if (a === 'demo') return makeDemo();
-    else if (a === 'pick') Progetti.setCurrent(Progetti.current()?.id === b.dataset.id ? null : b.dataset.id);
+    else if (a === 'pick') { Progetti.setCurrent(b.dataset.id); location.hash = 'scrivania'; return; }
     else if (a === 'del') { const p = Progetti.get(b.dataset.id); if (p && confirm(t(11, p.title))) Progetti.remove(p.id); }
     else if (a === 'add') { const f = found[+b.dataset.i]; if (f && !Progetti.create({title: f.title})) return alert(t(19)); }
     else if (a === 'addall') { for (const f of found) if (!Progetti.create({title: f.title})) { alert(t(19)); break; } }
@@ -223,12 +224,55 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
   new MutationObserver(render).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   addEventListener('storage', () => { if (!edit) render(); });
   addEventListener('pageshow', e => { if (e.persisted && !edit) render(); });
-  // strumenti: tutte le app, ognuna con la sua riga nella lingua scelta
-  const tools = document.getElementById('tools');
-  const renderTools = () => { const l = document.documentElement.lang, cur = Progetti.current();
-    tools.innerHTML = `<h2>${cur ? esc(t(24, cur.title)) : t(21)}</h2><ul class="tgrid">${CINEMA_APPS.map(a => `<li><a class="card" href="${esc(go('../' + a.href, cur))}" style="--c:var(${a.c})"><span class="top"><img src="../${esc(a.icon)}" alt="" width="36" height="36"><svg class="go" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="nm">${esc(a.name)}</span><span class="job">${esc(a.job[l] || a.job.it)}</span></a></li>`).join('')}</ul>`;
-    document.title = t(23); document.getElementById('lang').setAttribute('aria-label', t(22)); };
-  new MutationObserver(renderTools).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+  // scrivania: il progetto in uso, una cosa da fare adesso, gli strumenti per fase con lo stato letto dai dati di ogni app
+  const N = {"it": {"ph": ["Preparazione", "Set", "Post"], "started": "{0}/{1} avviate", "dayOf": "Giorno {0} di {1}", "until": "Riprese tra {0}", "today": "Oggi si gira", "next": "Da iniziare", "before": "Prima del set", "after": "Riprese finite", "none": "Non ancora aperto", "linked": "Collegato al Breakdown", "setup": "Impostato", "shot": "{0}/{1} scene girate", "u": {"scene": ["scena", "scene"], "day": ["giornata", "giornate"], "cal": ["giorno", "giorni"], "loc": ["location", "location"], "shot": ["inquadratura", "inquadrature"], "sheet": ["foglio", "fogli"], "take": ["take", "take"], "char": ["personaggio", "personaggi"], "rep": ["rapporto", "rapporti"], "mark": ["marker", "marker"]}}, "en": {"ph": ["Prep", "Shoot", "Post"], "started": "{0}/{1} started", "dayOf": "Day {0} of {1}", "until": "Shoot in {0}", "today": "Shooting today", "next": "Start here", "before": "Before the shoot", "after": "Shoot wrapped", "none": "Not opened yet", "linked": "Linked to Breakdown", "setup": "Set up", "shot": "{0}/{1} scenes shot", "u": {"scene": ["scene", "scenes"], "day": ["day", "days"], "cal": ["day", "days"], "loc": ["location", "locations"], "shot": ["shot", "shots"], "sheet": ["sheet", "sheets"], "take": ["take", "takes"], "char": ["character", "characters"], "rep": ["report", "reports"], "mark": ["marker", "markers"]}}, "es": {"ph": ["Preparación", "Rodaje", "Posproducción"], "started": "{0}/{1} iniciadas", "dayOf": "Jornada {0} de {1}", "until": "Rodaje en {0}", "today": "Hoy se rueda", "next": "Por empezar", "before": "Antes del rodaje", "after": "Rodaje terminado", "none": "Aún no abierta", "linked": "Vinculado al Breakdown", "setup": "Configurado", "shot": "{0}/{1} escenas rodadas", "u": {"scene": ["escena", "escenas"], "day": ["jornada", "jornadas"], "cal": ["día", "días"], "loc": ["localización", "localizaciones"], "shot": ["plano", "planos"], "sheet": ["hoja", "hojas"], "take": ["toma", "tomas"], "char": ["personaje", "personajes"], "rep": ["parte", "partes"], "mark": ["marcador", "marcadores"]}}, "fr": {"ph": ["Préparation", "Tournage", "Post-production"], "started": "{0}/{1} lancées", "dayOf": "Jour {0} sur {1}", "until": "Tournage dans {0}", "today": "On tourne aujourd'hui", "next": "À commencer", "before": "Avant le tournage", "after": "Tournage terminé", "none": "Pas encore ouverte", "linked": "Lié au Breakdown", "setup": "Configuré", "shot": "{0}/{1} séquences tournées", "u": {"scene": ["séquence", "séquences"], "day": ["journée", "journées"], "cal": ["jour", "jours"], "loc": ["décor", "décors"], "shot": ["plan", "plans"], "sheet": ["feuille", "feuilles"], "take": ["prise", "prises"], "char": ["personnage", "personnages"], "rep": ["rapport", "rapports"], "mark": ["marqueur", "marqueurs"]}}, "de": {"ph": ["Vorbereitung", "Dreh", "Post"], "started": "{0}/{1} begonnen", "dayOf": "Drehtag {0} von {1}", "until": "Noch {0} bis Drehbeginn", "today": "Heute wird gedreht", "next": "Als Nächstes", "before": "Vor dem Dreh", "after": "Dreh abgeschlossen", "none": "Noch nicht geöffnet", "linked": "Mit Breakdown verknüpft", "setup": "Angelegt", "shot": "{0}/{1} Szenen gedreht", "u": {"scene": ["Szene", "Szenen"], "day": ["Drehtag", "Drehtage"], "cal": ["Tag", "Tage"], "loc": ["Motiv", "Motive"], "shot": ["Einstellung", "Einstellungen"], "sheet": ["Dispo", "Dispos"], "take": ["Take", "Takes"], "char": ["Figur", "Figuren"], "rep": ["Bericht", "Berichte"], "mark": ["Marker", "Marker"]}}, "pt": {"ph": ["Preparação", "Rodagem", "Pós-produção"], "started": "{0}/{1} iniciadas", "dayOf": "Dia {0} de {1}", "until": "Rodagem daqui a {0}", "today": "Hoje filma-se", "next": "Por começar", "before": "Antes da rodagem", "after": "Rodagem terminada", "none": "Ainda não aberta", "linked": "Ligado ao Breakdown", "setup": "Configurado", "shot": "{0}/{1} cenas filmadas", "u": {"scene": ["cena", "cenas"], "day": ["dia", "dias"], "cal": ["dia", "dias"], "loc": ["local", "locais"], "shot": ["plano", "planos"], "sheet": ["folha", "folhas"], "take": ["take", "takes"], "char": ["personagem", "personagens"], "rep": ["relatório", "relatórios"], "mark": ["marcador", "marcadores"]}}, "zh": {"ph": ["筹备", "拍摄", "后期"], "started": "已启用 {0}/{1}", "dayOf": "第 {0} 天，共 {1} 天", "until": "距开机还有 {0}", "today": "今天拍摄", "next": "待开始", "before": "开机前", "after": "已杀青", "none": "尚未打开", "linked": "已关联 Breakdown", "setup": "已设置", "shot": "已拍 {0}/{1} 场", "u": {"scene": ["场", "场"], "day": ["个拍摄日", "个拍摄日"], "cal": ["天", "天"], "loc": ["个拍摄地", "个拍摄地"], "shot": ["个镜头", "个镜头"], "sheet": ["张通告单", "张通告单"], "take": ["条", "条"], "char": ["个角色", "个角色"], "rep": ["份报告", "份报告"], "mark": ["个标记", "个标记"]}}};
+  const L = () => N[document.documentElement.lang] || N.it, tx = (k, ...a) => L()[k].replace(/\{(\d)\}/g, (_, n) => a[n]);
+  const pl = (n, k) => `${n} ${L().u[k][n === 1 ? 0 : 1]}`;
+  const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const find = (k, coll, title) => Object.values(load(k)[coll] || {}).find(x => Progetti.norm(x.title ?? x.meta?.title) === Progetti.norm(title));
+  // shortcut: legge il formato di salvataggio di ogni app; se un'app lo cambia, la sua riga torna a «non ancora aperto»
+  const STATUS = {
+    spoglio: t => { const p = find('spoglio.v1', 'projects', t); return p && `${pl(p.scenes.length, 'scene')} · ${pl(p.days.length, 'day')}`; },
+    budget: t => { const p = find('budget.v1', 'projects', t); return p && tx(p.from ? 'linked' : 'setup'); },
+    location: t => { const p = find('location.v1', 'projects', t); return p && pl(p.locs.length, 'loc'); },
+    shotlist: t => { const p = find('shotlist.v1', 'projects', t); return p && pl(p.scenes.reduce((s, x) => s + (x.shots?.length || 0), 0), 'shot'); },
+    callsheet: t => { const p = find('callsheet.v1', 'sheets', t); return p && pl(p.days?.length || 0, 'sheet'); },
+    supervisor: t => { const p = find('ciak.v1', 'projects', t); return p && `${pl(p.takes.length, 'take')} · ${tx('shot', p.scenes.filter(s => s.done).length, p.scenes.length)}`; },
+    camera: t => { const p = find('camera.v1', 'projects', t); return p && pl(p.days.length, 'day'); },
+    continuity: t => { const p = find('continuity.v1', 'projects', t); return p && `${pl(p.chars.length, 'char')} · ${pl(p.scenes.length, 'scene')}`; },
+    report: t => { const p = find('report.v1', 'projects', t); return p && pl(p.days.length, 'rep'); },
+    marker: t => { const p = find('marker.v1', 'sessions', t); return p && pl(p.marks.length, 'mark'); },
+  };
+  const PHASES = [['spoglio', 'budget', 'location', 'shotlist'], ['callsheet', 'supervisor', 'camera', 'continuity'], ['report', 'marker']];
+  const AC = Object.fromEntries(CINEMA_APPS.map(a => [a.id, a]));
+  const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const desk = document.getElementById('desk'), back = document.querySelector('.back'), ARROW = back.querySelector('svg').outerHTML;
+  const status = (id, p) => { try { return STATUS[id](p.title) || null; } catch (e) { return null; } };
+  function renderDesk() {
+    const cur = Progetti.current(), l = document.documentElement.lang;
+    document.title = t(23); document.getElementById('lang').setAttribute('aria-label', t(22));
+    // prima la pagina dei progetti; aperto un progetto (#scrivania) la sua scrivania, con il ritorno ai progetti
+    const open = !!cur && location.hash === '#scrivania';
+    box.hidden = open; back.href = open ? '#' : '../'; back.innerHTML = ARROW + (open ? t(0) : 'Cinema');
+    if (!open) { desk.innerHTML = ''; return; }
+    // giornate di ripresa: le date del progetto, se no quelle del Breakdown
+    const sp = (() => { try { return find('spoglio.v1', 'projects', cur.title); } catch (e) {} })(), days = (sp?.days || []).map(d => d.date).filter(Boolean).sort();
+    const start = cur.start || days[0], end = cur.end || days.at(-1), now = new Date(), today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const di = days.indexOf(today), until = start ? Math.round((new Date(start + 'T12:00') - new Date(today + 'T12:00')) / 864e5) : null;
+    const fmt = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(l, {day: 'numeric', month: 'short'}); };
+    const when = di >= 0 ? tx('dayOf', di + 1, days.length) : until > 0 ? tx('until', pl(until, 'cal')) : '';
+    const st = Object.fromEntries(Object.keys(STATUS).map(id => [id, status(id, cur)]));
+    // una cosa da fare: sul set Script Supervisor; poi la prima app non ancora aperta; prima delle riprese Call Sheet; dopo Report
+    const first = PHASES.flat().find(id => !st[id]);
+    const [id, why] = di >= 0 ? ['supervisor', 'today'] : first ? [first, 'next'] : until > 0 ? ['callsheet', 'before'] : ['report', 'after'];
+    const link = id => esc(go('../' + AC[id].href, cur)), img = id => `<img src="../${esc(AC[id].icon)}" alt="" width="44" height="44">`;
+    desk.innerHTML = `<header class="slate"><h1>${esc(cur.title)}</h1><p class="meta">${cur.prod ? `<span>${esc(cur.prod)}</span>` : ''}${start ? `<span>${fmt(start)}${end && end !== start ? ' – ' + fmt(end) : ''}</span>` : ''}${when ? `<span><b>${when}</b></span>` : ''}</p>
+</header>
+      <a class="today" style="--c:var(${AC[id].c})" href="${link(id)}">${img(id)}<span><small>${tx(why)}</small><strong>${esc(AC[id].name)}</strong></span>${CHEV}</a>
+      ${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ph${k}"><h2 id="ph${k}">${L().ph[k]}<span>${tx('started', ids.filter(i => st[i]).length, ids.length)}</span></h2>${ids.map(i =>
+        `<a class="tool${st[i] ? '' : ' off'}" href="${link(i)}">${img(i)}<span><span class="nm">${esc(AC[i].name)}</span><br><span class="st">${esc(st[i] || tx('none'))}</span></span>${CHEV}</a>`).join('')}</section>`).join('')}`;
+  }
+  addEventListener('hashchange', () => { edit = null; err = ''; render(); scrollTo(0, 0); });
   render();
 }
 </script>

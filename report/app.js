@@ -339,7 +339,7 @@ $('#form').addEventListener('change', e => {
 
 // ---------- azioni ----------
 const A = {
-  back: () => document.body.dataset.screen === 'home' ? location.href = '../' : go('home'),
+  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/#scrivania' : go('home'),
   tab: b => go('proj', b.dataset.v),
   open: b => open(b.dataset.id),
   example: () => { const p = example(); S.projects[p.id] = p; open(p.id); },
