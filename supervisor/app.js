@@ -1072,7 +1072,7 @@ function vHome() {
         <button type="button" class="pdel" data-a="delproj" data-id="${esc(x.id)}" aria-label="Elimina ${esc(x.title)}">✕</button></div>`; }).join('')}</div>
       <p class="note pnone" hidden>Nessun progetto trovato.</p>` : ''}
       ${appSettings()}
-      <p class="credit">Created by <b>Mario Mele</b></p>
+      <p class="credit">Created by <b>Mario Mele</b> / Noor.studio</p>
     </div>`;
   $('#impIn').onchange = importBackup;
   const q = $('#pq'); if (q) q.oninput = () => { const t = q.value.trim().toLowerCase(); let n = 0;
@@ -1258,7 +1258,7 @@ function pdfFoot(doc, W, H, M, mid) {
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setDrawColor(...PC.line); doc.setLineWidth(.3); doc.line(M, H - 10, W - M, H - 10);
     doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(...PC.ink); doc.text('Script Supervisor', M, H - 5.5);
-    const w = doc.getTextWidth('Script Supervisor'); doc.setFont('helvetica','normal'); doc.setTextColor(...PC.mute); doc.text(' · Created by Mario Mele', M + w, H - 5.5);
+    const w = doc.getTextWidth('Script Supervisor'); doc.setFont('helvetica','normal'); doc.setTextColor(...PC.mute); doc.text(' · Created by Mario Mele / Noor.studio', M + w, H - 5.5);
     doc.text(mid, W / 2, H - 5.5, {align:'center'}); doc.text(`${i} / ${n}`, W - M, H - 5.5, {align:'right'});
   }
 }

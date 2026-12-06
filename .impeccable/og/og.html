@@ -45,7 +45,7 @@ if(!k){document.body.innerHTML=RIB+`<div style="position:absolute;left:76px;top:
 <h1 class="h">Meno fogli.<br><span>Più cinema.</span></h1>
 <p class="lead">Dieci app per tutta la troupe, <b>dal copione al montaggio</b>. Gratis, offline, sul telefono.</p></div>
 <div class="grid">${Object.values(A).map(a=>`<div style="--c:var(${a.c})"><img src="${a.i}"><b>${a.n.replace(' & ','<br>& ')}</b></div>`).join('')}</div>
-<div class="foot"><b>Mario Mele · NOOR</b><span>mariomele.github.io/cinema</span></div>`}
+<div class="foot"><span>Created by <b>Mario Mele</b> / Noor.studio</span><span>mariomele.github.io/cinema</span></div>`}
 else{const a=A[k];document.body.innerHTML=RIB+`<div class="card" style="--c:var(${a.c})"><div class="t"><img class="ico" src="${a.i}"></div>
 <h1 style="font-size:${a.n.length>18?96:a.n.length>12?108:128}px">${a.n}</h1><p>${a.j}</p></div>
 <div class="foot"><span class="wmS"><img class="ico" src="/assets/logo.svg" width="48" height="48" style="box-shadow:none">Cinema <small>Production Studio</small></span><span>mariomele.github.io/cinema</span></div>`}
