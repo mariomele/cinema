@@ -2,7 +2,7 @@
 /* immagini OG 1200×630 nello stile della presentazione: fondo caldo, nastro dei colori, icona in quadrato con cornice, schede col colore dell'app */
 @font-face{font-family:BC;src:url(/assets/bc-700.woff2) format("woff2");font-weight:700}
 :root{--case:#100f0e;--raise:#1b1a18;--ink:#f3efe6;--mute:#a39e94;--rule:#2e2c28;
---t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa}
+--t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa;--t-lime:#c4dc4a}
 html,body{margin:0;width:1200px;height:630px;overflow:hidden}
 body{background:var(--case);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;position:relative}
 .ribbon{position:absolute;left:0;right:0;top:0;height:10px;display:flex}.ribbon i{flex:1;background:var(--c)}
@@ -36,10 +36,11 @@ shotlist:{n:'Shot List & Storyboard',c:'--t-violet',i:'/shotlist/icon.svg',j:'Le
 callsheet:{n:'Call Sheet',c:'--t-yellow',i:'/callsheet/icon.svg',j:'Il foglio di convocazione del set, in PDF per il telefono.'},
 supervisor:{n:'Script Supervisor',c:'--t-blue',i:'/supervisor/icons/icon-192.png',j:'Note di edizione: ciak con timecode, buone, riserve e scarti.'},
 camera:{n:'Camera Report',c:'--t-orange',i:'/camera/icon.svg',j:'Card, ottiche, diaframma e ISO per ciak, con lo scarico del DIT.'},
+sound:{n:'Sound Report',c:'--t-lime',i:'/sound/icon.svg',j:'File, tracce, timecode e take buone del fonico, CSV per il montaggio.'},
 continuity:{n:'Continuity',c:'--t-pink',i:'/continuity/icon.svg',j:'Foto di raccordo per personaggio e scena, da confrontare prima del ciak.'},
 marker:{n:'Marker',c:'--t-red',i:'/marker/icon.svg',j:'Marker col timecode ora del giorno, poi sulle clip di DaVinci Resolve.'},
 report:{n:'Production Report',c:'--t-grey',i:'/report/icon.svg',j:'Il rapporto di fine giornata: orari reali, scene e pagine girate, ritardi.'}};
-const RIB='<div class="ribbon">'+['white','teal','green','violet','yellow','blue','orange','pink','red','grey'].map(c=>`<i style="--c:var(--t-${c})"></i>`).join('')+'</div>';
+const RIB='<div class="ribbon">'+['white','teal','green','violet','yellow','blue','orange','lime','pink','red','grey'].map(c=>`<i style="--c:var(--t-${c})"></i>`).join('')+'</div>';
 const k=new URLSearchParams(location.search).get('app');
 if(!k){document.body.innerHTML=RIB+`<div style="position:absolute;left:76px;top:70px;width:540px"><div class="lock"><img class="ico" src="/assets/logo.svg" width="120" height="120"><p><span>Cinema</span><span class="ps">Production Studio</span></p></div>
 <h1 class="h">Meno fogli.<br><span>Più cinema.</span></h1>

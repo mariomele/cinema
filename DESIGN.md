@@ -16,6 +16,7 @@ colors:
   app-blue: "#5aa6e8"
   app-green: "#7ccf6a"
   app-orange: "#f08a3a"
+  app-lime: "#c4dc4a"
   app-violet: "#a98be8"
   app-pink: "#ee7fb0"
   app-teal: "#4fc4b8"
@@ -102,7 +103,7 @@ Cinema is ten film apps for the whole crew, in shoot order: Breakdown & Stripboa
 There are three layers:
 1. **Presentation** (`index.html`): the shop window that explains the apps and leads into the app.
 2. **Cinema app** (`app/`): a standalone app with three bottom tabs. App, Progetti and Progetto.
-3. **The ten apps** (`spoglio/`, `budget/` …): each keeps its own screens and theme. They share the app colours, the "‹ CINEMA" back control, the phone header behaviour (`assets/bar.js`), the language (`cinema-lang`) and the project list (`assets/progetti.js`).
+3. **The eleven apps** (`spoglio/`, `budget/` …): each keeps its own screens and theme. They share the app colours, the "‹ CINEMA" back control, the phone header behaviour (`assets/bar.js`), the language (`cinema-lang`) and the project list (`assets/progetti.js`).
 
 **Key Characteristics:**
 - Warm near-black ground; surfaces one step lighter; no gradients or glass.
@@ -119,7 +120,7 @@ There are three layers:
 - **Mute** (#a39e94): prose, job lines, inactive tabs, meta.
 - **Rule** (#2e2c28): card borders, dividers, the tab bar's top line.
 - **On-colour** (#14110d): text on yellow.
-- **App colours** (white, teal, green, violet, yellow, blue, orange, pink, red, grey): one per app, kept the same in its icon, card border, ribbon segment, OG image and the app's own accent.
+- **App colours** (white, teal, green, violet, yellow, blue, orange, lime, pink, red, grey; lime is Sound Report): one per app, kept the same in its icon, card border, ribbon segment, OG image and the app's own accent.
 
 **The Colour Belongs to the App Rule.** An app colour appears as its icon, a 4px card border, a ribbon segment or a short status line. Never as a large fill or a body text colour. Yellow is the one exception: it is also the shared action colour.
 
@@ -148,12 +149,12 @@ Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in ye
 ### Cinema app (`app/`)
 - **Top bar**: logo and "CINEMA" on the left; a "⋯" menu on the right with the language, "Presentazione di Cinema" (link to `../`) and "Created by Mario Mele / Noor.studio".
 - **Tab bar** (fixed at the bottom): **App · Progetti · Progetto**. Icon plus label; the active tab has Ink text and a yellow icon. The app always opens on App; the hash (`#app`, `#progetti`, `#progetto`) chooses the tab.
-- **App** (start): h1 "APP", a short intro (ten apps, one per department; a project links them; offline, data on the phone). Then one link card: the project in use ("In uso" + title, goes to Progetto) or, with none, "Nessun progetto aperto" leading to Progetti. Then the ten apps by phase (Preparazione, Set, Post) as app cards with name and job line. They open with no project.
+- **App** (start): h1 "APP", a short intro (eleven apps, one per department; a project links them; offline, data on the phone). Then one link card: the project in use ("In uso" + title, goes to Progetto) or, with none, "Nessun progetto aperto" leading to Progetti. Then the eleven apps by phase (Preparazione, Set, Post) as app cards with name and job line. They open with no project.
 - **Progetti**: h1 "PROGETTI", the yellow "+ Nuovo progetto" and, while the example does not exist, "Progetto d'esempio". A one-line banner for titles found in the apps, then project cards: the project in use first, then by start date. Projects whose shoot has ended fold into "Conclusi (n)". New and edited projects use an inline form, never a modal. Tapping a card makes it the project in use and opens Progetto.
 - **Progetto**: the project in use. Title in Display, meta line (production, dates, status in yellow), one "do this now" card (Script Supervisor on a shoot day, otherwise the first app not yet opened, Call Sheet before the shoot, Production Report after it), then the apps by phase with their real status read from each app's data. Below the phases: "Troupe" (the project's people from the shared directory, add new or from the directory, remove only from this project), then Esporta / Importa progetto (the file carries the troupe too) and the link to Liberatorie.
 - **Liberatorie** (`app/liberatorie.html`): signed releases for actors, extras, locations, minors and free text. Fac-simile templates in 7 languages with a visible notice that a lawyer must check them; finger signature pad; print/PDF and share. Stored per project in `cinema.liberatorie.v1`; the text is frozen at signing.
 
-### The ten apps
+### The eleven apps
 Each app keeps its own screens. Every app with project data has Undo (the `#undo` button in the header, Cmd/Ctrl+Z); photo changes are outside Undo.
 
 Data passes between apps by import buttons, never by copying by hand:
@@ -161,6 +162,9 @@ Data passes between apps by import buttons, never by copying by hand:
 - Location → Call Sheet.
 - Shot List → Script Supervisor (planned shots, ticked as they are shot) and Camera Report (lens).
 - Script Supervisor → Camera Report, Production Report, Continuity (takes per scene).
+- Script Supervisor → Sound Report (scene, shot, take; MOS and void takes skipped). Camera clip lists (ALE, CSV from Resolve, Silverstack, ShotPut) import into Camera Report, filling only empty fields.
+- Editing package (`app/montaggio.html`): joins Script Supervisor, Camera, Sound, Marker and Continuity by scene+shot+take into a CSV, an ALE and a Markdown file for Claude with the DaVinci Resolve MCP. Script Supervisor is the full source for editing; Marker is the light version for small productions.
+- Continuity actor sheet: sizes, allergies, costume changes with scenes and photos, make-up notes; A4 print.
 - Call Sheet and Camera Report → Production Report (planned times, cards and clips).
 - Production Report → Budget (real days into the actuals; per-person hours and overtime matched to budget lines, using each person's troupe rates).
 - Troupe directory (`assets/troupe.js`, `cinema.troupe.v1`): one list of people shared by all apps and projects; Call Sheet fills Convocati and Contatti "Dalla troupe" (with each person's allergies and intolerances, kept off the printed sheet; "Per il catering" turns a day into meal count plus allergy list to send by WhatsApp or copy), Production Report loads it for per-person call, wrap and meal.
@@ -195,7 +199,7 @@ Yellow pill, On-colour text, 600 weight, at least 44px tall. Secondary buttons a
 ### Tab Bar
 Fixed to the bottom, Case ground, 1px Rule top line, safe-area padding. Three equal tabs, 54px tall, 24px stroked SVG icons, labels in 12.5px sans 600 on one line.
 
-### App Header (the ten apps, `assets/bar.js`)
+### App Header (the eleven apps, `assets/bar.js`)
 - **Above 700px**: unchanged. The back control, the title, the screen's buttons and the language select sit in one wrapping row.
 - **At 700px and below**, row 1 holds "‹ CINEMA" (or "‹" inside a project), the title (one line, cut with "…"), Undo if the screen has it, and a round 44px "⋯" menu.
 - **Row 2 (phone)**: the screen's primary action (`.pri`), full width. Call Sheet's version select also takes its own full-width row.

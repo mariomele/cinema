@@ -13,6 +13,7 @@
     ['callsheet', 'callsheet.v1', s => Object.values(s?.sheets || {}).map(d => d?.meta?.title)],
     ['supervisor', 'ciak.v1', s => (Array.isArray(s?.projects) ? s.projects : []).map(p => p?.title)],
     ['camera', 'camera.v1', s => objTitles(s)],
+    ['sound', 'sound.v1', s => (Array.isArray(s?.projects) ? s.projects : []).map(p => p?.title)],
     ['continuity', 'continuity.v1', s => objTitles(s)],
     ['marker', 'marker.v1', s => objTitles(s, 'sessions')],
     ['report', 'report.v1', s => objTitles(s)],

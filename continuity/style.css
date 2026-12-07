@@ -128,6 +128,25 @@ textarea{resize:vertical}
 .ck{display:inline-flex;align-items:center;gap:8px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:14px;min-height:40px;cursor:pointer}
 .ck input{width:18px;height:18px;accent-color:var(--a)}
 
+/* scheda attore */
+.acard{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.acard h3,.ah{font:700 22px/1 BC,"Arial Narrow",sans-serif;margin:0 0 4px}
+.acard>textarea{margin-top:8px}
+.chc{border-left:4px solid var(--a)}
+.chc .dh h3{margin:0}
+.ah{margin:20px 0 8px}
+.ahd{align-items:center;margin-top:20px}
+.ahd .ah{flex:1;margin:0}
+.g4{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0 10px}
+.warn{display:inline-block;font-size:12px;color:#f08a3a;border:1px solid color-mix(in srgb,#f08a3a 60%,transparent);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.flag.warn{color:#f08a3a;border-color:color-mix(in srgb,#f08a3a 55%,var(--line))}
+.arow{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:4px 12px;padding:10px 12px;border-radius:12px;background:var(--s1);border-left:4px solid var(--a)}
+.arow.miss{border-left-color:#f08a3a}
+.arow .d{grid-column:2/-1;color:#d6d2ca;font-size:13px}
+#att button,#att .ck,#att input:not([type=checkbox]):not([type=file]),#att select,#att textarea{min-height:44px}
+#att .phx{width:44px;min-height:44px;top:2px;right:2px}
+#att .z{min-height:0}
+
 /* dialoghi */
 dialog{width:min(560px,calc(100% - 28px));max-height:calc(100% - 40px);background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px}
 dialog.big{width:min(760px,calc(100% - 28px))}
@@ -170,11 +189,30 @@ dialog h2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:700 28px/1
   .cch .cb,.cch .todo{grid-column:1}
   .cch .sn{text-align:left}
   .phs{grid-template-columns:1fr}
+  .arow{grid-template-columns:auto 1fr}
+  .arow .cb,.arow .warn{grid-column:2;justify-self:start}
+  .arow .d{grid-column:1/-1}
 }
+@media (max-width:380px){.tabs{gap:3px}.tabs button{flex:1 1 auto;padding:7px 3px;font-size:12.5px}}
 
 /* stampa: solo la scheda del personaggio, su carta chiara */
 @media print{
-  @page{margin:12mm}
+  @page{size:A4;margin:12mm}
+  .ash{font:700 15pt/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;margin:14px 0 6px}
+  .szs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 14px;margin:0}
+  .szs div{border-bottom:1px solid #bbb;padding:3px 0}
+  .szs dt{font-size:8pt;color:#555;text-transform:uppercase;letter-spacing:.04em}
+  .szs dd{margin:0;font-weight:700}
+  .alg{border:2px solid #111;padding:6px 10px;margin:12px 0 4px;break-inside:avoid}
+  .alg p{margin:2px 0 0}
+  .act .shs h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:12pt;margin:0 0 4px}
+  .act .shs h3 small{color:#555;font-weight:400;font-size:9pt}
+  .act .shs .cb,.act .shs h3 .cb{margin-left:0;background:none;color:#111;border-color:#111}
+  .act .shp .th{border-top-color:#111}
+  .sst{width:100%;border-collapse:collapse;font-size:10pt}
+  .sst th,.sst td{border-bottom:1px solid #bbb;text-align:left;padding:3px 6px}
+  .sst th{font-size:8pt;text-transform:uppercase;color:#555}
+  .sst tr{break-inside:avoid}
   body{display:block;height:auto;background:#fff;color:#111}
   body>*:not(#sheet){display:none!important}
   #sheet{display:block;font:11pt/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111}

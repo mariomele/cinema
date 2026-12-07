@@ -68,6 +68,113 @@ const incClip = v => /\d/.test(v) ? v.replace(/(\d+)(?!.*\d)/, m => String(+m + 
 const nextShot = v => { v = String(v || '').trim(); if (/^\d+$/.test(v)) return String(+v + 1); const m = /^(.*?)([A-Y])$/i.exec(v); return m ? m[1] + String.fromCharCode(m[2].charCodeAt(0) + 1) : v ? v + 'A' : 'A'; };
 const setLine = t => [t.mm && t.mm + 'mm', t.t && 'T' + t.t, t.iso && 'ISO ' + t.iso, t.sh && t.sh + '°', t.wb && t.wb + 'K', t.nd, t.fps && t.fps + 'fps'].filter(Boolean).join(' · ');
 
+// ---------- import clip: ALE (Resolve, Silverstack, ARRI) o CSV di metadati; si riconosce dal contenuto, non dall'estensione ----------
+// colonne → campo, per nome normalizzato (minuscolo, solo lettere e cifre): «White Point (Kelvin)» → whitepointkelvin
+const CLIP_COLS = {
+  clip:['clipname', 'filename', 'name', 'sourcefile', 'clip', 'file', 'sourcename'],
+  roll:['reelname', 'reel', 'tape', 'tapename', 'cameraroll', 'camroll', 'roll', 'reelnumber', 'card', 'magazine'],
+  cam:['camera', 'cameraid', 'cameraindex', 'cameraletter', 'cam', 'cameraunit'],
+  body:['cameratype', 'cameramodel', 'cameramanufacturermodel', 'cameramodelname'],
+  sc:['scene', 'scn', 'sc', 'scenenumber'], shot:['shot', 'shotnumber', 'slate'], tk:['take', 'tk', 'takenumber'],
+  mm:['focalpointmm', 'focallength', 'focallengthmm', 'lensfocallength', 'focalpoint', 'focal', 'lensmm'],
+  lens:['lenstype', 'lens', 'lensmodel', 'lensname'],
+  t:['tstop', 'iris', 'aperture', 'fstop', 'lensiris', 'stop'], iso:['iso', 'ei', 'exposureindex', 'asa', 'isoei', 'sensitivity'],
+  sh:['shutter', 'shutterangle', 'shutterdeg', 'shutterangledeg'], wb:['whitepointkelvin', 'whitebalance', 'wb', 'colortemp', 'colortemperature', 'kelvin', 'whitepoint', 'wbkelvin'],
+  nd:['nd', 'ndfilter', 'filter', 'filters', 'ndfilterdensity'], fps:['camerafps', 'fps', 'sensorfps', 'shootingframerate', 'framerate', 'shootingfps'],
+  note:['comments', 'comment', 'notes', 'note', 'description']
+};
+const CLIP_LBL = {clip:'Clip', roll:'Roll', cam:'Macchina', body:'Corpo macchina', sc:'Scena', shot:'Inquadratura', tk:'Take', mm:'Ottica (mm)', lens:'Ottica (mm)', t:'T-stop', iso:'ISO / EI', sh:'Otturatore (°)', wb:'WB (K)', nd:'ND / filtri', fps:'FPS', note:'Note'};
+const colKey = h => String(h).toLowerCase().replace(/[^a-z0-9]/g, '');
+const CLIP_ALIAS = Object.fromEntries(Object.entries(CLIP_COLS).flatMap(([f, a]) => a.map(x => [x, f])));
+// CSV con virgolette; separatore scelto dalla riga di intestazione (virgola, punto e virgola o tab)
+function csvRows(txt) {
+  const first = txt.split(/\r?\n/, 1)[0], sep = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = [[]]; let f = '', q = false;
+  for (let i = 0; i < txt.length; i++) { const ch = txt[i];
+    if (q) { if (ch === '"' && txt[i + 1] === '"') { f += '"'; i++; } else if (ch === '"') q = false; else f += ch; }
+    else if (ch === '"') q = true; else if (ch === sep) { rows.at(-1).push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && txt[i + 1] === '\n') i++; rows.at(-1).push(f); f = ''; rows.push([]); }
+    else f += ch; }
+  rows.at(-1).push(f);
+  return rows.filter(r => r.some(x => x.trim()));
+}
+// ALE: Heading (chiave TAB valore), Column (nomi), Data (righe), tutto separato da tab
+function aleRows(txt) {
+  const ls = txt.split(/\r?\n/), at = w => ls.findIndex(l => l.trim().toLowerCase() === w);
+  const h = at('heading'), c = at('column'), d = at('data'), head = {};
+  ls.slice(h + 1, c).forEach(l => { const [k, v] = l.split('\t'); if (k?.trim()) head[colKey(k)] = (v || '').trim(); });
+  return {head, rows:[(ls.slice(c + 1, d).find(l => l.trim()) || '').split('\t'), ...ls.slice(d + 1).filter(l => l.trim()).map(l => l.split('\t'))]};
+}
+const num = v => String(v ?? '').trim().replace(/^[Tf]\/?\s*(?=\d)|\s*(mm|°|deg|k)$/gi, '').replace(',', '.'); // «T2.8», «f/4», «35mm», «180°», «5600K» → il numero
+// testo del file → {fmt, rows:[{clip, roll, cam, body, sc, shot, tk, mm, t, iso, sh, wb, nd, fps, note}], known:[campi], ignored:[colonne]} oppure {err}
+function parseClips(txt) {
+  txt = String(txt || '').replace(/^﻿/, '');
+  let fmt, head = {}, grid;
+  if (/^\s*</.test(txt)) return {err:/NonRealTimeMeta/i.test(txt) ? 'sony' : 'bad'};
+  if (/^\s*heading\s*$/im.test(txt) && /^\s*column\s*$/im.test(txt) && /^\s*data\s*$/im.test(txt)) { fmt = 'ALE'; ({head, rows:grid} = aleRows(txt)); }
+  else { fmt = 'CSV'; grid = csvRows(txt); }
+  const cols = (grid[0] || []).map(h => h.trim()), map = cols.map(h => CLIP_ALIAS[colKey(h)]);
+  map.forEach((f, i) => { if (f && map.indexOf(f) !== i) map[i] = undefined; }); // con due colonne per lo stesso campo vale la prima (es. «File Name» prima di «Clip Name»)
+  if (!map.includes('clip')) return {err:'bad'};
+  const fps = num(head.fps);
+  const rows = grid.slice(1).map(r => {
+    const o = {}; map.forEach((f, i) => { if (f) o[f] = String(r[i] ?? '').trim(); });
+    const name = o.clip.replace(/\.[a-z0-9]{2,4}$/i, ''), m = /^([A-Z])(\d{3})_?C(\d{3,4})/i.exec(name), rm = /^([A-Z])(\d{3})/i.exec(o.roll || '');
+    const roll = rm ? rm[0].toUpperCase() : m ? (m[1] + m[2]).toUpperCase() : '';
+    const cam = /^[A-Z]$/i.test(o.cam || '') ? o.cam.toUpperCase() : roll ? roll[0] : '';
+    return {clip:m ? (m[1] + m[2] + 'C' + m[3]).toUpperCase() : name, roll, cam, body:o.body || '', sc:o.sc || '', shot:o.shot || '', tk:o.tk || '',
+      mm:num(o.mm) || (/(\d+(?:[.,]\d+)?)\s*mm\b/i.exec(o.lens || '')?.[1] || '').replace(',', '.'), t:num(o.t), iso:num(o.iso), sh:num(o.sh), wb:num(o.wb), nd:o.nd || '', fps:num(o.fps) || fps, note:o.note || ''};
+  }).filter(r => r.clip);
+  return {fmt, rows, known:[...new Set(map.filter(Boolean).map(f => CLIP_LBL[f]))], ignored:cols.filter((h, i) => h && !map[i])};
+}
+const TAKE_F = ['sc', 'shot', 'tk', 'mm', 't', 'iso', 'sh', 'wb', 'nd', 'fps', 'note'];
+// porta le clip nella giornata d: la clip con lo stesso nome (in tutto il progetto) si completa solo nei campi vuoti, mai sovrascritta; le altre vanno sulla loro macchina e card
+function mergeClips(p, d, rows) {
+  const r = {added:0, filled:0, same:0, cards:new Map()}, all = p.days.flatMap(x => x.cams.flatMap(c => c.cards.flatMap(k => k.takes))), free = {};
+  rows.forEach(x => {
+    const t = all.find(y => String(y.clip ?? '').toUpperCase() === x.clip.toUpperCase());
+    if (t) { const e = TAKE_F.filter(f => x[f] && !String(t[f] ?? '').trim()); e.forEach(f => { t[f] = x[f]; }); e.length ? r.filled++ : r.same++; return; }
+    const cam = x.cam || 'A';
+    let c = d.cams.find(y => y.cam === cam); if (!c) d.cams.push(c = {id:uid(), cam, body:'', op:'', cards:[]});
+    if (!c.body && x.body) c.body = x.body;
+    const roll = x.roll || (free[cam] ||= nextRoll(p, cam)); // senza roll nel file: una card nuova per macchina
+    let k = c.cards.find(y => y.roll === roll); if (!k) { c.cards.push(k = newCard(roll)); r.cards.set(roll, {n:0, isNew:true}); }
+    const t2 = {id:uid(), clip:x.clip, ok:false, ...Object.fromEntries(TAKE_F.map(f => [f, x[f] || '']))};
+    k.takes.push(t2); all.push(t2); r.added++;
+    const cr = r.cards.get(roll) || {n:0, isNew:false}; cr.n++; r.cards.set(roll, cr);
+  });
+  d.cams.forEach(c => c.cards.forEach(k => k.takes.sort((a, b) => natCmp(a.clip, b.clip))));
+  return r;
+}
+// self-check dell'import clip: gira anche in node, tutto quel che serve sta sopra «stato» (vedi in fondo al file)
+console.assert((() => {
+  const ale = 'Heading\nFIELD_DELIM\tTABS\nVIDEO_FORMAT\t1080\nFPS\t25\n\nColumn\nName\tTape\tStart\tScene\tTake\tLens Type\tShutter Angle\tExposure Index\n\nData\nA001C005_261207_R1AB.mxf\tA001\t10:00:00:00\t12\t3\tSignature Prime 35mm\t172.8°\t800\nA001C006_261207_R1AB.mxf\tA001\t10:02:00:00\t12\t4\tSignature Prime 50 mm\t180\t800\n';
+  const a = parseClips(ale), [x] = a.rows;
+  return a.fmt === 'ALE' && a.rows.length === 2 && x.clip === 'A001C005' && x.roll === 'A001' && x.cam === 'A' && x.sc === '12' && x.tk === '3' && x.mm === '35' && x.sh === '172.8' && x.iso === '800' && x.fps === '25'
+    && a.rows[1].mm === '50' && a.ignored.join() === 'Start' && a.known.includes('Ottica (mm)');
+})(), 'camera ALE self-check failed');
+console.assert((() => {
+  const csv = '﻿File Name,Clip Name,Reel Name,Start TC,End TC,Duration,Camera #,ISO,White Point (Kelvin),Shutter,Lens Type,Focal Point (mm),Camera FPS,Scene,Shot,Take,Comments\n'
+    + 'B002C011_261207_R2CD.mov,"B002C011, copia",B002,11:00:00:00,11:00:20:00,00:00:20:00,B,1250,3200K,180°,Cooke S4 75mm,75,25,"4",B,2,"Buona, ""voce"""\n'
+    + 'C0042.MP4,C0042.MP4,,,,,,640,5600,1/50,,24mm,50,7,A,1,\n';
+  const c = parseClips(csv), [x, y] = c.rows;
+  return c.fmt === 'CSV' && x.clip === 'B002C011' && x.roll === 'B002' && x.cam === 'B' && x.iso === '1250' && x.wb === '3200' && x.sh === '180' && x.mm === '75' && x.sc === '4' && x.shot === 'B' && x.tk === '2' && x.note === 'Buona, "voce"'
+    && y.clip === 'C0042' && y.roll === '' && y.cam === '' && y.mm === '24' && y.fps === '50' && y.sh === '1/50' && c.ignored.join() === 'Clip Name,Start TC,End TC,Duration'
+    && parseClips('Nome;ISO\nx;1').err === 'bad' && parseClips('<?xml version="1.0"?><NonRealTimeMeta/>').err === 'sony'
+    && parseClips('CLIP NAME;Reel;Cam;wb\nA003C001;;;5600').rows[0].roll === 'A003' && parseClips('clip_name\tcamera_roll\nX1\tB004').rows[0].cam === 'B'; // alias senza maiuscole, spazi o trattini bassi
+})(), 'camera CSV self-check failed');
+console.assert((() => {
+  const t0 = {id:'t0', clip:'A001C005', sc:'12', shot:'', tk:'9', mm:'40', t:'', iso:'', sh:'', wb:'', nd:'', fps:'', ok:true, note:'Mia nota'};
+  const p = {days:[{id:'d', cams:[{id:'c', cam:'A', body:'', op:'', cards:[{id:'k', roll:'A001', media:'', takes:[t0], dl:{}}]}]}]}, d = p.days[0];
+  const r = mergeClips(p, d, [{clip:'A001C005', roll:'A001', cam:'A', sc:'13', shot:'B', tk:'3', mm:'35', t:'2.8', iso:'800', sh:'', wb:'', nd:'', fps:'25', note:'dal file'},
+    {clip:'A001C006', roll:'A001', cam:'A', sc:'13', shot:'B', tk:'4', mm:'35'}, {clip:'B002C001', roll:'B002', cam:'B', body:'Sony Venice 2'}, {clip:'C0042', roll:'', cam:''}]);
+  const again = mergeClips(p, d, [{clip:'A001C006', roll:'A001', cam:'A', tk:'4'}]);
+  return r.added === 3 && r.filled === 1 && t0.sc === '12' && t0.tk === '9' && t0.mm === '40' && t0.note === 'Mia nota' && t0.ok && t0.shot === 'B' && t0.t === '2.8' && t0.iso === '800'
+    && d.cams[0].cards[0].takes.length === 2 && d.cams[1].cam === 'B' && d.cams[1].body === 'Sony Venice 2' && d.cams[1].cards[0].roll === 'B002' && d.cams[0].cards[1].roll === 'A002' && r.cards.get('A002').isNew && !r.cards.get('A001').isNew
+    && again.added === 0 && again.same === 1;
+})(), 'camera clip merge self-check failed');
+
+// ---------- stato (sopra: solo funzioni pure, così i self-check dell'import girano in node) ----------
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!S || !S.projects) S = {cur:null, projects:{}};
@@ -143,7 +250,7 @@ function renderCiak() {
   const d = D(), c = C(), k = K();
   const camPills = d.cams.map(x => `<button class="pill" data-a="selcam" data-id="${x.id}" ${x === c ? 'aria-current="true"' : ''}><b class="notr">${esc(x.cam)}</b>${x.body ? ` <small class="notr">${esc(x.body)}</small>` : ''}</button>`).join('');
   let h = `<div class="pills" aria-label="Macchine">${camPills}<button class="pill add" data-a="addcam">+ Macchina</button></div>`;
-  if (!c) return $('#ciak').innerHTML = h + `<div class="empty"><p>Nessuna macchina in questa giornata. Aggiungi la macchina A con il suo corpo macchina, poi le card.</p></div>`;
+  if (!c) return $('#ciak').innerHTML = h + `<div class="empty"><p>Nessuna macchina in questa giornata. Aggiungi la macchina A con il suo corpo macchina, poi le card.</p></div><p class="hint imp">${clipBtn}</p>`;
   h += `<div class="camline"><span>${parts(c.body ? `<span class="notr">${esc(c.body)}</span>` : 'Corpo macchina da segnare', c.op ? `<span class="notr">${esc(c.op)}</span>` : '')}</span><button data-a="camedit">Macchina</button></div>`;
   h += `<div class="pills" aria-label="Card">${c.cards.map(x => `<button class="pill card ${safe(x) ? 'safe' : ''}" data-a="selcard" data-id="${x.id}" ${x === k ? 'aria-current="true"' : ''}><b class="notr">${esc(x.roll)}</b> <small>${x.takes.length}</small></button>`).join('')}<button class="pill add" data-a="addcard">+ Card</button></div>`;
   if (!k) return $('#ciak').innerHTML = h + `<div class="empty"><p>Nessuna card per questa macchina. Aggiungi la prima: il roll si numera da solo (A001, A002…).</p></div>${impBtn()}`;
@@ -152,7 +259,8 @@ function renderCiak() {
   h += `<div class="addbar"><button class="pri big" data-a="addtake">+ Take</button><button data-a="addshot" title="Inquadratura successiva, take 1">+ Inquadratura</button></div>${impBtn()}`;
   $('#ciak').innerHTML = h;
 }
-const impBtn = () => `<p class="hint imp"><button data-a="ciakimp" title="Scene, inquadrature, take e nomi clip registrati in Script Supervisor">Importa da Script Supervisor</button>${slLenses(P()).size ? ` <button data-a="slfill" title="Segna l’ottica dei ciak che non ce l’hanno, presa dalla Shot List con lo stesso titolo">Ottiche da Shot List</button>` : ''}</p>`;
+const clipBtn = `<button data-a="clipimp" title="Elenco clip della macchina o dello scarico: ALE da DaVinci Resolve, Silverstack o ARRI, oppure CSV di metadati">Importa clip (ALE, CSV)</button>`;
+const impBtn = () => `<p class="hint imp">${clipBtn} <button data-a="ciakimp" title="Scene, inquadrature, take e nomi clip registrati in Script Supervisor">Importa da Script Supervisor</button>${slLenses(P()).size ? ` <button data-a="slfill" title="Segna l’ottica dei ciak che non ce l’hanno, presa dalla Shot List con lo stesso titolo">Ottiche da Shot List</button>` : ''}</p>`;
 const takeRow = t => `<div class="tk ${t.ok ? 'ok' : ''}"><button class="circ" data-a="circ" data-id="${t.id}" aria-pressed="${!!t.ok}" title="Buona (cerchiata)"><span class="notr">${esc(t.tk || '–')}</span></button>
   <button class="tb" data-a="tedit" data-id="${t.id}"><span class="l1"><b>${parts(`Sc. ${esc(t.sc || '–')}`, `Inq. ${esc(t.shot || '–')}`)}</b><span class="clip notr">${esc(t.clip)}</span></span>
   <span class="l2 notr">${esc(setLine(t))}</span>${t.note ? `<span class="l3 notr">${esc(t.note)}</span>` : ''}</span></button></div>`;
@@ -183,11 +291,11 @@ function takeDlg(id) {
 // ---------- scarico DIT ----------
 function renderDit() {
   const d = D(), ks = d.cams.flatMap(c => c.cards.map(k => [c, k]));
-  if (!ks.length) return $('#dit').innerHTML = `<div class="empty"><p>Nessuna card in questa giornata. Aggiungile nella scheda Ciak.</p></div>`;
+  if (!ks.length) return $('#dit').innerHTML = `<div class="empty"><p>Nessuna card in questa giornata. Aggiungile nella scheda Ciak.</p></div><p class="hint imp">${clipBtn}</p>`;
   const gb = ks.reduce((a, [, k]) => a + (parseFloat(String(k.dl.gb).replace(',', '.')) || 0), 0);
   let h = `<div class="stats"><div class="stat"><b>${ks.length}</b><span>card</span></div><div class="stat"><b>${ks.filter(([, k]) => safe(k)).length}</b><span>al sicuro</span></div>
     <div class="stat"><b>${ks.filter(([, k]) => !k.dl.n).length}</b><span>da scaricare</span></div><div class="stat"><b>${Math.round(gb * 10) / 10}</b><span>GB</span></div></div>
-    <p class="hint">Una card si formatta solo dopo almeno 2 copie su dischi diversi con il checksum verificato.</p>`;
+    <p class="hint">Una card si formatta solo dopo almeno 2 copie su dischi diversi con il checksum verificato.</p><p class="hint imp">${clipBtn}</p>`;
   h += ks.map(([c, k]) => { const r = k.takes.length ? [k.takes[0].clip, k.takes.at(-1).clip].filter(Boolean) : [];
     return `<article class="dcard ${safe(k) ? 'safe' : ''} ${k.dl.fmt && !safe(k) ? 'bad' : ''}" data-k="${k.id}"><header><h3><span class="notr">${esc(k.roll)}</span></h3>
       <span class="meta">${parts(`Cam <span class="notr">${esc(c.cam)}</span>`, k.media ? `<span class="notr">${esc(k.media)}</span>` : '', `${k.takes.length} ciak`, r.length ? `<span class="notr">${esc([...new Set(r)].join(' – '))}</span>` : '')}</span><span class="st">${stLabel(k)}</span></header>
@@ -274,6 +382,25 @@ function ciakDlg() {
     <p class="hint">Porta in questa giornata scene, inquadrature, take e nomi clip, con i dati camera quando ci sono. Ogni macchina e ogni roll vanno al loro posto; i ciak già presenti non si duplicano.</p>
     <label>Giornata di Script Supervisor<select id="cksel">${opts}</select></label>
     <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="ciakdo">Importa</button></div>`);
+}
+
+// ---------- import clip: anteprima (prova su una copia del progetto), poi «Importa» come un solo passo di Annulla ----------
+let clipPend = null;
+async function clipFile(f) {
+  const b = new Uint8Array(await f.arrayBuffer()), le = b[0] === 0xFF && b[1] === 0xFE, be = b[0] === 0xFE && b[1] === 0xFF; // Resolve a volte scrive in UTF-16
+  const r = parseClips(new TextDecoder(le ? 'utf-16le' : be ? 'utf-16be' : 'utf-8').decode(b));
+  if (r.err) return alert(tr(r.err === 'sony' ? 'Il file XML di Sony non è ancora supportato: dalla macchina o dal software di scarico esporta un ALE o un CSV.' : 'File non riconosciuto: serve un ALE o un CSV con una colonna per il nome delle clip.'));
+  if (!r.rows.length) return alert(tr('Nessuna clip nel file.'));
+  const q = JSON.parse(JSON.stringify(P())), m = mergeClips(q, q.days.find(x => x.id === D().id), r.rows);
+  clipPend = r.rows;
+  dialog(`<div class="dh"><h2>Importa clip</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <p class="cimp-n">${parts(`<span class="notr">${esc(f.name)}</span>`, r.fmt, `${r.rows.length} clip nel file`)}</p>
+    <div class="stats"><div class="stat"><b>${m.added}</b><span>nuove</span></div><div class="stat"><b>${m.filled}</b><span>da completare</span></div><div class="stat"><b>${m.same}</b><span>già presenti</span></div></div>
+    <p class="hint">Le clip con lo stesso nome già presenti si completano solo nei campi vuoti: quello che hai scritto non si tocca.</p>
+    ${m.cards.size ? `<h3 class="cimp-h">Card</h3><ul class="cimp-l">${[...m.cards].map(([roll, x]) => `<li><b class="notr">${esc(roll)}</b> <span>${x.n} clip</span>${x.isNew ? ' <span class="new">nuova</span>' : ''}</li>`).join('')}</ul>` : ''}
+    <h3 class="cimp-h">Campi riconosciuti</h3><p class="cimp-f">${r.known.map(x => `<span>${x}</span>`).join(' · ')}</p>
+    ${r.ignored.length ? `<h3 class="cimp-h">Colonne ignorate</h3><p class="cimp-f mute notr">${esc(r.ignored.join(' · '))}</p>` : ''}
+    <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="clipdo" ${m.added + m.filled ? '' : 'disabled'}>Importa</button></div>`, 'cimp');
 }
 
 // ---------- esempio (dati inventati) ----------
@@ -377,6 +504,8 @@ const A = {
   tedit: b => takeDlg(b.dataset.id),
   tdel: () => { const [t, k] = findTake($('#tid').value); snap(); k.takes = k.takes.filter(x => x !== t); save(); $('#dlg').close(); toast(tr('Take eliminato')); },
   ciakimp: ciakDlg,
+  clipimp: () => $('#clipf').click(),
+  clipdo: () => { if (!clipPend) return; lastSnap = 0; snap(); const m = mergeClips(P(), D(), clipPend); clipPend = null; save(); $('#dlg').close(); toast(tr(`${m.added} clip importate, ${m.filled} completate`)); },
   ciakdo: () => { const [pid, did] = $('#cksel').value.split('|'), cp = ciakProjects().find(x => x.id === pid); if (!cp) return;
     snap(); const n = importCiak(P(), D(), cp, did); save(); $('#dlg').close(); toast(tr(`${n} ciak importati`)); },
   slfill: () => { const f = slFill(P(), allCards(P()).flatMap(k => k.takes)); if (f.length) { snap(); f.forEach(([t, v]) => { t.mm = v; }); save(); renderCiak(); }
@@ -401,6 +530,7 @@ $('#impf').addEventListener('change', async e => {
     save(); renderHome(); toast(tr(`${list.length} progetti importati`));
   } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Camera Report.')); }
 });
+$('#clipf').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) clipFile(f).catch(() => alert(tr('File non riconosciuto: serve un ALE o un CSV con una colonna per il nome delle clip.'))); });
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 
@@ -425,6 +555,8 @@ fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); 
   S.projects[p.id] = fixP(p); open(p.id); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
+// i self-check dell'import clip (sopra «stato») girano anche in node, dalla cartella camera/:
+// node -e "globalThis.MutationObserver=class{};console.assert=(c,m)=>{if(!c)throw Error(m)};eval(require('fs').readFileSync('app.js','utf8').split('// ---------- stato (sopra')[0]);console.log('ok')"
 // self-check: numerazione di roll, clip e inquadrature; esempio coerente; import da Supervisor senza doppioni; righe dell'export
 console.assert(incClip('A001C009') === 'A001C010' && incClip('C0099') === 'C0100' && nextShot('A') === 'B' && nextShot('3') === '4' && nextShot('12B') === '12C', 'camera numbering self-check failed');
 console.assert((() => { const p = example(); return nextRoll(p, 'A') === 'A004' && nextRoll(p, 'B') === 'B002' && nextRoll(p, 'C') === 'C001' && p.days[0].cams[0].cards[0].takes[4].clip === 'A001C005' && safe(p.days[0].cams[0].cards[0]) && !safe(p.days[0].cams[0].cards[1]); })(), 'camera example self-check failed');

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pacchetto per il montaggio · Cinema</title>
+<meta name="theme-color" content="#100f0e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:BC;src:url(../assets/bc-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--case:#100f0e;--raise:#1b1a18;--raise-2:#24221f;--ink:#f3efe6;--mute:#a39e94;--rule:#2e2c28;--field:#151413;--on-color:#14110d;--yellow:#f2c230;--orange:#f08a3a;
+  --display:BC,"Arial Narrow",sans-serif;--body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--case);color:var(--ink);font:17px/1.5 var(--body)}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.ribbon{display:flex;height:6px}.ribbon i{flex:1}
+main{max-width:960px;margin:0 auto;padding:16px max(18px,env(safe-area-inset-left)) calc(48px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-right:8px;color:var(--ink);text-decoration:none;font:700 19px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.back img{width:26px;height:24px}
+.langsel{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:999px;background:var(--field);color:var(--ink);border:1px solid var(--rule)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h1{font:700 clamp(40px,8vw,76px)/.9 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:20px 0 0;overflow-wrap:anywhere}
+.meta{margin:10px 0 0;font:500 13px/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--yellow);overflow-wrap:anywhere}
+.lead{margin:14px 0 0;color:var(--mute);max-width:60ch}
+h2.sec{font:700 clamp(26px,4vw,34px)/1 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:32px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:22px 0 0;padding:0;list-style:none}
+.stats li{background:var(--raise);border:1px solid var(--rule);border-radius:16px;padding:12px 14px}
+.stats b{display:block;font:700 34px/1 var(--display)}
+.stats span{font:500 12px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.stats li.warn{border-left:4px solid var(--orange)}.stats li.warn b{color:var(--orange)}
+.srcs{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;padding:0;list-style:none;font:500 13px/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.srcs .on{color:var(--ink)}.srcs .on::before{content:"● ";color:var(--yellow)}.srcs .off::before{content:"○ "}
+.warns{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px}
+.warns li{color:var(--orange);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.warns li.info{color:var(--mute)}
+.outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.out{background:var(--raise);border:1px solid var(--rule);border-top:4px solid var(--rule);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.out:first-child{border-top-color:var(--yellow)}
+.out h3{margin:0;font:700 26px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.out p{margin:0;color:var(--mute);font-size:14px;line-height:1.4;flex:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn:hover{background:var(--raise-2)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--yellow);border-color:var(--yellow);color:var(--on-color);font-weight:600}
+.btn.pri:hover{background:#ffd23f}
+.btn:disabled{opacity:.45;cursor:default}
+.scn{margin:22px 0 0}
+.scn h3{font:700 24px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0 0 6px}
+.scn .cont{margin:0 0 8px;color:var(--mute);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.takes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.takes li{background:var(--raise);border:1px solid var(--rule);border-left:4px solid var(--rule);border-radius:10px;padding:10px 12px;display:grid;gap:3px}
+.takes li.ok{border-left-color:var(--yellow)}
+.takes .l1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.takes .code{font-weight:600}
+.takes .st{font:500 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.takes li.ok .st{color:var(--yellow)}
+.takes .l2{font:13px/1.4 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.takes .nt{font-size:14px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
+.takes .w{font-size:14px;color:var(--orange)}
+.empty{margin-top:28px;border:1px dashed var(--rule);border-radius:16px;padding:24px 20px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.empty p{margin:0;color:var(--mute);max-width:52ch}
+.empty h2{font:700 clamp(28px,6vw,44px)/.95 var(--display);text-transform:uppercase;margin:0}
+@media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="ribbon" aria-hidden="true"><i style="background:#efebe2"></i><i style="background:#4fc4b8"></i><i style="background:#7ccf6a"></i><i style="background:#a98be8"></i><i style="background:#f2c230"></i><i style="background:#5aa6e8"></i><i style="background:#f08a3a"></i><i style="background:#ee7fb0"></i><i style="background:#e8513a"></i><i style="background:#b9b4aa"></i></div>
+<main id="app"></main>
+<script src="../assets/progetti.js"></script>
+<script>
+{
+  const LANGS = [['it', 'Italiano'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português'], ['zh', '中文']];
+  const L = LANGS.map(([k]) => k);
+  // stringhe dell'interfaccia: [it, en, es, fr, de, pt, zh]
+  const K = {
+    title: ['Pacchetto per il montaggio', 'Editing package', 'Paquete para montaje', 'Dossier de montage', 'Schnittpaket', 'Pacote para a montagem', '剪辑资料包'],
+    lang: ['Lingua', 'Language', 'Idioma', 'Langue', 'Sprache', 'Idioma', '语言'],
+    noProj: ['Nessun progetto in uso', 'No project in use', 'Ningún proyecto en uso', 'Aucun projet en cours', 'Kein aktives Projekt', 'Nenhum projeto em uso', '没有正在使用的项目'],
+    noProjP: ['Il pacchetto si prepara per un progetto. Scegline uno in Progetti o creane uno.', 'The package is built for a project. Pick one in Projects or create one.', 'El paquete se prepara para un proyecto. Elige uno en Proyectos o crea uno.', 'Le dossier se prépare pour un projet. Choisissez-en un dans Projets ou créez-en un.', 'Das Paket entsteht für ein Projekt. Wähle eins unter Projekte oder lege eins an.', 'O pacote prepara-se para um projeto. Escolhe um em Projetos ou cria um.', '资料包按项目生成。请在“项目”中选择或新建一个。'],
+    toProj: ['Vai a Progetti', 'Go to Projects', 'Ir a Proyectos', 'Aller aux Projets', 'Zu Projekte', 'Ir para Projetos', '前往项目'],
+    lead: ['Quello che serve al montaggio, clip per clip: ciak, esiti e note di Script Supervisor, card e ottiche di Camera Report, file audio di Sound Report, Marker e note di Continuity, uniti per scena, inquadratura e take.', 'What editing needs, clip by clip: takes, verdicts and notes from Script Supervisor, cards and lenses from Camera Report, sound files from Sound Report, Marker and Continuity notes, joined by scene, shot and take.', 'Lo que necesita el montaje, clip a clip: tomas, resultados y notas de Script Supervisor, tarjetas y ópticas de Camera Report, archivos de sonido de Sound Report, Marker y notas de Continuity, unidos por escena, plano y toma.', 'Ce dont le montage a besoin, clip par clip : prises, verdicts et notes de Script Supervisor, cartes et optiques de Camera Report, fichiers son de Sound Report, Marker et notes de Continuity, réunis par séquence, plan et prise.', 'Was der Schnitt braucht, Clip für Clip: Takes, Bewertungen und Notizen aus Script Supervisor, Karten und Objektive aus Camera Report, Tondateien aus Sound Report, Marker und Continuity-Notizen, verbunden über Szene, Einstellung und Take.', 'O que a montagem precisa, clip a clip: takes, resultados e notas do Script Supervisor, cartões e objetivas do Camera Report, ficheiros de som do Sound Report, Marker e notas de Continuity, unidos por cena, plano e take.', '剪辑所需的一切，按片段整理：场记的镜次、评定和备注，摄影报告的存储卡和镜头，录音报告的音频文件，标记和连戏备注，按场、镜头和镜次合并。'],
+    nTakes: ['Ciak', 'Takes', 'Tomas', 'Prises', 'Takes', 'Takes', '镜次'],
+    nGood: ['Buone', 'Good', 'Buenas', 'Bonnes', 'Gute', 'Boas', '可用'],
+    nSound: ['Clip con audio', 'Clips with sound', 'Clips con sonido', 'Clips avec son', 'Clips mit Ton', 'Clips com som', '有音频的片段'],
+    nWarn: ['Avvisi', 'Warnings', 'Avisos', 'Alertes', 'Hinweise', 'Avisos', '提醒'],
+    sources: ['Fonti', 'Sources', 'Fuentes', 'Sources', 'Quellen', 'Fontes', '来源'],
+    noData: ['Ancora nessun ciak per questo progetto. Registra i ciak in Script Supervisor o Camera Report con lo stesso titolo del progetto: poi li ritrovi qui.', 'No takes for this project yet. Log takes in Script Supervisor or Camera Report with the same project title: they will show up here.', 'Aún no hay tomas para este proyecto. Registra las tomas en Script Supervisor o Camera Report con el mismo título del proyecto: aparecerán aquí.', 'Pas encore de prises pour ce projet. Notez les prises dans Script Supervisor ou Camera Report avec le même titre de projet : elles apparaîtront ici.', 'Noch keine Takes für dieses Projekt. Erfasse Takes in Script Supervisor oder Camera Report mit demselben Projekttitel: Dann erscheinen sie hier.', 'Ainda não há takes para este projeto. Regista os takes no Script Supervisor ou no Camera Report com o mesmo título do projeto: aparecem aqui.', '此项目还没有镜次。请在场记或摄影报告中用相同的项目标题记录镜次，之后会显示在这里。'],
+    noSoundApp: ['Sound Report non ha dati per questo progetto: il pacchetto esce senza file audio.', 'Sound Report has no data for this project: the package has no sound files.', 'Sound Report no tiene datos de este proyecto: el paquete sale sin archivos de sonido.', 'Sound Report n’a pas de données pour ce projet : le dossier sort sans fichiers son.', 'Sound Report hat keine Daten zu diesem Projekt: Das Paket enthält keine Tondateien.', 'O Sound Report não tem dados deste projeto: o pacote sai sem ficheiros de som.', '录音报告中没有此项目的数据：资料包不含音频文件。'],
+    w_noClip: ['Senza nome clip (nel CSV, non nell’ALE): {0}', 'No clip name (in the CSV, not in the ALE): {0}', 'Sin nombre de clip (en el CSV, no en el ALE): {0}', 'Sans nom de clip (dans le CSV, pas dans l’ALE) : {0}', 'Ohne Clipnamen (im CSV, nicht im ALE): {0}', 'Sem nome de clip (no CSV, não no ALE): {0}', '无片段名（在 CSV 中，不在 ALE 中）：{0}'],
+    w_noSound: ['Senza file audio: {0}', 'No sound file: {0}', 'Sin archivo de sonido: {0}', 'Sans fichier son : {0}', 'Ohne Tondatei: {0}', 'Sem ficheiro de som: {0}', '无音频文件：{0}'],
+    w_soundOrphan: ['Audio sync senza clip di camera: {0}', 'Sync sound with no camera clip: {0}', 'Sonido sincrónico sin clip de cámara: {0}', 'Son synchrone sans clip caméra : {0}', 'Synchronton ohne Kameraclip: {0}', 'Som síncrono sem clip de câmara: {0}', '无对应摄影片段的同期声：{0}'],
+    w_markOrphan: ['Marker senza clip: {0}', 'Markers with no clip: {0}', 'Marcadores sin clip: {0}', 'Marqueurs sans clip : {0}', 'Marker ohne Clip: {0}', 'Marcadores sem clip: {0}', '无对应片段的标记：{0}'],
+    w_noCam: ['Non in Camera Report: {0}', 'Not in Camera Report: {0}', 'No está en Camera Report: {0}', 'Absent de Camera Report : {0}', 'Nicht im Camera Report: {0}', 'Não está no Camera Report: {0}', '摄影报告中没有：{0}'],
+    more: ['+{0} altri', '+{0} more', '+{0} más', '+{0} autres', '+{0} weitere', '+{0} outros', '另有 {0} 个'],
+    files: ['File', 'Files', 'Archivos', 'Fichiers', 'Dateien', 'Ficheiros', '文件'],
+    o_csv: ['Lista clip', 'Clip list', 'Lista de clips', 'Liste des clips', 'Clipliste', 'Lista de clips', '片段清单'],
+    o_csvP: ['CSV per Excel, Numbers o il montatore: una riga per clip, con audio, timecode, ottica e note.', 'CSV for Excel, Numbers or the editor: one row per clip, with sound, timecode, lens and notes.', 'CSV para Excel, Numbers o el montador: una fila por clip, con sonido, timecode, óptica y notas.', 'CSV pour Excel, Numbers ou le monteur : une ligne par clip, avec son, timecode, optique et notes.', 'CSV für Excel, Numbers oder den Schnitt: eine Zeile pro Clip, mit Ton, Timecode, Objektiv und Notizen.', 'CSV para Excel, Numbers ou o montador: uma linha por clip, com som, timecode, objetiva e notas.', 'CSV，适用于 Excel、Numbers 或剪辑师：每个片段一行，含音频、时间码、镜头和备注。'],
+    o_ale: ['Avid ALE', 'Avid ALE', 'Avid ALE', 'Avid ALE', 'Avid ALE', 'Avid ALE', 'Avid ALE'],
+    o_aleP: ['Le stesse colonne per Avid Media Composer e DaVinci Resolve: uniscono i metadati alle clip per nome.', 'The same columns for Avid Media Composer and DaVinci Resolve: they merge the metadata onto clips by name.', 'Las mismas columnas para Avid Media Composer y DaVinci Resolve: unen los metadatos a los clips por nombre.', 'Les mêmes colonnes pour Avid Media Composer et DaVinci Resolve : ils fusionnent les métadonnées avec les clips par nom.', 'Dieselben Spalten für Avid Media Composer und DaVinci Resolve: Sie übernehmen die Metadaten anhand des Clipnamens.', 'As mesmas colunas para Avid Media Composer e DaVinci Resolve: juntam os metadados aos clips pelo nome.', '相同的列，适用于 Avid Media Composer 和 DaVinci Resolve：按名称将元数据合并到片段。'],
+    o_md: ['Note per Claude', 'Notes for Claude', 'Notas para Claude', 'Notes pour Claude', 'Notizen für Claude', 'Notas para o Claude', '给 Claude 的备注'],
+    o_mdP: ['Markdown per scena, con esiti e note, e le istruzioni per Claude con l’MCP di DaVinci Resolve: sync audio, colori, flag, metadati e marker.', 'Markdown by scene, with verdicts and notes, and instructions for Claude with the DaVinci Resolve MCP: audio sync, colours, flags, metadata and markers.', 'Markdown por escena, con resultados y notas, e instrucciones para Claude con el MCP de DaVinci Resolve: sincronía, colores, banderas, metadatos y marcadores.', 'Markdown par séquence, avec verdicts et notes, et les instructions pour Claude avec le MCP de DaVinci Resolve : synchro son, couleurs, drapeaux, métadonnées et marqueurs.', 'Markdown nach Szenen, mit Bewertungen und Notizen, und Anweisungen für Claude mit dem DaVinci-Resolve-MCP: Tonsync, Farben, Flags, Metadaten und Marker.', 'Markdown por cena, com resultados e notas, e as instruções para o Claude com o MCP do DaVinci Resolve: sincronização, cores, bandeiras, metadados e marcadores.', '按场整理的 Markdown，含评定和备注，以及给使用 DaVinci Resolve MCP 的 Claude 的说明：音频同步、颜色、旗标、元数据和标记。'],
+    dl: ['Scarica .{0}', 'Download .{0}', 'Descargar .{0}', 'Télécharger .{0}', '.{0} laden', 'Descarregar .{0}', '下载 .{0}'],
+    share: ['Condividi', 'Share', 'Compartir', 'Partager', 'Teilen', 'Partilhar', '分享'],
+    preview: ['Anteprima', 'Preview', 'Vista previa', 'Aperçu', 'Vorschau', 'Pré-visualização', '预览'],
+    scene: ['Scena {0}', 'Scene {0}', 'Escena {0}', 'Séquence {0}', 'Szene {0}', 'Cena {0}', '第 {0} 场'],
+    soundOnly: ['Solo audio', 'Sound only', 'Solo sonido', 'Son seul', 'Nur Ton', 'Só som', '仅音频'],
+    r_ok: ['Buona', 'Good', 'Buena', 'Bonne', 'Gut', 'Boa', '可用'],
+    r_hold: ['Riserva', 'Hold', 'Reserva', 'Réserve', 'Reserve', 'Reserva', '备用'],
+    r_ng: ['Scarto', 'NG', 'Descarte', 'À jeter', 'NG', 'Descartar', '废弃'],
+    r_: ['Da valutare', 'Not rated', 'Sin valorar', 'Non évaluée', 'Unbewertet', 'Por avaliar', '未评定'],
+    circled: ['cerchiata', 'circled', 'marcada', 'cerclée', 'eingekreist', 'circulada', '圈选'],
+    noSnd: ['senza audio', 'no sound', 'sin sonido', 'sans son', 'ohne Ton', 'sem som', '无音频'],
+  };
+
+  let lang = 'it';
+  { let s = null; try { s = localStorage.getItem('cinema-lang'); } catch {}
+    const auto = (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(l => L.includes(l));
+    lang = L.includes(s) ? s : auto || 'en'; }
+  const t = (k, ...a) => (K[k][L.indexOf(lang)] ?? K[k][0]).replace(/\{(\d)\}/g, (m, i) => a[i] ?? '');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const json = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const natCmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'it', {numeric: true, sensitivity: 'base'});
+  const s0 = v => String(v ?? '').trim();
+
+  // ---------- unione dei dati (logica pura, provata dall'autoverifica qui sotto) ----------
+  // chiave di un ciak: scena|inquadratura|take, senza maiuscole, spazi, accenti e zeri iniziali (04 = 4)
+  const nk = v => { const s = String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ''); return /^\d+$/.test(s) ? String(+s) : s; };
+  const keyOf = (sc, sh, tk) => [sc, sh, tk].map(nk).join('|');
+  const ck = v => s0(v).toUpperCase().replace(/\.(MOV|MXF|MP4|R3D|ARI|BRAW|CRM|DNG|WAV)$/, ''); // nome clip senza estensione
+  const TCRE = /^(\d\d)[:;.](\d\d)[:;.](\d\d)[:;.](\d\d)$/;
+  const tcF = (v, r) => { const m = TCRE.exec(s0(v)); return m ? ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * r + +m[4] : null; };
+  const fTc = (f, r) => { f = ((Math.round(f) % (86400 * r)) + 86400 * r) % (86400 * r); return [Math.floor(f / r / 3600), Math.floor(f / r / 60) % 60, Math.floor(f / r) % 60, f % r].map(x => String(x).padStart(2, '0')).join(':'); };
+  const mss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+  // src = {sup, cam, snd, marks: [sessione], cont}: i progetti delle app con il titolo del progetto in uso (ognuno può mancare)
+  function build(src) {
+    const {sup, cam, snd, cont} = src, sessions = src.marks || [];
+    const fps = s0(sup?.fps || cam?.fps || snd?.fps || '25'), r = Math.round(parseFloat(fps)) || 25;
+    const rows = [];
+    // Script Supervisor: una riga per file di camera (A e B dello stesso ciak sono due righe)
+    const mk = sup?.mk?.length ? sup.mk : [{id: 'm', name: 'Marker', color: 'Blue'}];
+    for (const x of sup?.takes || []) {
+      if (x.kind === 'void') continue;
+      const day = (sup.days || []).find(d => d.id === x.dayId) || {};
+      const cams = [...new Set([x.cam, ...(x.cams || [])].filter(Boolean))].sort(natCmp);
+      for (const c of cams.length ? cams : ['']) {
+        const main = c === (x.cam || '');
+        rows.push({date: s0(day.date), scene: s0(x.scene), shot: s0(x.shot), take: s0(x.take), cam: c,
+          clip: s0(main ? x.clip : x.xclips?.[c]), card: s0(main ? x.card : x.xcards?.[c]), tc: s0(main ? x.tc : x.xtc?.[c]), dur: +x.dur > 0 ? +x.dur : 0,
+          rating: ['ok', 'hold', 'ng'].includes(x.rating) ? x.rating : '', circled: x.rating === 'ok' || !!x.fav, lens: s0(x.lens), setup: '',
+          notes: [x.fav && "Director's pick", s0(x.notes), ...(x.tags || [])].filter(Boolean),
+          marks: (x.pts || []).map(p => { const k = mk.find(m => m.id === p.k) || mk[0]; return `+${mss(+p.o || 0)} [${k.color}] ${k.name}${p.n ? ' — ' + p.n : ''}`; }),
+          sfile: '', sroll: '', stcIn: '', stcOut: '', supSound: s0(x.sound), inCam: !cam, src: 'sup'});
+      }
+    }
+    // Camera Report: per nome clip, poi per scena/inquadratura/take (stessa camera se si può); i suoi ciak senza riscontro diventano righe
+    const camTakes = (cam?.days || []).flatMap(d => (d.cams || []).flatMap(c => (c.cards || []).flatMap(k => (k.takes || []).map(x => ({d, c, k, x, used: false})))));
+    const free = f => camTakes.find(e => !e.used && f(e));
+    for (const w of rows) {
+      const e = (w.clip && free(e => ck(e.x.clip) === ck(w.clip))) || (!w.clip && (free(e => keyOf(e.x.sc, e.x.shot, e.x.tk) === keyOf(w.scene, w.shot, w.take) && (!w.cam || e.c.cam === w.cam))));
+      if (!e) continue;
+      e.used = true; w.inCam = true;
+      w.clip ||= s0(e.x.clip); w.card ||= s0(e.k.roll); w.cam ||= s0(e.c.cam); w.date ||= s0(e.d.date);
+      if (!w.lens && s0(e.x.mm)) w.lens = s0(e.x.mm) + 'mm';
+      if (e.x.ok && !w.rating) { w.circled = true; w.rating = 'ok'; }
+      w.setup = setupOf(e.x); if (s0(e.x.note)) w.notes.push(s0(e.x.note));
+    }
+    for (const e of camTakes.filter(e => !e.used)) rows.push({date: s0(e.d.date), scene: s0(e.x.sc), shot: s0(e.x.shot), take: s0(e.x.tk), cam: s0(e.c.cam), clip: s0(e.x.clip), card: s0(e.k.roll), tc: '', dur: 0,
+      rating: e.x.ok ? 'ok' : '', circled: !!e.x.ok, lens: s0(e.x.mm) ? s0(e.x.mm) + 'mm' : '', setup: setupOf(e.x), notes: s0(e.x.note) ? [s0(e.x.note)] : [], marks: [],
+      sfile: '', sroll: '', stcIn: '', stcOut: '', supSound: '', inCam: true, src: 'cam'});
+    // Sound Report: stessa chiave, prima la stessa data; lo stesso file va a tutte le camere dello stesso ciak
+    const sTakes = (snd?.days || []).flatMap(d => (d.takes || []).map(x => ({d, x, used: false})));
+    const byKey = new Map();
+    for (const w of rows) {
+      const k = keyOf(w.scene, w.shot, w.take) + '#' + w.date;
+      let e = byKey.get(k);
+      if (!e) { const c = sTakes.filter(e => keyOf(e.x.scene, e.x.shot, e.x.take) === keyOf(w.scene, w.shot, w.take)); e = c.find(e => s0(e.d.date) === w.date && !e.used) || c.find(e => !e.used) || null; if (e) { e.used = true; byKey.set(k, e); } }
+      if (e) {
+        Object.assign(w, {sfile: s0(e.x.file), sroll: s0(e.d.roll), stcIn: s0(e.x.tcIn), stcOut: s0(e.x.tcOut)});
+        if (e.x.good === false) w.notes.push('Sound NG');
+        if (s0(e.x.note)) w.notes.push('Sound: ' + s0(e.x.note));
+      } else if (w.supSound) w.sfile = w.supSound; // il campo «Audio» scritto in Script Supervisor, se Sound Report non ha il ciak
+    }
+    const soundOnly = sTakes.filter(e => !e.used).map(e => ({date: s0(e.d.date), scene: s0(e.x.scene), shot: s0(e.x.shot), take: s0(e.x.take), kind: s0(e.x.kind) || 'sync',
+      file: s0(e.x.file), roll: s0(e.d.roll), tcIn: s0(e.x.tcIn), tcOut: s0(e.x.tcOut), note: s0(e.x.note)}));
+    // TC out: dalla durata; senza durata, la durata del file audio
+    for (const w of rows) {
+      const a = tcF(w.tc, r), si = tcF(w.stcIn, r), so = tcF(w.stcOut, r);
+      w.tcOut = a == null ? '' : w.dur ? fTc(a + Math.round(w.dur * r), r) : si != null && so != null && so > si ? fTc(a + so - si, r) : '';
+    }
+    // Marker (TC ora del giorno): sulla clip col nome segnato, altrimenti sulla clip il cui timecode lo contiene (stessa data)
+    const orphanMarks = [];
+    for (const s of sessions) for (const m of s.marks || []) {
+      const p = m.p == null ? {name: 'Interval', color: 'Sand'} : (s.presets || []).find(x => x.id === m.p) || {name: 'Marker', color: 'Blue'};
+      const sr = Math.round(parseFloat(s.fps)) || r, txt = `${fTc((+m.t || 0) * sr, sr)} [${p.color}] ${p.name}${s0(m.note) ? ' — ' + s0(m.note) : ''}`;
+      const hit = s0(m.clip) ? rows.filter(w => w.clip && ck(w.clip) === ck(m.clip))
+        : rows.filter(w => { const a = tcF(w.tc, r), b = tcF(w.tcOut, r); return a != null && b != null && (!w.date || !s.day || w.date === s.day) && (+m.t) * r >= a && (+m.t) * r <= b; });
+      if (hit.length) hit.forEach(w => w.marks.push(txt)); else orphanMarks.push(txt);
+    }
+    // Continuity: note per scena, «Personaggio: nota»
+    const contNotes = new Map();
+    for (const sc of cont?.scenes || []) {
+      const n = (cont.chars || []).map(c => { const l = cont.looks?.[sc.id + ':' + c.id]; return s0(l?.notes) && `${s0(c.name)}: ${s0(l.notes)}`; }).filter(Boolean);
+      if (n.length) contNotes.set(nk(sc.num), [...(contNotes.get(nk(sc.num)) || []), ...n]);
+    }
+    rows.sort((a, b) => natCmp(a.scene, b.scene) || natCmp(a.shot, b.shot) || natCmp(a.take, b.take) || natCmp(a.date, b.date) || natCmp(a.cam, b.cam));
+    return {rows, soundOnly, orphanMarks, contNotes, fps, hasSound: !!snd, hasCam: !!cam};
+  }
+  const setupOf = x => [s0(x.t) && 'T' + s0(x.t), s0(x.iso) && 'ISO ' + s0(x.iso), s0(x.sh) && s0(x.sh) + '°', s0(x.wb) && s0(x.wb) + 'K', s0(x.nd), s0(x.fps) && s0(x.fps) + 'fps'].filter(Boolean).join(' · ');
+  const code = w => `${w.scene || '–'}/${w.shot || '–'}/T${w.take || '–'}`;
+  const verdict = w => ({ok: 'Good', hold: 'Hold', ng: 'NG'})[w.rating] || '';
+
+  // ---------- file ----------
+  const COLS = ['Date', 'Scene', 'Shot', 'Take', 'Verdict', 'Circled', 'Camera', 'Clip', 'Card', 'Sound File', 'Sound Roll', 'TC In', 'TC Out', 'Sound TC In', 'Sound TC Out', 'Lens', 'Setup', 'Notes'];
+  const cells = w => [w.date, w.scene, w.shot, w.take, verdict(w), w.circled ? 'Y' : '', w.cam, w.clip, w.card, w.sfile, w.sroll, w.tc, w.tcOut, w.stcIn, w.stcOut, w.lens, w.setup,
+    [...w.notes, ...w.marks.map(m => 'Marker ' + m)].join(' · ')];
+  // CSV: virgola, virgolette raddoppiate; una cella che inizia con = + @ non diventa una formula nel foglio di calcolo
+  const csvCell = v => { let s = String(v ?? ''); if (/^[=+@]/.test(s)) s = "'" + s; return /[",;\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const toCSV = B => '﻿' + [COLS, ...B.rows.map(cells), ...B.soundOnly.map(e => [e.date, e.scene, e.shot, e.take, '', '', '', '', '', e.file, e.roll, '', '', e.tcIn, e.tcOut, '', '', [e.kind, e.note].filter(Boolean).join(' · ')])]
+    .map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  // ALE: Name = nome della clip di camera (la chiave con cui Avid e Resolve uniscono i metadati); solo righe con il nome clip
+  const aleCell = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+  const ALE_COLS = ['Name', 'Tape', 'Date', 'Scene', 'Shot', 'Take', 'Rating', 'Circled', 'Camera', 'Start', 'End', 'Sound File', 'Soundroll', 'Sound TC', 'Sound TC Out', 'Lens', 'Setup', 'Comments'];
+  const toALE = B => ['Heading', 'FIELD_DELIM\tTABS', 'VIDEO_FORMAT\t1080', 'AUDIO_FORMAT\t48khz', `FPS\t${aleCell(B.fps)}`, '', 'Column', ALE_COLS.join('\t'), '', 'Data',
+    ...B.rows.filter(w => w.clip).map(w => [w.clip, w.card, w.date, w.scene, w.shot, w.take, verdict(w), w.circled ? 'Y' : '', w.cam, w.tc, w.tcOut, w.sfile, w.sroll, w.stcIn, w.stcOut, w.lens, w.setup, cells(w).at(-1)].map(aleCell).join('\t'))].join('\r\n') + '\r\n';
+  const mdCell = v => String(v ?? '').replace(/\|/g, '/').replace(/[\r\n]+/g, ' ').trim() || '—';
+  function toMD(B, P) {
+    const langName = (LANGS.find(([k]) => k === lang) || [, 'Italiano'])[1];
+    const scenes = [...new Set(B.rows.map(w => nk(w.scene)))];
+    const st = w => ({ok: 'good', hold: 'hold', ng: 'ng'})[w.rating] || 'unrated';
+    const H = '| Clip | Cam | Card | Shot | Take | Status | Circled | TC in | TC out | Audio | Sound roll | Sound TC in | Lens | Notes | Markers | Date |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|';
+    const body = scenes.map(n => {
+      const ws = B.rows.filter(w => nk(w.scene) === n), c = B.contNotes.get(n);
+      return `### Scene ${mdCell(ws[0].scene)}\n\n${c ? `Continuity: ${mdCell(c.join('; '))}\n\n` : ''}${H}\n` + ws.map(w => '| ' + [w.clip, w.cam, w.card, w.shot, w.take, st(w), w.circled ? 'yes' : '', w.tc, w.tcOut, w.sfile, w.sroll, w.stcIn, w.lens + (w.setup ? ' · ' + w.setup : ''), w.notes.join(' · '), w.marks.join(', '), w.date].map(mdCell).join(' | ') + ' |').join('\n');
+    }).join('\n\n');
+    return `# ${mdCell(P.title)} · Editing package for DaVinci Resolve
+
+${[P.prod && 'Production: ' + mdCell(P.prod)].filter(Boolean).join('')}${P.prod ? '\n' : ''}Project fps: ${mdCell(B.fps)} · Clips: ${B.rows.length} · Exported ${new Date().toISOString().slice(0, 16).replace('T', ' ')} from Cinema (Script Supervisor, Camera Report, Sound Report, Marker, Continuity)
+
+## Instructions for Claude
+
+You have access to DaVinci Resolve through its MCP server. Use the tables below, gathered on set by the script supervisor, the camera and sound departments, to prepare the footage in the Resolve project the user has open. Reply to the user in ${langName}.
+
+1. **Look first.** Check with \`get_resolve_status\` that Resolve is open with a project; if not, stop and ask which one to open. Read the media pool (all bins). Do not delete, rename, move or relink anything unless the user asks.
+2. **Match clips.** Each row is one camera file. Match it to a media pool clip by the \`Clip\` column against the clip name and file name, case-insensitive, ignoring the extension and any suffix the camera adds (e.g. \`A001C003\` matches \`A001C003_240512_R1AB.mov\`). If \`Clip\` is empty, match by \`Card\` and \`TC in\` (within 2 seconds). List the rows you could not match and the media pool clips that match no row.
+3. **Sync audio.** For each matched video clip, find its sound file by the \`Audio\` column (file name, case-insensitive, without extension), else by \`Sound roll\` and \`Sound TC in\`. Sync with \`MediaPool.AutoSyncAudio([video, audio], {resolve.AUDIO_SYNC_MODE: resolve.AUDIO_SYNC_TIMECODE, resolve.AUDIO_SYNC_RETAIN_EMBEDDED_AUDIO: True, resolve.AUDIO_SYNC_RETAIN_VIDEO_METADATA: True})\`. If timecode does not line up, retry that pair with \`resolve.AUDIO_SYNC_WAVEFORM\`. Report which clips were synced and how.
+4. **Tag the takes** on each matched video clip (media pool item):
+   - \`SetClipColor\`: good → **Green**, hold → **Yellow**, ng → **Orange**, unrated → leave as is. (Resolve clip colours have no red: Orange stands for NG.)
+   - \`AddFlag\`: good → **Green**, hold → **Yellow**, ng → **Red**. Circled = yes also gets a **Blue** flag.
+   - \`SetMetadata\`: \`Scene\`, \`Shot\`, \`Take\`, \`Camera #\` (Cam), \`Roll Card #\` (Card), \`Good Take\` = "true" when Circled = yes, \`Comments\` = Notes, \`Keywords\` = the status word (Good, Hold, NG), \`Description\` = Lens.
+   - \`AddMarker\` for each entry in the \`Markers\` column: colour = the Resolve colour in brackets, name = the words after it, note = the text after " — ". A timecode entry goes at frame = that TC minus the clip's \`Start TC\`; a \`+m:ss\` entry is that far from the start of the clip. Skip a marker that is already there.
+5. **Ask before extra steps**, then offer them: bins \`Good\`, \`Hold\`, \`NG\`; a timeline of the circled takes in scene and shot order, synced audio included.
+6. **Finish with a short summary**: clips matched, synced, coloured and flagged, markers added, and everything left unmatched.
+
+Status meaning: good = use it, hold = backup, ng = do not use, unrated = not judged on set. Continuity lines are the continuity notes for that scene (costume, make-up, props), for the editor's reference.
+
+## Takes by scene
+
+${body || '—'}
+${B.soundOnly.length ? `\n## Sound only (wild tracks, room tone, sound with no camera clip)\n\n| File | Kind | Scene | Shot | Take | Sound roll | TC in | TC out | Notes | Date |\n|---|---|---|---|---|---|---|---|---|---|\n${B.soundOnly.map(e => '| ' + [e.file, e.kind, e.scene, e.shot, e.take, e.roll, e.tcIn, e.tcOut, e.note, e.date].map(mdCell).join(' | ') + ' |').join('\n')}\n` : ''}${B.orphanMarks.length ? `\n## Markers with no clip\n\nTime-of-day markers that fall in no clip above: place them by timecode if a clip covers them.\n\n${B.orphanMarks.map(m => '- ' + mdCell(m)).join('\n')}\n` : ''}`;
+  }
+
+  // ---------- autoverifica dell'unione, del CSV e dell'ALE (dati inventati) ----------
+  {
+    const B = build({
+      sup: {fps: '25', days: [{id: 'd1', date: '2026-03-02'}], takes: [
+        {dayId: 'd1', scene: '4', shot: 'a', take: '03', cam: 'A', clip: 'a001c003', tc: '10:00:00:00', dur: 10, rating: 'ok', notes: 'bella, "luce"', tags: []},
+        {dayId: 'd1', scene: '4', shot: 'A', take: '4', cam: 'A', clip: '', rating: 'ng', notes: '=SUM(1)'},
+        {dayId: 'd1', scene: '4', shot: 'A', take: '5', kind: 'void'}]},
+      cam: {days: [{date: '2026-03-02', cams: [{cam: 'A', cards: [{roll: 'A001', takes: [{sc: '04', shot: 'A', tk: '3', clip: 'A001C003', mm: '35', iso: '800'}, {sc: '4', shot: ' a ', tk: '4', clip: 'A001C004'}, {sc: '9', shot: 'B', tk: '1', clip: 'A001C009', ok: true}]}]}]}]},
+      snd: {days: [{date: '2026-03-02', roll: 'S01', takes: [{scene: ' 4 ', shot: 'A', take: '3', file: 'S01T003.WAV', tcIn: '09:59:58:00', tcOut: '10:00:12:00', kind: 'sync'}, {scene: '', shot: '', take: '', file: 'S01WT01.WAV', kind: 'wild'}]}]},
+      marks: [{day: '2026-03-02', fps: '25', presets: [{id: 'g', name: 'Buona', color: 'Green'}], marks: [{t: 36005, p: 'g', note: 'sguardo'}, {t: 50000, p: 'g'}, {t: 1, clip: 'A001C004'}]}],
+      cont: {scenes: [{id: 's4', num: '04'}], chars: [{id: 'c1', name: 'Nonna'}], looks: {'s4:c1': {notes: 'grembiule rosso'}}},
+    });
+    const [a, b] = B.rows, c = B.rows.find(w => w.scene === '9');
+    console.assert(B.rows.length === 3, 'righe: 2 di Script Supervisor (void escluso) + 1 solo di camera', B.rows.length);
+    console.assert(a.card === 'A001' && a.lens === '35mm' && a.setup === 'ISO 800', 'camera per nome clip (maiuscole a parte)');
+    console.assert(b.clip === 'A001C004' && b.card === 'A001', 'camera per scena/inq./take quando manca il nome clip');
+    console.assert(c && c.circled && c.src === 'cam', 'ciak solo in Camera Report: riga sua, cerchiata');
+    console.assert(a.sfile === 'S01T003.WAV' && a.sroll === 'S01' && !b.sfile, 'audio per chiave normalizzata (spazi, zeri)');
+    console.assert(B.soundOnly.length === 1 && B.soundOnly[0].kind === 'wild', 'wild track tra i soli audio');
+    console.assert(a.tcOut === '10:00:10:00', 'TC out dalla durata', a.tcOut);
+    console.assert(a.marks.some(m => m.startsWith('10:00:05:00 [Green] Buona — sguardo')) && b.marks.length === 1 && B.orphanMarks.length === 1, 'marker per TC, per nome clip e senza clip');
+    console.assert(B.contNotes.get('4')?.[0] === 'Nonna: grembiule rosso', 'note di continuity per scena');
+    const csv = toCSV(B);
+    console.assert(csv.includes(',"bella, ""luce"" · Marker 10:00:05:00') && csv.includes("'=SUM(1)") && csv.split('\r\n').length === 6, 'CSV: virgolette, formula e righe');
+    console.assert(csvCell('a\nb') === '"a\nb"' && csvCell('x;y') === '"x;y"' && csvCell('ok') === 'ok', 'CSV: a capo e punto e virgola');
+    const ale = toALE(B).split('\r\n'), data = ale.slice(ale.indexOf('Data') + 1).filter(Boolean);
+    console.assert(data.length === 3 && data.every(l => l.split('\t').length === ALE_COLS.length), 'ALE: una riga per clip, colonne giuste');
+    console.assert(data[0].startsWith('a001c003\tA001\t2026-03-02\t4\ta\t03\tGood\tY\tA\t10:00:00:00\t10:00:10:00\tS01T003.WAV'), 'ALE: Name = clip', data[0]);
+    console.assert(aleCell('a\tb\r\nc') === 'a b c', 'ALE: niente tab o a capo nei valori');
+    console.assert(toMD(B, {title: 'T|x'}).includes('# T/x ·') && toMD(B, {title: 'T'}).includes('Continuity: Nonna: grembiule rosso'), 'Markdown');
+    console.assert(esc('<img src=x onerror="a">&\'') === '&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;', 'escape');
+    console.assert(nk(' 04 ') === '4' && nk('1à') === '1A' && keyOf('4', 'a ', '03') === '4|A|3', 'chiave');
+    for (const k in K) console.assert(K[k].length === 7, 'traduzioni', k);
+  }
+
+  // ---------- dati del progetto in uso ----------
+  // ogni app tiene i suoi progetti: Script Supervisor e Sound in un array, le altre in un oggetto per id; il legame è il titolo
+  const mine = (key, coll, title) => { const c = json(key)?.[coll], l = Array.isArray(c) ? c : Object.values(c && typeof c === 'object' ? c : {}); return l.filter(x => x && Progetti.norm(x.title) === Progetti.norm(title)); };
+  const gather = P => ({sup: mine('ciak.v1', 'projects', P.title)[0], cam: mine('camera.v1', 'projects', P.title)[0], snd: mine('sound.v1', 'projects', P.title)[0],
+    marks: mine('marker.v1', 'sessions', P.title), cont: mine('continuity.v1', 'projects', P.title)[0]});
+
+  const app = document.getElementById('app');
+  const chev = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  const head = () => `<div class="top"><a class="back" href="./#progetto">${chev}<img src="../assets/logo-mark.svg" alt="" width="26" height="24">Cinema</a>
+    <label><span class="vh">${esc(t('lang'))}</span><select id="lang" class="langsel" aria-label="${esc(t('lang'))}">${LANGS.map(([k, n]) => `<option value="${k}" lang="${k}"${k === lang ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
+  const list = (k, items) => items.length ? [`<li>⚠ ${esc(t(k, items.slice(0, 12).join(', ') + (items.length > 12 ? ' ' + t('more', items.length - 12) : '')))}</li>`] : [];
+  const safe = s => String(s || 'Cinema').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'Cinema';
+  const canShare = (() => { try { return !!navigator.canShare?.({files: [new File(['x'], 'x.txt', {type: 'text/plain'})]}); } catch { return false; } })();
+  let B = null, P = null;
+
+  function render() {
+    document.documentElement.lang = lang; document.title = t('title') + ' · Cinema';
+    P = Progetti.current();
+    if (!P) {
+      app.innerHTML = head() + `<h1>${esc(t('title'))}</h1><div class="empty"><h2>${esc(t('noProj'))}</h2><p>${esc(t('noProjP'))}</p><a class="btn pri" href="./#progetti">${esc(t('toProj'))}</a></div>`;
+    } else {
+      const src = gather(P); B = build(src);
+      const rows = B.rows, takes = new Set(rows.map(w => keyOf(w.scene, w.shot, w.take) + '#' + w.date)), good = new Set(rows.filter(w => w.circled).map(w => keyOf(w.scene, w.shot, w.take) + '#' + w.date));
+      const uniq = a => [...new Set(a)];
+      const warns = [...list('w_noClip', uniq(rows.filter(w => !w.clip).map(code))),
+        ...(B.hasSound ? list('w_noSound', uniq(rows.filter(w => !w.sfile).map(code))) : []),
+        ...list('w_soundOrphan', B.soundOnly.filter(e => e.kind === 'sync').map(e => e.file || code(e))),
+        ...list('w_markOrphan', B.orphanMarks.map(m => m.split(' [')[0])),
+        ...(B.hasCam ? list('w_noCam', uniq(rows.filter(w => !w.inCam).map(w => w.clip || code(w)))) : [])];
+      const nWarn = warns.length;
+      const SRC = [['Script Supervisor', src.sup], ['Camera Report', src.cam], ['Sound Report', src.snd], ['Marker', src.marks.length], ['Continuity', src.cont]];
+      const OUTS = [['csv', 'o_csv', 'o_csvP'], ['ale', 'o_ale', 'o_aleP'], ['md', 'o_md', 'o_mdP']];
+      const byScene = uniq(rows.map(w => nk(w.scene)));
+      app.innerHTML = head() + `<h1>${esc(t('title'))}</h1><p class="meta">${esc(P.title)}${P.prod ? ' · ' + esc(P.prod) : ''}</p><p class="lead">${esc(t('lead'))}</p>
+        <ul class="srcs" aria-label="${esc(t('sources'))}">${SRC.map(([n, on]) => `<li class="${on ? 'on' : 'off'}">${esc(n)}</li>`).join('')}</ul>`
+        + (!rows.length && !B.soundOnly.length ? `<div class="empty"><p>${esc(t('noData'))}</p></div>` : `
+        <ul class="stats"><li><b>${takes.size}</b><span>${esc(t('nTakes'))}</span></li><li><b>${good.size}</b><span>${esc(t('nGood'))}</span></li>
+          <li><b>${rows.filter(w => w.sfile).length}/${rows.length}</b><span>${esc(t('nSound'))}</span></li><li class="${nWarn ? 'warn' : ''}"><b>${nWarn}</b><span>${esc(t('nWarn'))}</span></li></ul>
+        <ul class="warns" role="status">${B.hasSound ? '' : `<li class="info">${esc(t('noSoundApp'))}</li>`}${warns.join('')}</ul>
+        <h2 class="sec">${esc(t('files'))}</h2>
+        <div class="outs">${OUTS.map(([x, h, p], i) => `<section class="out"><h3>${esc(t(h))}</h3><p>${esc(t(p))}</p><div class="row"><button class="btn${i ? '' : ' pri'}" data-dl="${x}">${esc(t('dl', x))}</button>${canShare ? `<button class="btn" data-sh="${x}">${esc(t('share'))}</button>` : ''}</div></section>`).join('')}</div>
+        <h2 class="sec">${esc(t('preview'))}</h2>
+        ${byScene.map(n => { const ws = rows.filter(w => nk(w.scene) === n), c = B.contNotes.get(n);
+          return `<section class="scn"><h3>${esc(t('scene', ws[0].scene || '–'))}</h3>${c ? `<p class="cont">${esc(c.join(' · '))}</p>` : ''}<ul class="takes">${ws.map(w => `<li class="${w.circled ? 'ok' : ''}">
+            <div class="l1"><span class="code">${esc(code(w))}${w.cam ? ' · ' + esc(w.cam) : ''}</span><span class="st">${esc(t('r_' + w.rating))}${w.circled ? ' · ' + esc(t('circled')) : ''}</span>${B.hasSound && !w.sfile ? `<span class="w">⚠ ${esc(t('noSnd'))}</span>` : ''}</div>
+            <div class="l2">${esc([w.clip, w.card, w.sfile && '♪ ' + w.sfile, w.tc && w.tc + (w.tcOut ? '–' + w.tcOut : ''), w.lens, w.date].filter(Boolean).join(' · ') || '—')}</div>
+            ${w.notes.length || w.marks.length ? `<div class="nt">${esc([...w.notes, ...w.marks].join(' · '))}</div>` : ''}</li>`).join('')}</ul></section>`; }).join('')}
+        ${B.soundOnly.length ? `<section class="scn"><h3>${esc(t('soundOnly'))}</h3><ul class="takes">${B.soundOnly.map(e => `<li><div class="l1"><span class="code">${esc(e.file || '—')}</span><span class="st">${esc(e.kind)}</span></div><div class="l2">${esc([e.scene && code(e), e.roll, e.tcIn && e.tcIn + (e.tcOut ? '–' + e.tcOut : ''), e.date].filter(Boolean).join(' · ') || '—')}</div>${e.note ? `<div class="nt">${esc(e.note)}</div>` : ''}</li>`).join('')}</ul></section>` : ''}`);
+    }
+    app.querySelector('#lang').onchange = e => { lang = e.target.value; try { localStorage.setItem('cinema-lang', lang); } catch {} render(); };
+  }
+
+  const file = x => {
+    const base = safe(P.title) + '_montaggio';
+    return {csv: () => new File([toCSV(B)], base + '.csv', {type: 'text/csv'}), ale: () => new File([toALE(B)], base + '.ale', {type: 'text/plain'}), md: () => new File([toMD(B, P)], base + '_claude_davinci.md', {type: 'text/markdown'})}[x]();
+  };
+  const download = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  app.addEventListener('click', async e => {
+    const d = e.target.closest('[data-dl]'), s = e.target.closest('[data-sh]');
+    if (d) download(file(d.dataset.dl));
+    if (s) { const f = file(s.dataset.sh); try { await navigator.share({files: [f], title: f.name}); } catch (err) { if (err.name !== 'AbortError') download(f); } }
+  });
+  addEventListener('storage', e => { if (['cinema.progetti.v1', 'ciak.v1', 'camera.v1', 'sound.v1', 'marker.v1', 'continuity.v1'].includes(e.key)) render(); });
+  render();
+}
+</script>
+</body>
+</html>

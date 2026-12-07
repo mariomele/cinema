@@ -37,14 +37,14 @@
   <div class="btns" data-on="proj">
     <button id="undo" data-a="undo" title="Annulla (⌘Z)" aria-label="Annulla l’ultima modifica" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button data-a="settings">Progetto</button>
-    <button data-a="print" title="Scheda di continuity del personaggio scelto, da stampare o salvare in PDF">Stampa</button>
+    <button data-a="print" title="Scheda di continuity (o scheda attore) del personaggio scelto, da stampare o salvare in PDF">Stampa</button>
     <button data-a="export" title="PDF, Excel, Word, CSV, Markdown o JSON">Esporta</button>
   </div>
   <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>
   <input type="file" id="impf" accept="application/json,.json" hidden>
 </header>
 <script src="../assets/bar.js"></script>
-<nav class="tabs" data-on="proj" aria-label="Sezioni"><button data-a="tab" data-v="pers">Personaggi</button><button data-a="tab" data-v="scene">Scene</button><button data-a="tab" data-v="conf">Confronta</button></nav>
+<nav class="tabs" data-on="proj" aria-label="Sezioni"><button data-a="tab" data-v="pers">Personaggi</button><button data-a="tab" data-v="scene">Scene</button><button data-a="tab" data-v="conf">Confronta</button><button data-a="tab" data-v="att">Attore</button></nav>
 <section id="home" class="screen" data-on="home" aria-label="Progetti">
   <div class="intro">
     <h2>Ogni cambio, uguale da una scena all'altra.</h2>
@@ -56,6 +56,7 @@
   <section id="pers" class="screen"></section>
   <section id="scene" class="screen" hidden></section>
   <section id="conf" class="screen" hidden></section>
+  <section id="att" class="screen" hidden></section>
 </main>
 <div id="sheet"></div>
 <dialog id="zoom" data-a="unzoom" aria-label="Foto"><img alt=""></dialog>

@@ -78,12 +78,15 @@ function resize(file, max = 1280, q = .8) {
     img.src = u;
   });
 }
-const phIds = p => Object.values(p.looks).flatMap(l => l.ph.map(x => x.id));
+const sheetPh = c => c.sheet ? [...(c.sheet.ph || []), ...Object.values(c.sheet.ch || {}).flatMap(x => x.ph || [])] : [];
+const phIds = p => [...Object.values(p.looks).flatMap(l => l.ph.map(x => x.id)), ...p.chars.flatMap(c => sheetPh(c).map(x => x.id))];
 // un progetto duplicato condivide le foto: si cancellano solo quelle che nessun progetto usa più
 async function dropPh(ids) { const keep = new Set(Object.values(S.projects).flatMap(phIds)); for (const id of ids) if (!keep.has(id)) { phCache.delete(id); await idb.del(id).catch(() => {}); } }
 
 // ---------- stato ----------
-// progetto = {id, title, upd, chars:[{id, name, actor}], scenes:[{id, num, set, ie, dn, day, date, cast:[id personaggio], src?}], looks:{'scena:personaggio': {n, notes, ph:[{id, tag}]}}}
+// scheda attore (costumi e trucco) in chars[].sheet = {sz:{h, chest, waist, hips, leg, shoe, head, shirt}, allergy, mu, ph:[{id, tag}], ch:{'1':{desc, mu, ph:[{id, tag}]}}}:
+// le scene di un cambio sono quelle con looks[scena:personaggio].n uguale al numero del cambio, così Personaggi e Attore leggono lo stesso dato
+// progetto = {id, title, upd, chars:[{id, name, actor, sheet}], scenes:[{id, num, set, ie, dn, day, date, cast:[id personaggio], src?}], looks:{'scena:personaggio': {n, notes, ph:[{id, tag}]}}}
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!S || !S.projects) S = {cur:null, projects:{}};
@@ -92,7 +95,15 @@ function fixP(p) {
   p.chars ||= []; p.scenes ||= []; p.looks ||= {}; p.title ||= 'Continuity';
   p.scenes.forEach(s => { s.cast = (s.cast || []).filter(id => p.chars.some(c => c.id === id)); });
   Object.values(p.looks).forEach(l => { l.ph = (l.ph || []).filter(x => x && x.id); l.ph.forEach(x => { if (!TAG[x.tag]) x.tag = 'costume'; }); l.n = +l.n || 1; l.notes ||= ''; });
+  p.chars.forEach(sheetOf);
   return p;
+}
+const SZ = [['h','Altezza'], ['chest','Torace / seno'], ['waist','Vita'], ['hips','Fianchi'], ['leg','Cavallo interno'], ['shoe','Scarpe'], ['head','Circonferenza testa'], ['shirt','Camicia / giacca']];
+const fixPh = a => { a = (a || []).filter(x => x && x.id); a.forEach(x => { if (!TAG[x.tag]) x.tag = 'costume'; }); return a; };
+function sheetOf(c) {
+  const s = c.sheet ||= {}; s.sz ||= {}; s.allergy ||= ''; s.mu ||= ''; s.ph = fixPh(s.ph); s.ch ||= {};
+  for (const [n, x] of Object.entries(s.ch)) { if (!(+n >= 1) || !x) { delete s.ch[n]; continue; } x.desc ||= ''; x.mu ||= ''; x.ph = fixPh(x.ph); }
+  return s;
 }
 Object.values(S.projects).forEach(fixP);
 if (S.cur && !S.projects[S.cur]) S.cur = null;
@@ -113,6 +124,8 @@ function undo() {
   if ($('#dlg').open) $('#dlg').close();
   render(); $('#undo').disabled = !hist.length; toast(tr('Modifica annullata'));
 }
+// le foto della scheda attore stanno fuori dall'annulla: aggiungerle o toglierle svuota la cronologia, così l'annulla non punta mai a una foto cancellata
+const noUndo = () => { hist.length = 0; $('#undo').disabled = true; };
 const ordered = p => [...p.scenes].sort((a, b) => natCmp(a.num, b.num));
 const scenesOf = (p, cid) => ordered(p).filter(s => s.cast.includes(cid));
 const lk = (sid, cid) => sid + ':' + cid;
@@ -131,6 +144,15 @@ function ensureLook(p, sid, cid) {
   if (!p.looks[k]) { const pv = prevLook(p, sid, cid); p.looks[k] = {n: pv ? lookOf(p, pv.id, cid).n : 1, notes:'', ph:[]}; }
   return p.looks[k];
 }
+// cambio n della scena per il personaggio, 0 = nessuno; una scena con foto o note non si svuota (false), così non si perde niente
+function setChg(p, sid, cid, n) {
+  const k = lk(sid, cid), l = p.looks[k];
+  if (n) { (p.looks[k] ||= {n, notes:'', ph:[]}).n = n; return true; }
+  if (l && (l.notes || l.ph.length)) return false;
+  delete p.looks[k]; return true;
+}
+// i cambi del personaggio: quelli descritti nella scheda attore più quelli già usati nelle scene
+const chNums = (p, cid) => [...new Set([...Object.keys(sheetOf(chOf(p, cid)).ch).map(Number), ...scenesOf(p, cid).map(s => lookOf(p, s.id, cid)?.n).filter(Boolean)])].sort((a, b) => a - b);
 
 // Breakdown → scene e personaggi. Le scene già importate si riconoscono dall'id di Breakdown: si aggiornano, foto e note restano.
 function fromBreakdown(p, sp) {
@@ -167,6 +189,7 @@ const shead = s => `<b class="sn notr">${esc(s.num)}</b><span class="b"><span cl
 const thumb = x => `<img class="th" data-ph="${esc(x.id)}" alt="" title="${esc(TAG[x.tag].n)}" style="--c:${TAG[x.tag].c}">`;
 const cb = n => `<b class="cb">Cambio ${n}</b>`;
 const todo = '<span class="todo">Da fare</span>';
+const warn = '<span class="warn"><span aria-hidden="true">⚠</span> Nessun cambio</span>';
 
 // ---------- schermate ----------
 function go(screen, tab) {
@@ -182,7 +205,7 @@ function render() {
   $$('.tabs [data-v]').forEach(b => b.toggleAttribute('aria-current', b.dataset.v === tab));
   $$('main .screen').forEach(s => { s.hidden = sc !== 'proj' || s.id !== tab; });
   if (sc === 'home') return renderHome();
-  ({pers:renderPers, scene:renderScenes, conf:renderConf}[tab] || renderPers)();
+  ({pers:renderPers, scene:renderScenes, conf:renderConf, att:renderAtt}[tab] || renderPers)();
   hydrate($('main'));
 }
 
@@ -198,9 +221,9 @@ function renderHome() {
 // ---------- per personaggio: tutte le sue scene in ordine, con i cambi ----------
 let curCh = sessionStorage.getItem('ct.ch');
 const pickCh = p => { if (!chOf(p, curCh)) curCh = p.chars[0]?.id || null; return curCh; };
+const pillsOf = (p, cid) => `<div class="pills">${p.chars.map(x => `<button class="pill" data-a="pickch" data-id="${x.id}"${x.id === cid ? ' aria-current="true"' : ''}><span class="notr">${esc(x.name)}</span> <small>${scenesOf(p, x.id).length}</small></button>`).join('')}<button data-a="addch">+ Personaggio</button></div>`;
 function renderPers() {
-  const p = P(), cid = pickCh(p), c = chOf(p, cid);
-  const pills = `<div class="pills">${p.chars.map(x => `<button class="pill" data-a="pickch" data-id="${x.id}"${x.id === cid ? ' aria-current="true"' : ''}><span class="notr">${esc(x.name)}</span> <small>${scenesOf(p, x.id).length}</small></button>`).join('')}<button data-a="addch">+ Personaggio</button></div>`;
+  const p = P(), cid = pickCh(p), c = chOf(p, cid), pills = pillsOf(p, cid);
   if (!c) return $('#pers').innerHTML = pills + '<div class="empty"><p>Nessun personaggio. Aggiungili a mano, oppure prendi scene e cast da Breakdown in Progetto.</p></div>';
   const list = scenesOf(p, cid), nl = new Set(list.map(s => lookOf(p, s.id, cid)?.n).filter(Boolean)).size;
   let last = null;
@@ -224,6 +247,53 @@ function renderScenes() {
   $('#scene').innerHTML = '<div class="tool"><button data-a="addsc" class="pri">+ Scena</button><button data-a="addch">+ Personaggio</button></div>'
     + (rows ? `<div class="sgrid">${rows}</div>` : '<div class="empty"><p>Nessuna scena. Aggiungile a mano, oppure prendile da Breakdown in Progetto.</p></div>');
 }
+
+// ---------- scheda attore: misure, allergie, cambi costume con le loro scene, trucco e capelli; poi scena per scena ----------
+const phArr = (s, k) => k === 'g' ? s.ph : (s.ch[k] ||= {desc:'', mu:'', ph:[]}).ph;
+const sphGrid = (a, k) => `<div class="phgrid">${a.map((x, i) => `<figure style="--c:${TAG[x.tag].c}"><button class="z" data-a="zoom" data-ph="${x.id}" aria-label="Ingrandisci">${thumb(x)}</button>
+  <select data-spt="${i}" data-k="${k}" aria-label="Reparto">${['costume', 'trucco', 'capelli'].map(t => `<option value="${t}"${t === x.tag ? ' selected' : ''}>${TAG[t].n}</option>`).join('')}</select><button class="phx" data-a="sphdel" data-k="${k}" data-i="${i}" aria-label="Elimina foto">✕</button></figure>`).join('')}
+  <label class="addph"><b>+</b><span>Scatta</span><input type="file" accept="image/*" capture="environment" data-sadd="${k}" hidden></label><label class="addph"><b>▦</b><span>Album</span><input type="file" accept="image/*" multiple data-sadd="${k}" hidden></label></div>`;
+function renderAtt() {
+  const p = P(), cid = pickCh(p), c = chOf(p, cid), pills = pillsOf(p, cid);
+  if (!c) return $('#att').innerHTML = pills + '<div class="empty"><p>Nessun personaggio. Aggiungili a mano, oppure prendi scene e cast da Breakdown in Progetto.</p></div>';
+  const s = sheetOf(c), list = scenesOf(p, cid), nums = chNums(p, cid), miss = list.filter(x => !lookOf(p, x.id, cid));
+  const chg = nums.map(n => { const x = s.ch[n] || {desc:'', mu:'', ph:[]};
+    return `<article class="acard chc" data-n="${n}"><div class="dh"><h3>${cb(n)}</h3><button class="dl" data-a="chgdel" data-n="${n}">Elimina cambio</button></div>
+      <label>Descrizione<textarea data-xf="desc" rows="2" placeholder="Es. maglione verde, gonna lunga, stivali marroni">${esc(x.desc)}</textarea></label>
+      <p class="lbl">Scene del cambio</p><div class="cks">${list.map(sc => `<label class="ck"><input type="checkbox" data-xs="${sc.id}"${lookOf(p, sc.id, cid)?.n === n ? ' checked' : ''}><span class="notr">${esc(sc.num)}</span></label>`).join('') || '<p class="hint">Questo personaggio non è in nessuna scena: apri una scena in Scene e spunta il suo nome.</p>'}</div>
+      <label>Trucco e capelli<textarea data-xf="mu" rows="2" placeholder="Es. capelli sciolti, occhiaie leggere">${esc(x.mu)}</textarea></label>
+      <p class="lbl">Foto di riferimento</p>${sphGrid(x.ph, n)}</article>`; }).join('');
+  const rows = list.map(sc => { const l = lookOf(p, sc.id, cid), d = l && s.ch[l.n]?.desc;
+    return `<div class="arow${l ? '' : ' miss'}">${shead(sc)}${l ? cb(l.n) : warn}${d ? `<span class="d notr">${esc(d)}</span>` : ''}</div>`; }).join('');
+  $('#att').innerHTML = pills + `<div class="chead"><div><h2 class="notr">${esc(c.name)}</h2><p class="hint">${parts(`${list.length} scene`, `${nums.length} cambi`)}</p></div><div class="row"><button data-a="print">Stampa</button></div></div>
+    <section class="acard"><h3>Attore e misure</h3>
+      <label>Attore / attrice<input data-af="actor" class="notr" value="${esc(c.actor)}" placeholder="Nome e cognome"></label>
+      <div class="g4">${SZ.map(([k, n]) => `<label>${n}<input data-sz="${k}" class="notr" value="${esc(s.sz[k] || '')}"></label>`).join('')}</div>
+      <label>Allergie e sensibilità<textarea data-af="allergy" rows="2" placeholder="Es. lattice, nichel, colla per parrucche, un fondotinta preciso">${esc(s.allergy)}</textarea></label></section>
+    <section class="acard"><h3>Trucco e capelli · generale</h3><textarea data-af="mu" rows="2" aria-label="Trucco e capelli · generale" placeholder="Es. base leggera, niente rossetto">${esc(s.mu)}</textarea>${sphGrid(s.ph, 'g')}</section>
+    <div class="tool ahd"><h3 class="ah">Cambi costume</h3><button data-a="addchg" class="pri">+ Cambio</button></div>${chg || '<div class="empty"><p>Nessun cambio: aggiungine uno con + Cambio.</p></div>'}
+    <h3 class="ah">Scena per scena</h3>${miss.length ? `<p class="flag warn">⚠ <span>Scene senza cambio: ${miss.map(x => esc(x.num)).join(', ')}</span></p>` : ''}<div class="llist">${rows || '<p class="hint">Questo personaggio non è in nessuna scena: apri una scena in Scene e spunta il suo nome.</p>'}</div>`;
+}
+$('#att').addEventListener('input', e => {
+  const el = e.target, c = chOf(P(), curCh); if (!c) return; const s = sheetOf(c);
+  if (el.dataset.af) { snap(); if (el.dataset.af === 'actor') c.actor = el.value; else s[el.dataset.af] = el.value; save(); }
+  else if (el.dataset.sz) { snap(); s.sz[el.dataset.sz] = el.value; save(); }
+  else if (el.dataset.xf) { snap(); (s.ch[el.closest('[data-n]').dataset.n] ||= {desc:'', mu:'', ph:[]})[el.dataset.xf] = el.value; save(); }
+});
+$('#att').addEventListener('change', async e => {
+  const el = e.target, p = P(), cid = curCh, c = chOf(p, cid); if (!c) return;
+  if (el.dataset.xs) {
+    const n = +el.closest('[data-n]').dataset.n, sc = scOf(p, el.dataset.xs); snap();
+    if (!setChg(p, sc.id, cid, el.checked ? n : 0)) toast(tr(`La scena ${sc.num} ha foto o note: assegnala a un altro cambio.`));
+    sheetOf(c).ch[n] ||= {desc:'', mu:'', ph:[]}; save(); render(); // il cambio resta in elenco anche senza scene
+  }
+  if (el.dataset.spt != null) { snap(); phArr(sheetOf(c), el.dataset.k)[+el.dataset.spt].tag = el.value; save(); el.closest('figure').style.setProperty('--c', TAG[el.value].c); }
+  if (el.dataset.sadd && el.files.length) {
+    const k = el.dataset.sadd, files = [...el.files]; el.value = ''; toast(tr('Salvo le foto…'));
+    for (const f of files) { try { const id = await phPut(await resize(f)), ch = chOf(P(), cid); if (!ch) break; phArr(sheetOf(ch), k).push({id, tag:k === 'g' ? 'trucco' : 'costume'}); save(); } catch (err) { toast(tr('Foto non salvata: memoria piena o file non leggibile')); break; } }
+    noUndo(); render();
+  }
+});
 
 // ---------- confronto: due scene dello stesso personaggio fianco a fianco, reparto per reparto ----------
 const CF = {c:null, a:null, b:null};
@@ -296,12 +366,31 @@ function chDlg(id) {
 
 // ---------- scheda di continuity da stampare: un personaggio, tutte le sue scene ----------
 async function printSheet() {
+  if (document.body.dataset.tab === 'att') return printActor();
   const p = P(), cid = document.body.dataset.tab === 'conf' ? CF.c || pickCh(p) : pickCh(p), c = chOf(p, cid);
   if (!c) return toast(tr('Aggiungi prima un personaggio'));
   $('#sheet').innerHTML = `<header class="shh"><div><p class="k">Scheda di continuity</p><h1 class="notr">${esc(c.name)}</h1><p>${c.actor ? `<span class="notr">${esc(c.actor)}</span> · ` : ''}<span class="notr">${esc(p.title)}</span></p></div><p class="k notr">${esc(new Date().toLocaleDateString(LOCALE[LANG]))}</p></header>`
     + scenesOf(p, cid).map(s => { const l = lookOf(p, s.id, cid);
       return `<section class="shs"><h2><span>Scena</span> <b class="notr">${esc(s.num)}</b> <span class="notr">${esc(s.set)}</span> <small>${when(s)}</small>${l ? cb(l.n) : ''}</h2>${l?.notes ? `<p class="notr">${esc(l.notes)}</p>` : ''}
       ${l?.ph.length ? `<div class="shp">${l.ph.map(x => `<figure>${thumb(x)}<figcaption>${TAG[x.tag].n}</figcaption></figure>`).join('')}</div>` : ''}</section>`; }).join('');
+  await hydrate($('#sheet'));
+  window.print();
+}
+
+// ---------- scheda attore da stampare (A4, nero su bianco) per costumi e trucco ----------
+async function printActor() {
+  const p = P(), cid = pickCh(p), c = chOf(p, cid);
+  if (!c) return toast(tr('Aggiungi prima un personaggio'));
+  const s = sheetOf(c), list = scenesOf(p, cid);
+  const figs = a => a.length ? `<div class="shp">${a.map(x => `<figure>${thumb(x)}<figcaption>${TAG[x.tag].n}</figcaption></figure>`).join('')}</div>` : '';
+  $('#sheet').innerHTML = `<div class="act"><header class="shh"><div><p class="k">Scheda attore · Costumi e trucco</p><h1 class="notr">${esc(c.name)}</h1><p>${c.actor ? `<span class="notr">${esc(c.actor)}</span> · ` : ''}<span class="notr">${esc(p.title)}</span></p></div><p class="k notr">${esc(new Date().toLocaleDateString(LOCALE[LANG]))}</p></header>
+    <h2 class="ash">Misure</h2><dl class="szs">${SZ.map(([k, n]) => `<div><dt>${n}</dt><dd class="notr">${esc(s.sz[k] || '—')}</dd></div>`).join('')}</dl>
+    <div class="alg"><b>Allergie e sensibilità</b><p class="notr">${esc(s.allergy || '—')}</p></div>
+    ${s.mu || s.ph.length ? `<h2 class="ash">Trucco e capelli · generale</h2>${s.mu ? `<p class="notr">${esc(s.mu)}</p>` : ''}${figs(s.ph)}` : ''}
+    <h2 class="ash">Cambi costume</h2>${chNums(p, cid).map(n => { const x = s.ch[n] || {desc:'', mu:'', ph:[]}, sc = list.filter(y => lookOf(p, y.id, cid)?.n === n);
+      return `<section class="shs"><h3>${cb(n)} <small><span>Scene</span> <span class="notr">${sc.map(y => esc(y.num)).join(', ') || '—'}</span></small></h3>${x.desc ? `<p class="notr">${esc(x.desc)}</p>` : ''}${x.mu ? `<p><b>Trucco e capelli</b>: <span class="notr">${esc(x.mu)}</span></p>` : ''}${figs(x.ph)}</section>`; }).join('')}
+    <h2 class="ash">Scena per scena</h2><table class="sst"><thead><tr><th>Scena</th><th>Set</th><th>Giorno di ripresa</th><th>Cambio</th></tr></thead><tbody>${list.map(y => { const l = lookOf(p, y.id, cid);
+      return `<tr><td class="notr">${esc(y.num)}</td><td class="notr">${esc(y.set)}</td><td class="notr">${esc(y.day)}</td><td>${l ? `<b>Cambio ${l.n}</b>` : '⚠ <span>Nessun cambio</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
   await hydrate($('#sheet'));
   window.print();
 }
@@ -316,6 +405,10 @@ function tables(p = P()) {
     {name:tr('Scene'), rows:[[tr('Scena'), tr('Set'), tr('Int./Est.'), tr('Momento'), tr('Giorno di ripresa'), tr('Data'), tr('Personaggi in scena')],
       ...ordered(p).map(s => [s.num, s.set, tr(s.ie), tr(s.dn), num(s.day), s.date, s.cast.map(id => chOf(p, id)?.name).filter(Boolean).join(', ')])]},
     {name:tr('Personaggi'), rows:[[tr('Nome del personaggio'), tr('Attore / attrice'), tr('Scene')], ...p.chars.map(c => [c.name, c.actor, scenesOf(p, c.id).length])]},
+    {name:tr('Scheda attore'), rows:[[tr('Personaggio'), tr('Attore / attrice'), ...SZ.map(([, n]) => tr(n)), tr('Allergie e sensibilità'), tr('Trucco e capelli')],
+      ...p.chars.map(c => { const s = sheetOf(c); return [c.name, c.actor, ...SZ.map(([k]) => s.sz[k] || ''), s.allergy, s.mu]; })]},
+    {name:tr('Cambi costume'), rows:[[tr('Personaggio'), tr('Cambio'), tr('Descrizione'), tr('Scene'), tr('Trucco e capelli'), tr('Foto')],
+      ...p.chars.flatMap(c => chNums(p, c.id).map(n => { const x = sheetOf(c).ch[n]; return [c.name, n, x?.desc ?? '', scenesOf(p, c.id).filter(s => lookOf(p, s.id, c.id)?.n === n).map(s => s.num).join(', '), x?.mu ?? '', x?.ph.length || '']; }))]},
   ];
 }
 
@@ -350,7 +443,19 @@ async function example() {
     const ph = []; for (const t of tags) try { ph.push({id:await phPut(fakePhoto(C[ci].name, t, n, [200, 20, 120][ci] + si * 9)), tag:t}); } catch (e) {} // senza IndexedDB l'esempio si apre lo stesso, senza foto
     p.looks[lk(p.scenes[si].id, C[ci].id)] = {n, notes, ph};
   }
+  await demoSheet(p);
   return p;
+}
+// scheda attore d'esempio (dati inventati) sul primo personaggio; se le sue scene non hanno ancora cambi li assegna, lasciando l'ultima scena senza per mostrare l'avviso ⚠
+async function demoSheet(p) {
+  const c = p.chars[0]; if (!c) return;
+  const s = sheetOf(c), list = scenesOf(p, c.id), half = Math.ceil((list.length - 1) / 2);
+  Object.assign(s.sz, {h:'168 cm', chest:'88 cm', waist:'70 cm', hips:'94 cm', leg:'78 cm', shoe:'38', head:'56 cm', shirt:'M / 42'});
+  s.allergy = 'Lattice: solo guanti in nitrile. Pelle sensibile al nichel: niente bottoni o fibbie a contatto.';
+  s.mu = 'Base leggera, niente rossetto. Lentiggini sempre visibili.';
+  const D = [['Giacca di jeans, maglietta bianca, scarponcini marroni.', 'Capelli raccolti con una matita.'], ['Maglione verde a coste, gonna lunga scura, stivali.', 'Capelli sciolti, occhiaie leggere.']];
+  for (const [i, [desc, mu]] of D.entries()) { const ph = []; try { ph.push({id:await phPut(fakePhoto(c.name, 'costume', i + 1, 300 + i * 40)), tag:'costume'}); } catch (e) {} s.ch[i + 1] = {desc, mu, ph}; }
+  if (!list.some(sc => lookOf(p, sc.id, c.id))) list.slice(0, -1).forEach((sc, i) => setChg(p, sc.id, c.id, i < half ? 1 : 2));
 }
 function open(id) { S.cur = id; hist.length = 0; $('#undo').disabled = true; save(); go('proj', 'pers'); }
 
@@ -422,8 +527,18 @@ const A = {
   addch: () => { snap(); const p = P(), c = {id:uid(), name:`${tr('Personaggio')} ${p.chars.length + 1}`, actor:''}; p.chars.push(c); curCh = c.id; save(); render(); chDlg(c.id); $('#dlg [data-chf=name]').select(); },
   chedit: b => chDlg(b.dataset.id),
   chdel: b => { const p = P(), c = chOf(p, b.dataset.id); if (!confirm(tr(`Eliminare «${c.name}» e le sue foto?`))) return; snap();
-    const gone = Object.keys(p.looks).filter(k => k.endsWith(':' + c.id)), ids = gone.flatMap(k => p.looks[k].ph.map(x => x.id));
-    gone.forEach(k => delete p.looks[k]); p.chars = p.chars.filter(x => x !== c); p.scenes.forEach(s => { s.cast = s.cast.filter(x => x !== c.id); }); save(); $('#dlg').close(); dropPh(ids); },
+    const gone = Object.keys(p.looks).filter(k => k.endsWith(':' + c.id)), sph = sheetPh(c).map(x => x.id), ids = [...gone.flatMap(k => p.looks[k].ph.map(x => x.id)), ...sph];
+    gone.forEach(k => delete p.looks[k]); p.chars = p.chars.filter(x => x !== c); p.scenes.forEach(s => { s.cast = s.cast.filter(x => x !== c.id); }); save(); $('#dlg').close(); if (sph.length) noUndo(); dropPh(ids); },
+  addchg: () => { const p = P(), c = chOf(p, curCh); if (!c) return; snap(); const n = Math.max(0, ...chNums(p, c.id)) + 1; sheetOf(c).ch[n] = {desc:'', mu:'', ph:[]}; save(); render(); $(`#att [data-n="${n}"] textarea`)?.focus(); },
+  chgdel: b => {
+    const p = P(), cid = curCh, s = sheetOf(chOf(p, cid)), n = +b.dataset.n, used = scenesOf(p, cid).filter(x => lookOf(p, x.id, cid)?.n === n);
+    if (used.some(x => { const l = lookOf(p, x.id, cid); return l.notes || l.ph.length; })) return toast(tr(`Il cambio ${n} ha scene con foto o note: spostale prima su un altro cambio.`));
+    const ids = (s.ch[n]?.ph || []).map(x => x.id);
+    if (ids.length && !confirm(tr(`Eliminare il cambio ${n} e le sue foto?`))) return;
+    snap(); used.forEach(x => setChg(p, x.id, cid, 0)); delete s.ch[n]; save(); render();
+    if (ids.length) { noUndo(); dropPh(ids); }
+  },
+  sphdel: b => { if (!confirm(tr('Eliminare questa foto?'))) return; const [x] = phArr(sheetOf(chOf(P(), curCh)), b.dataset.k).splice(+b.dataset.i, 1); save(); noUndo(); dropPh([x.id]); render(); },
   addsc: () => { snap(); const p = P(), n = Math.max(0, ...p.scenes.map(s => parseInt(s.num) || 0)) + 1, s = {id:uid(), num:String(n), set:'', ie:'INT', dn:'GIORNO', day:'', date:'', cast:[]}; p.scenes.push(s); save(); render(); sceneDlg(s.id); $('#dlg [data-sf=set]').focus(); },
   scedit: b => sceneDlg(b.dataset.id),
   scdel: b => { const p = P(), s = scOf(p, b.dataset.id); if (!confirm(tr(`Eliminare la scena ${s.num} e le sue foto?`))) return; snap();
@@ -476,7 +591,7 @@ function fromHub(openIt, create, demo) {
   const same = x => n(x) === n(t);
   if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
 }
-fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { let sp; try { sp = Object.values(JSON.parse(localStorage.getItem(SP_KEY)).projects).find(x => same(x.title)); } catch (e) {} if (!sp) return A.newp(); A.spdo({dataset:{id:sp.id}}); });
+fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { let sp; try { sp = Object.values(JSON.parse(localStorage.getItem(SP_KEY)).projects).find(x => same(x.title)); } catch (e) {} if (!sp) return A.newp(); A.spdo({dataset:{id:sp.id}}); demoSheet(P()).then(save); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: import da Breakdown (ordine del cast, giornate, nessun doppione al secondo import) e cambio ereditato dalla scena prima
@@ -494,3 +609,12 @@ console.assert((() => {
   const t = tables(p), e = tables(fixP({chars:[], scenes:[], looks:{}}));
   return t[0].rows.length === 4 && t[0].rows[1][2] === '1' && t[0].rows[1][6] === 1 && t[1].rows.length === 3 && t[2].rows[1][2] === 2 && e.every(x => x.rows.length === 1);
 })(), 'continuity export self-check failed');
+// scheda attore: assegnare e togliere una scena da un cambio (mai se la scena ha note), elenco dei cambi, foto contate e tabelle in più
+console.assert((() => {
+  const p = fixP({chars:[{id:'c', name:'A'}], scenes:[{id:'s1', num:'1', cast:['c']}, {id:'s2', num:'2', cast:['c']}], looks:{}});
+  p.looks[lk('s2', 'c')] = {n:2, notes:'x', ph:[]};
+  const ok = setChg(p, 's1', 'c', 1) && lookOf(p, 's1', 'c').n === 1 && !setChg(p, 's2', 'c', 0) && lookOf(p, 's2', 'c') && setChg(p, 's1', 'c', 0) && !lookOf(p, 's1', 'c');
+  p.chars[0].sheet.ch[3] = {ph:[{id:'q', tag:'x'}]}; fixP(p);
+  const t = tables(p);
+  return ok && chNums(p, 'c').join() === '2,3' && p.chars[0].sheet.ch[3].ph[0].tag === 'costume' && phIds(p).includes('q') && t.length === 5 && t[4].rows.length === 3 && t[4].rows[1][3] === '2';
+})(), 'continuity actor sheet self-check failed');

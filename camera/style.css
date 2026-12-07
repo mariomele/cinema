@@ -84,6 +84,18 @@ textarea{resize:vertical}
 .imp{margin-top:8px}
 .imp button{font-size:13px}
 
+.imp button,.cimp .dbtns button{min-height:44px}
+/* anteprima dell'import clip */
+.cimp-n{margin:10px 0;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.cimp .stats{grid-template-columns:repeat(3,1fr)}
+.cimp-h{font:700 18px/1 BC,"Arial Narrow",sans-serif;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.02em}
+.cimp-l{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.cimp-l li{background:var(--s2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+.cimp-l b{font:700 18px/1 BC,"Arial Narrow",sans-serif;vertical-align:-1px}
+.cimp-l .new{color:var(--a);font-weight:700}
+.cimp-f{margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.cimp-f.mute{color:var(--mute)}
+
 /* scarico DIT */
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:12px}
 .stat{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px}

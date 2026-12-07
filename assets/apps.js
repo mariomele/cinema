@@ -1,4 +1,4 @@
-// Le dieci app di Cinema, nell'ordine del lavoro: le usano la pagina di presentazione e la home dell'app.
+// Le undici app di Cinema, nell'ordine del lavoro: le usano la pagina di presentazione e la home dell'app.
 // href e icon sono relativi alla cartella cinema/; job è la riga che dice cosa fa e desc la descrizione della scheda, nelle 7 lingue.
 self.CINEMA_APPS = [
  {
@@ -177,6 +177,31 @@ self.CINEMA_APPS = [
   }
  },
  {
+  "id": "sound",
+  "href": "sound/",
+  "icon": "sound/icon.svg",
+  "name": "Sound Report",
+  "c": "--t-lime",
+  "job": {
+   "it": "Il rapporto del fonico, take per take",
+   "en": "The sound mixer's report, take by take",
+   "es": "El parte de sonido, toma a toma",
+   "fr": "Le rapport son, prise par prise",
+   "de": "Der Tonbericht, Take für Take",
+   "pt": "O relatório de som, take a take",
+   "zh": "录音师报表，逐条记录"
+  },
+  "desc": {
+   "it": "Il rapporto del fonico: per ogni giornata il roll del registratore con i file, il timecode di ingresso e uscita, le tracce e le buone; anche wild track e room tone. I ciak si importano dallo Script Supervisor senza doppioni; il CSV va diretto al montaggio.",
+   "en": "The sound mixer's report: for each day the recorder roll with files, timecode in and out, tracks and good takes; wild tracks and room tone too. Takes import from Script Supervisor without duplicates; the CSV goes straight to editing.",
+   "es": "El parte de sonido: para cada jornada el rollo de la grabadora con los archivos, el timecode de entrada y salida, las pistas y las buenas; también wild tracks y room tone. Las tomas se importan del Script Supervisor sin duplicados; el CSV va directo al montaje.",
+   "fr": "Le rapport son : pour chaque journée le roll de l'enregistreur avec les fichiers, le timecode d'entrée et de sortie, les pistes et les bonnes prises ; aussi les sons seuls et les ambiances. Les prises s'importent du Script Supervisor sans doublons ; le CSV part directement au montage.",
+   "de": "Der Tonbericht: pro Drehtag die Rolle des Recorders mit Dateien, Timecode Ein und Aus, Spuren und guten Takes; auch Wildtracks und Atmo. Takes kommen ohne Doppelte aus dem Script Supervisor; die CSV geht direkt in den Schnitt.",
+   "pt": "O relatório de som: para cada dia o rolo do gravador com os ficheiros, o timecode de entrada e saída, as pistas e os bons; também wild tracks e room tone. Os takes importam-se do Script Supervisor sem duplicados; o CSV vai direto para a montagem.",
+   "zh": "录音师报表：每个拍摄日的录音卷，含文件、入点和出点时间码、音轨和可用条；也包括单录声和环境底噪。镜次可从 Script Supervisor 导入，不会重复；CSV 可直接交给剪辑。"
+  }
+ },
+ {
   "id": "continuity",
   "href": "continuity/",
   "icon": "continuity/icon.svg",
@@ -208,22 +233,22 @@ self.CINEMA_APPS = [
   "name": "Marker",
   "c": "--t-red",
   "job": {
-   "it": "Marker col timecode, poi sulle clip",
-   "en": "Timecode markers, then onto the clips",
-   "es": "Marcadores con timecode, luego en los clips",
-   "fr": "Marqueurs au timecode, puis sur les plans",
-   "de": "Timecode-Marker, dann auf die Clips",
-   "pt": "Marcadores com timecode, depois nos clips",
-   "zh": "时间码标记，再放到片段上"
+   "it": "Marker per le piccole produzioni",
+   "en": "Markers for small productions",
+   "es": "Marcadores para producciones pequeñas",
+   "fr": "Marqueurs pour les petites productions",
+   "de": "Marker für kleine Produktionen",
+   "pt": "Marcadores para produções pequenas",
+   "zh": "小型制作的标记"
   },
   "desc": {
-   "it": "Un tocco segna il momento col timecode ora del giorno: buona, da rivedere, errore, idea. A fine giornata i marker vanno sulle clip in DaVinci Resolve con un file EDL, FCPXML o CSV, o con un prompt per Claude.",
-   "en": "One tap marks the moment with time-of-day timecode: good, review, error, idea. At wrap the markers go onto the clips in DaVinci Resolve with an EDL, FCPXML or CSV file, or a prompt for Claude.",
-   "es": "Un toque marca el momento con timecode de hora del día: buena, revisar, error, idea. Al final del día los marcadores van a los clips en DaVinci Resolve con un archivo EDL, FCPXML o CSV, o con un prompt para Claude.",
-   "fr": "Un geste marque l'instant au timecode heure du jour : bonne, à revoir, erreur, idée. En fin de journée les marqueurs vont sur les plans dans DaVinci Resolve avec un fichier EDL, FCPXML ou CSV, ou un prompt pour Claude.",
-   "de": "Ein Tippen markiert den Moment mit Tageszeit-Timecode: gut, prüfen, Fehler, Idee. Nach Drehschluss landen die Marker per EDL, FCPXML oder CSV oder mit einem Prompt für Claude auf den Clips in DaVinci Resolve.",
-   "pt": "Um toque marca o momento com timecode da hora do dia: bom, rever, erro, ideia. No fim do dia os marcadores vão para os clips no DaVinci Resolve com um ficheiro EDL, FCPXML ou CSV, ou um prompt para o Claude.",
-   "zh": "轻点一下，用时间码记录当下：可用、待看、错误、想法。收工后，通过 EDL、FCPXML、CSV 文件或给 Claude 的提示，把标记放到 DaVinci Resolve 的片段上。"
+   "it": "La versione leggera per le piccole produzioni, senza Script Supervisor. Un tocco segna il momento col timecode ora del giorno: buona, da rivedere, errore, idea. A fine giornata i marker vanno sulle clip in DaVinci Resolve con un file EDL, FCPXML o CSV, o con un prompt per Claude.",
+   "en": "The light version for small productions without a script supervisor. One tap marks the moment with time-of-day timecode: good, review, error, idea. At wrap the markers go onto the clips in DaVinci Resolve with an EDL, FCPXML or CSV file, or a prompt for Claude.",
+   "es": "La versión ligera para producciones pequeñas, sin script. Un toque marca el momento con timecode de hora del día: buena, revisar, error, idea. Al final del día los marcadores van a los clips en DaVinci Resolve con un archivo EDL, FCPXML o CSV, o con un prompt para Claude.",
+   "fr": "La version légère pour les petites productions, sans scripte. Un geste marque l'instant au timecode heure du jour : bonne, à revoir, erreur, idée. En fin de journée les marqueurs vont sur les plans dans DaVinci Resolve avec un fichier EDL, FCPXML ou CSV, ou un prompt pour Claude.",
+   "de": "Die leichte Version für kleine Produktionen ohne Script. Ein Tippen markiert den Moment mit Tageszeit-Timecode: gut, prüfen, Fehler, Idee. Nach Drehschluss landen die Marker per EDL, FCPXML oder CSV oder mit einem Prompt für Claude auf den Clips in DaVinci Resolve.",
+   "pt": "A versão leve para produções pequenas, sem continuísta. Um toque marca o momento com timecode da hora do dia: bom, rever, erro, ideia. No fim do dia os marcadores vão para os clips no DaVinci Resolve com um ficheiro EDL, FCPXML ou CSV, ou um prompt para o Claude.",
+   "zh": "适合没有场记的小型制作的轻量版。轻点一下，用时间码记录当下：可用、待看、错误、想法。收工后，通过 EDL、FCPXML、CSV 文件或给 Claude 的提示，把标记放到 DaVinci Resolve 的片段上。"
   }
  },
  {
