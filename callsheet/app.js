@@ -536,7 +536,7 @@ $('#mem').addEventListener('click', e => {
 });
 
 const acts = {
-  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/#scrivania' : go('home'),
+  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/' : go('home'),
   newp: () => dialog(`<h2>Nuovo progetto</h2><p class="hint">Il resto lo compili passo per passo: i campi mostrano in grigio un esempio di cosa scrivere.</p>
     <label for="np_t">Titolo</label><input id="np_t" required autofocus autocomplete="off" placeholder="${esc(tr('Titolo progetto'))}">
     <label for="np_d">Giorni di riprese (anche non consecutivi)</label><div id="np_days"><input id="np_d" name="np_d" type="date" value="${tomorrow()}"></div><button type="button" class="add" data-bar="npday">+ Aggiungi un giorno</button>

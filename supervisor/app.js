@@ -2536,7 +2536,7 @@ document.addEventListener('click', async e => {
     case 'mkadd': { p.mk = [...mkTypes(p)]; const used = new Set(p.mk.map(k => k.color)); p.mk.push({id: uid(), name: 'Marker', color: Object.keys(MKCOL).find(c => !used.has(c)) || 'Blue'}); save(); vProgetto(); break; }
     case 'mkdel': { const k = mkTypes(p).find(x => x.id === b.dataset.id), was = [...mkTypes(p)];
       p.mk = mkTypes(p).filter(x => x !== k); save(); vProgetto(); toast(`Pulsante ${k.name} eliminato`, 'Annulla', () => { p.mk = was; save(); vProgetto(); }); break; }
-    case 'home': if (S.view === 'home') location.href = '../app/#scrivania'; else goHome(); break;
+    case 'home': if (S.view === 'home') location.href = '../app/'; else goHome(); break;
     case 'delproj': { const x = S.projects.find(y => y.id === b.dataset.id); if (!(await holdConfirm({title:`Eliminare “${x.title}”?`, msg:`Si cancellano definitivamente ${x.takes.length} ciak, scene, foto e note vocali. Questa operazione non si può annullare: fai prima un backup dalla scheda Progetto.`, label:'Tieni premuto per eliminare il progetto'}))) break;
       [...x.takes.flatMap(t => [...(t.photos||[]), ...(t.audio||[]).map(m=>m.id)]), ...x.scenes.flatMap(s => [...(s.photos||[]), ...(s.audio||[]).map(m=>m.id)])].forEach(pid => idb.del(pid).catch(()=>{}));
       S.projects = S.projects.filter(y => y !== x); if (S.cur === x.id) S.cur = null; save(); toast('Progetto eliminato'); if (S.view === 'project' && !S.cur) goHome(); else render(); break; }

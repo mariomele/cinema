@@ -629,7 +629,7 @@ document.addEventListener('visibilitychange', () => { if (document.body.dataset.
 
 // ---------- azioni ----------
 const A = {
-  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/#scrivania' : go('home'),
+  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/' : go('home'),
   news: () => dialog(`${head('Nuova sessione')}<label>Titolo<input id="ns_t" autofocus placeholder="Spot, corto, giornata 3…"></label>
     <div class="g2"><label>Giornata<input type="date" id="ns_d" value="${today()}"></label><label>Fotogrammi al secondo<select id="ns_f">${FPS.map(f => `<option${f === '25' ? ' selected' : ''}>${f}</option>`).join('')}</select></label></div>
     <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="screate">Crea</button></div>`),

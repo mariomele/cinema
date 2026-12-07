@@ -306,7 +306,7 @@ const sceneRows = p => [['Scena', 'Int./Est.', 'Momento', 'Set', 'Cast', 'Inquad
   ...sorted(p).map(s => [s.num, tr(s.ie), tr(s.dn), s.set, s.cast.join(', '), s.shots.length, setupOf(s.shots)])];
 
 const A = {
-  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/#scrivania' : go('home'),
+  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/' : go('home'),
   tab: b => go('proj', b.dataset.v),
   open: b => open(b.dataset.id),
   example: () => { location.href = '../app/?esempio=shotlist'; }, // il demo completo, uguale in tutte le app

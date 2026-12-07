@@ -348,7 +348,7 @@ $('#form').addEventListener('change', e => {
 
 // ---------- azioni ----------
 const A = {
-  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/#scrivania' : go('home'),
+  back: () => document.body.dataset.screen === 'home' ? location.href = '../app/' : go('home'),
   tab: b => go('proj', b.dataset.v),
   open: b => open(b.dataset.id),
   example: () => { location.href = '../app/?esempio=report'; }, // il demo completo, uguale in tutte le app
