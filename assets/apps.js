@@ -42,13 +42,13 @@ self.CINEMA_APPS = [
    "zh": "按部门的预算与实际花费"
   },
   "desc": {
-   "it": "Preventivo e consuntivo per reparto, con i conti standard di un film già pronti. Giornate e cast arrivano dal Breakdown; totali, oneri e imprevisti si calcolano da soli. Esporta in CSV.",
-   "en": "Budget and actuals by department, with a film's standard accounts ready to fill. Shooting days and cast come from Breakdown; totals, fringes and contingency add up on their own. Exports to CSV.",
-   "es": "Presupuesto y coste real por departamento, con las cuentas habituales de una película ya preparadas. Jornadas y reparto llegan del Breakdown; totales, cargas e imprevistos se calculan solos. Exporta a CSV.",
-   "fr": "Devis et coût réel par département, avec les postes habituels d'un film déjà prêts. Journées et comédiens viennent du Breakdown ; totaux, charges et imprévus se calculent seuls. Export CSV.",
-   "de": "Kalkulation und Ist-Kosten pro Abteilung, mit den üblichen Konten eines Films. Drehtage und Besetzung kommen aus dem Breakdown; Summen, Nebenkosten und Reserve rechnen sich selbst. Export als CSV.",
-   "pt": "Orçamento e custo real por departamento, com as rubricas habituais de um filme já prontas. Dias e elenco vêm do Breakdown; totais, encargos e imprevistos calculam-se sozinhos. Exporta em CSV.",
-   "zh": "按部门的预算与实际花费，电影常用科目已备好。拍摄日和演员来自 Breakdown；合计、附加费用和不可预见费自动计算。可导出 CSV。"
+   "it": "Preventivo e consuntivo per reparto, con i conti standard di un film già pronti. Giornate e cast arrivano dal Breakdown, le giornate reali e gli straordinari dal Production Report; totali, oneri e imprevisti si calcolano da soli. Esporta in CSV.",
+   "en": "Budget and actuals by department, with a film's standard accounts ready to fill. Shooting days and cast come from Breakdown, actual days and overtime from the Production Report; totals, fringes and contingency add up on their own. Exports to CSV.",
+   "es": "Presupuesto y coste real por departamento, con las cuentas habituales de una película ya preparadas. Jornadas y reparto llegan del Breakdown, las jornadas reales y las horas extra del Production Report; totales, cargas e imprevistos se calculan solos. Exporta a CSV.",
+   "fr": "Devis et coût réel par département, avec les postes habituels d'un film déjà prêts. Journées et comédiens viennent du Breakdown, journées réelles et heures sup. du Production Report ; totaux, charges et imprévus se calculent seuls. Export CSV.",
+   "de": "Kalkulation und Ist-Kosten pro Abteilung, mit den üblichen Konten eines Films. Drehtage und Besetzung kommen aus dem Breakdown, tatsächliche Drehtage und Überstunden aus dem Production Report; Summen, Nebenkosten und Reserve rechnen sich selbst. Export als CSV.",
+   "pt": "Orçamento e custo real por departamento, com as rubricas habituais de um filme já prontas. Dias e elenco vêm do Breakdown, os dias reais e as horas extra do Production Report; totais, encargos e imprevistos calculam-se sozinhos. Exporta em CSV.",
+   "zh": "按部门的预算与实际花费，电影常用科目已备好。拍摄日和演员来自 Breakdown，实际天数和加班来自 Production Report；合计、附加费用和不可预见费自动计算。可导出 CSV。"
   }
  },
  {
@@ -92,13 +92,13 @@ self.CINEMA_APPS = [
    "zh": "每场戏的镜头与分镜"
   },
   "desc": {
-   "it": "Le inquadrature di ogni scena: misura, ottica, movimento, macchina e tempi di preparazione, con uno schizzo per lo storyboard. Le scene si prendono dal Breakdown; si stampa la lista per il set.",
-   "en": "The shots of every scene: size, lens, movement, camera and setup time, with a sketch for the storyboard. Scenes come from Breakdown; print the list for the set.",
-   "es": "Los planos de cada escena: tamaño, óptica, movimiento, cámara y tiempo de preparación, con un boceto para el storyboard. Las escenas llegan del Breakdown; imprimes la lista para el set.",
-   "fr": "Les plans de chaque séquence : valeur, focale, mouvement, caméra et temps de mise en place, avec un croquis pour le storyboard. Les séquences viennent du Breakdown ; la liste s'imprime pour le plateau.",
-   "de": "Die Einstellungen jeder Szene: Größe, Objektiv, Bewegung, Kamera und Umbauzeit, mit einer Skizze fürs Storyboard. Die Szenen kommen aus dem Breakdown; die Liste lässt sich fürs Set drucken.",
-   "pt": "Os planos de cada cena: escala, objetiva, movimento, câmara e tempo de preparação, com um esboço para o storyboard. As cenas vêm do Breakdown; imprimes a lista para o set.",
-   "zh": "每场戏的镜头：景别、镜头焦段、运动、机位和准备时间，并可画分镜草图。场次来自 Breakdown；可打印给片场使用。"
+   "it": "Le inquadrature di ogni scena: misura, ottica, movimento, macchina e tempi di preparazione, con uno schizzo per lo storyboard. Le scene si prendono dal Breakdown; le inquadrature passano allo Script Supervisor e le ottiche al Camera Report. Si stampa la lista per il set.",
+   "en": "The shots of every scene: size, lens, movement, camera and setup time, with a sketch for the storyboard. Scenes come from Breakdown; shots go to Script Supervisor and lenses to Camera Report. Print the list for the set.",
+   "es": "Los planos de cada escena: tamaño, óptica, movimiento, cámara y tiempo de preparación, con un boceto para el storyboard. Las escenas llegan del Breakdown; los planos pasan al Script Supervisor y las ópticas al Camera Report. Imprimes la lista para el set.",
+   "fr": "Les plans de chaque séquence : valeur, focale, mouvement, caméra et temps de mise en place, avec un croquis pour le storyboard. Les séquences viennent du Breakdown ; les plans vont au Script Supervisor et les focales au Camera Report. La liste s'imprime pour le plateau.",
+   "de": "Die Einstellungen jeder Szene: Größe, Objektiv, Bewegung, Kamera und Umbauzeit, mit einer Skizze fürs Storyboard. Die Szenen kommen aus dem Breakdown; die Einstellungen gehen an den Script Supervisor, die Objektive an den Camera Report. Die Liste lässt sich fürs Set drucken.",
+   "pt": "Os planos de cada cena: escala, objetiva, movimento, câmara e tempo de preparação, com um esboço para o storyboard. As cenas vêm do Breakdown; os planos passam para o Script Supervisor e as objetivas para o Camera Report. Imprimes a lista para o set.",
+   "zh": "每场戏的镜头：景别、镜头焦段、运动、机位和准备时间，并可画分镜草图。场次来自 Breakdown；镜头会传给 Script Supervisor，焦段会传给 Camera Report。可打印给片场使用。"
   }
  },
  {
@@ -117,13 +117,13 @@ self.CINEMA_APPS = [
    "zh": "PDF 格式的通告单"
   },
   "desc": {
-   "it": "Il foglio di convocazione passo per passo: orari, troupe e cast con i contatti, scene del giorno, location e note. Ne esce un PDF da mandare sul telefono, con le versioni numerate.",
-   "en": "The call sheet step by step: times, crew and cast with contacts, the day's scenes, locations and notes. Out comes a PDF to send to phones, with numbered versions.",
-   "es": "La hoja de citación paso a paso: horarios, equipo y reparto con contactos, escenas del día, localizaciones y notas. Sale un PDF para mandar al móvil, con versiones numeradas.",
-   "fr": "La feuille de service pas à pas : horaires, équipe et comédiens avec contacts, séquences du jour, décors et notes. Il en sort un PDF à envoyer sur les téléphones, avec des versions numérotées.",
-   "de": "Die Tagesdispo Schritt für Schritt: Zeiten, Team und Besetzung mit Kontakten, Szenen des Tages, Motive und Notizen. Heraus kommt ein PDF fürs Handy, mit nummerierten Versionen.",
-   "pt": "A ordem do dia passo a passo: horários, equipa e elenco com contactos, cenas do dia, locais e notas. Sai um PDF para enviar para o telemóvel, com versões numeradas.",
-   "zh": "一步步填写通告单：时间、剧组和演员及联系方式、当天场次、地点和备注。生成可发到手机的 PDF，并按版本编号。"
+   "it": "Il foglio di convocazione passo per passo: orari, troupe e cast con i contatti, scene del giorno, location e note. Ne esce un PDF da mandare sul telefono, con le versioni numerate, e un evento per il calendario; gli orari passano al Production Report.",
+   "en": "The call sheet step by step: times, crew and cast with contacts, the day's scenes, locations and notes. Out comes a PDF to send to phones, with numbered versions, and a calendar event; the times go to the Production Report.",
+   "es": "La hoja de citación paso a paso: horarios, equipo y reparto con contactos, escenas del día, localizaciones y notas. Sale un PDF para mandar al móvil, con versiones numeradas, y un evento para el calendario; los horarios pasan al Production Report.",
+   "fr": "La feuille de service pas à pas : horaires, équipe et comédiens avec contacts, séquences du jour, décors et notes. Il en sort un PDF à envoyer sur les téléphones, avec des versions numérotées, et un événement d'agenda ; les horaires vont au Production Report.",
+   "de": "Die Tagesdispo Schritt für Schritt: Zeiten, Team und Besetzung mit Kontakten, Szenen des Tages, Motive und Notizen. Heraus kommt ein PDF fürs Handy, mit nummerierten Versionen, und ein Kalendereintrag; die Zeiten gehen an den Production Report.",
+   "pt": "A ordem do dia passo a passo: horários, equipa e elenco com contactos, cenas do dia, locais e notas. Sai um PDF para enviar para o telemóvel, com versões numeradas, e um evento para o calendário; os horários passam para o Production Report.",
+   "zh": "一步步填写通告单：时间、剧组和演员及联系方式、当天场次、地点和备注。生成可发到手机的 PDF，并按版本编号，还可导出日历事件；时间会传给 Production Report。"
   }
  },
  {
@@ -142,13 +142,13 @@ self.CINEMA_APPS = [
    "zh": "场记笔记与带时间码的镜次"
   },
   "desc": {
-   "it": "Le note di edizione sul set: ogni ciak con timecode, buona o da scartare anche dal blocco schermo, note e raccordi per scena. I ciak passano a Camera Report e al Production Report, e arrivano sulle clip in DaVinci Resolve.",
-   "en": "Script notes on set: every take with timecode, good or NG even from the lock screen, notes and continuity for each scene. Takes go to Camera Report and the Production Report, and onto the clips in DaVinci Resolve.",
-   "es": "Las notas de continuidad en el set: cada toma con timecode, buena o mala incluso desde la pantalla de bloqueo, notas y raccord por escena. Las tomas pasan a Camera Report y al Production Report, y llegan a los clips en DaVinci Resolve.",
-   "fr": "Les notes de scripte sur le plateau : chaque prise au timecode, bonne ou NG même depuis l'écran verrouillé, notes et raccords par séquence. Les prises vont au Camera Report et au Production Report, et sur les plans dans DaVinci Resolve.",
-   "de": "Script-Notizen am Set: jeder Take mit Timecode, gut oder NG sogar vom Sperrbildschirm, Notizen und Anschlüsse pro Szene. Die Takes gehen an Camera Report und Production Report und landen auf den Clips in DaVinci Resolve.",
-   "pt": "As notas de continuidade no set: cada take com timecode, bom ou NG até no ecrã bloqueado, notas e raccord por cena. Os takes passam para o Camera Report e o Production Report, e chegam aos clips no DaVinci Resolve.",
-   "zh": "片场场记：每条镜次带时间码，锁屏也能标记可用或 NG，并按场次记笔记和连戏。镜次会传给 Camera Report 和 Production Report，并落到 DaVinci Resolve 的片段上。"
+   "it": "Le note di edizione sul set: ogni ciak con timecode, buona o da scartare anche dal blocco schermo, note e raccordi per scena. Le inquadrature previste arrivano dalla Shot List; i ciak passano a Camera Report, Continuity e Production Report, e arrivano sulle clip in DaVinci Resolve.",
+   "en": "Script notes on set: every take with timecode, good or NG even from the lock screen, notes and continuity for each scene. Planned shots come from the Shot List; takes go to Camera Report, Continuity and the Production Report, and onto the clips in DaVinci Resolve.",
+   "es": "Las notas de continuidad en el set: cada toma con timecode, buena o mala incluso desde la pantalla de bloqueo, notas y raccord por escena. Los planos previstos llegan de la Shot List; las tomas pasan a Camera Report, Continuity y Production Report, y llegan a los clips en DaVinci Resolve.",
+   "fr": "Les notes de scripte sur le plateau : chaque prise au timecode, bonne ou NG même depuis l'écran verrouillé, notes et raccords par séquence. Les plans prévus viennent de la Shot List ; les prises vont au Camera Report, à Continuity et au Production Report, et sur les plans dans DaVinci Resolve.",
+   "de": "Script-Notizen am Set: jeder Take mit Timecode, gut oder NG sogar vom Sperrbildschirm, Notizen und Anschlüsse pro Szene. Die geplanten Einstellungen kommen aus der Shot List; die Takes gehen an Camera Report, Continuity und Production Report und landen auf den Clips in DaVinci Resolve.",
+   "pt": "As notas de continuidade no set: cada take com timecode, bom ou NG até no ecrã bloqueado, notas e raccord por cena. Os planos previstos vêm da Shot List; os takes passam para o Camera Report, a Continuity e o Production Report, e chegam aos clips no DaVinci Resolve.",
+   "zh": "片场场记：每条镜次带时间码，锁屏也能标记可用或 NG，并按场次记笔记和连戏。计划镜头来自 Shot List；镜次会传给 Camera Report、Continuity 和 Production Report，并落到 DaVinci Resolve 的片段上。"
   }
  },
  {
@@ -167,13 +167,13 @@ self.CINEMA_APPS = [
    "zh": "存储卡、镜头与 DIT 备份"
   },
   "desc": {
-   "it": "Il rapporto di macchina: per ogni camera le card, i roll e le clip con ottica, diaframma e ISO, e lo scarico del DIT con le copie verificate. I ciak si importano dallo Script Supervisor senza doppioni.",
-   "en": "The camera report: for each camera the cards, rolls and clips with lens, stop and ISO, plus the DIT offload with verified copies. Takes import from Script Supervisor without duplicates.",
-   "es": "El parte de cámara: para cada cámara las tarjetas, rollos y clips con óptica, diafragma e ISO, y la descarga del DIT con copias verificadas. Las tomas se importan del Script Supervisor sin duplicados.",
-   "fr": "Le rapport caméra : pour chaque caméra les cartes, bobines et plans avec focale, diaphragme et ISO, et le déchargement du DIT avec copies vérifiées. Les prises s'importent du Script Supervisor sans doublons.",
-   "de": "Der Kamerabericht: pro Kamera Karten, Rollen und Clips mit Objektiv, Blende und ISO, dazu die DIT-Sicherung mit geprüften Kopien. Takes kommen ohne Doppelte aus dem Script Supervisor.",
-   "pt": "O relatório de câmara: para cada câmara os cartões, rolos e clips com objetiva, diafragma e ISO, e a descarga do DIT com cópias verificadas. Os takes importam-se do Script Supervisor sem duplicados.",
-   "zh": "摄影报告：每台机器的存储卡、卷号和片段，带镜头、光圈和 ISO，以及 DIT 备份和校验。镜次可从 Script Supervisor 导入，不会重复。"
+   "it": "Il rapporto di macchina: per ogni camera le card, i roll e le clip con ottica, diaframma e ISO, e lo scarico del DIT con le copie verificate. I ciak si importano dallo Script Supervisor senza doppioni, le ottiche dalla Shot List; card e clip passano al Production Report.",
+   "en": "The camera report: for each camera the cards, rolls and clips with lens, stop and ISO, plus the DIT offload with verified copies. Takes import from Script Supervisor without duplicates, lenses from the Shot List; cards and clips go to the Production Report.",
+   "es": "El parte de cámara: para cada cámara las tarjetas, rollos y clips con óptica, diafragma e ISO, y la descarga del DIT con copias verificadas. Las tomas se importan del Script Supervisor sin duplicados, las ópticas de la Shot List; tarjetas y clips pasan al Production Report.",
+   "fr": "Le rapport caméra : pour chaque caméra les cartes, bobines et plans avec focale, diaphragme et ISO, et le déchargement du DIT avec copies vérifiées. Les prises s'importent du Script Supervisor sans doublons, les focales de la Shot List ; cartes et plans vont au Production Report.",
+   "de": "Der Kamerabericht: pro Kamera Karten, Rollen und Clips mit Objektiv, Blende und ISO, dazu die DIT-Sicherung mit geprüften Kopien. Takes kommen ohne Doppelte aus dem Script Supervisor, Objektive aus der Shot List; Karten und Clips gehen an den Production Report.",
+   "pt": "O relatório de câmara: para cada câmara os cartões, rolos e clips com objetiva, diafragma e ISO, e a descarga do DIT com cópias verificadas. Os takes importam-se do Script Supervisor sem duplicados, as objetivas da Shot List; cartões e clips passam para o Production Report.",
+   "zh": "摄影报告：每台机器的存储卡、卷号和片段，带镜头、光圈和 ISO，以及 DIT 备份和校验。镜次可从 Script Supervisor 导入，不会重复，焦段来自 Shot List；存储卡和片段会传给 Production Report。"
   }
  },
  {
@@ -192,13 +192,13 @@ self.CINEMA_APPS = [
    "zh": "按角色的连戏照片"
   },
   "desc": {
-   "it": "Le foto di raccordo per personaggio e per scena: trucco, costumi e oggetti, con la scena prima a portata di mano per rifare lo stesso look. Scene e personaggi arrivano dal Breakdown.",
-   "en": "Continuity photos by character and by scene: makeup, costume and props, with the previous scene at hand to match the look. Scenes and characters come from Breakdown.",
-   "es": "Fotos de raccord por personaje y por escena: maquillaje, vestuario y objetos, con la escena anterior a mano para repetir el mismo look. Escenas y personajes llegan del Breakdown.",
-   "fr": "Les photos de raccord par personnage et par séquence : maquillage, costumes et accessoires, avec la séquence précédente sous la main pour refaire le même look. Séquences et personnages viennent du Breakdown.",
-   "de": "Anschlussfotos pro Figur und Szene: Maske, Kostüm und Requisiten, mit der vorherigen Szene zur Hand, um den Look zu treffen. Szenen und Figuren kommen aus dem Breakdown.",
-   "pt": "Fotos de raccord por personagem e por cena: caracterização, guarda-roupa e objetos, com a cena anterior à mão para repetir o mesmo look. Cenas e personagens vêm do Breakdown.",
-   "zh": "按角色和场次整理的连戏照片：化妆、服装和道具，随时对照上一场来保持造型一致。场次和角色来自 Breakdown。"
+   "it": "Le foto di raccordo per personaggio e per scena: trucco, costumi e oggetti, con la scena prima a portata di mano per rifare lo stesso look. Scene e personaggi arrivano dal Breakdown, i ciak girati dallo Script Supervisor.",
+   "en": "Continuity photos by character and by scene: makeup, costume and props, with the previous scene at hand to match the look. Scenes and characters come from Breakdown, the takes shot from Script Supervisor.",
+   "es": "Fotos de raccord por personaje y por escena: maquillaje, vestuario y objetos, con la escena anterior a mano para repetir el mismo look. Escenas y personajes llegan del Breakdown, las tomas rodadas del Script Supervisor.",
+   "fr": "Les photos de raccord par personnage et par séquence : maquillage, costumes et accessoires, avec la séquence précédente sous la main pour refaire le même look. Séquences et personnages viennent du Breakdown, les prises tournées du Script Supervisor.",
+   "de": "Anschlussfotos pro Figur und Szene: Maske, Kostüm und Requisiten, mit der vorherigen Szene zur Hand, um den Look zu treffen. Szenen und Figuren kommen aus dem Breakdown, die gedrehten Takes aus dem Script Supervisor.",
+   "pt": "Fotos de raccord por personagem e por cena: caracterização, guarda-roupa e objetos, com a cena anterior à mão para repetir o mesmo look. Cenas e personagens vêm do Breakdown, os takes filmados do Script Supervisor.",
+   "zh": "按角色和场次整理的连戏照片：化妆、服装和道具，随时对照上一场来保持造型一致。场次和角色来自 Breakdown，已拍镜次来自 Script Supervisor。"
   }
  },
  {
@@ -242,13 +242,13 @@ self.CINEMA_APPS = [
    "zh": "收工后的制片报告"
   },
   "desc": {
-   "it": "Il rapporto di fine giornata: scene e pagine girate, orari, cast, ritardi e incidenti, e quanto manca alla fine. Il piano arriva dal Breakdown e i ciak dallo Script Supervisor; si stampa da firmare.",
-   "en": "The end-of-day report: scenes and pages shot, times, cast, delays and incidents, and how much is left. The plan comes from Breakdown and the takes from Script Supervisor; print it to sign.",
-   "es": "El parte de fin de jornada: escenas y páginas rodadas, horarios, reparto, retrasos e incidentes, y cuánto falta. El plan llega del Breakdown y las tomas del Script Supervisor; se imprime para firmar.",
-   "fr": "Le rapport de fin de journée : séquences et pages tournées, horaires, comédiens, retards et incidents, et ce qu'il reste. Le plan vient du Breakdown et les prises du Script Supervisor ; il s'imprime pour signature.",
-   "de": "Der Bericht zum Drehschluss: gedrehte Szenen und Seiten, Zeiten, Besetzung, Verzögerungen und Vorfälle, und was noch fehlt. Der Plan kommt aus dem Breakdown, die Takes aus dem Script Supervisor; zum Unterschreiben ausdrucken.",
-   "pt": "O relatório de fim de dia: cenas e páginas filmadas, horários, elenco, atrasos e incidentes, e quanto falta. O plano vem do Breakdown e os takes do Script Supervisor; imprime-se para assinar.",
-   "zh": "收工报告：已拍场次和页数、时间、演员、延误和事故，以及剩余进度。计划来自 Breakdown，镜次来自 Script Supervisor；可打印签字。"
+   "it": "Il rapporto di fine giornata: scene e pagine girate, orari, cast, ritardi e incidenti, e quanto manca alla fine. Il piano arriva dal Breakdown, gli orari previsti dal Call Sheet, i ciak dallo Script Supervisor e card e clip dal Camera Report; le giornate reali vanno al Budget e si stampa da firmare.",
+   "en": "The end-of-day report: scenes and pages shot, times, cast, delays and incidents, and how much is left. The plan comes from Breakdown, planned times from the Call Sheet, takes from Script Supervisor and cards and clips from Camera Report; actual days go to the Budget. Print it to sign.",
+   "es": "El parte de fin de jornada: escenas y páginas rodadas, horarios, reparto, retrasos e incidentes, y cuánto falta. El plan llega del Breakdown, los horarios previstos del Call Sheet, las tomas del Script Supervisor y tarjetas y clips del Camera Report; las jornadas reales van al Budget y se imprime para firmar.",
+   "fr": "Le rapport de fin de journée : séquences et pages tournées, horaires, comédiens, retards et incidents, et ce qu'il reste. Le plan vient du Breakdown, les horaires prévus du Call Sheet, les prises du Script Supervisor et cartes et plans du Camera Report ; les journées réelles vont au Budget et il s'imprime pour signature.",
+   "de": "Der Bericht zum Drehschluss: gedrehte Szenen und Seiten, Zeiten, Besetzung, Verzögerungen und Vorfälle, und was noch fehlt. Der Plan kommt aus dem Breakdown, die geplanten Zeiten aus dem Call Sheet, die Takes aus dem Script Supervisor, Karten und Clips aus dem Camera Report; die tatsächlichen Drehtage gehen ans Budget. Zum Unterschreiben ausdrucken.",
+   "pt": "O relatório de fim de dia: cenas e páginas filmadas, horários, elenco, atrasos e incidentes, e quanto falta. O plano vem do Breakdown, os horários previstos do Call Sheet, os takes do Script Supervisor e cartões e clips do Camera Report; os dias reais vão para o Budget e imprime-se para assinar.",
+   "zh": "收工报告：已拍场次和页数、时间、演员、延误和事故，以及剩余进度。计划来自 Breakdown，预定时间来自 Call Sheet，镜次来自 Script Supervisor，存储卡和片段来自 Camera Report；实际天数会传给 Budget，可打印签字。"
   }
  }
 ];
