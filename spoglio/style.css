@@ -126,6 +126,16 @@ td input:hover,td input:focus{border-color:var(--line)!important;background:var(
 .strip.cx{box-shadow:inset 0 0 0 3px #e8513a}
 .dood td.na{background:#ffffff0d;color:var(--mute)}
 .dood td.cx{background:#e8513a66;color:#fff}
+/* revisioni: segno col colore della revisione; omesse sbiadite; in giornata e cambiate nell'ultima revisione, bordo arancione come gli avvisi */
+.rv{display:inline-block;font:700 10px/16px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.03em;text-transform:uppercase;padding:0 6px;margin-right:6px;border-radius:999px;background:var(--r);color:#15110f;box-shadow:0 0 0 1px #15110f40;vertical-align:1px;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.scn.om,.strip.om{opacity:.55}
+.strip.rvw{box-shadow:inset 0 0 0 3px #f4a53a}
+.strip.rvw.cx{box-shadow:inset 0 0 0 3px #e8513a}
+#revf{min-height:44px}
+#revf[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.revl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:44vh;overflow:auto}
+.revl li{padding:8px 10px;border-radius:10px;background:var(--bg);border-left:4px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.revl .ch{border-left-color:#f4a53a}.revl .nw{border-left-color:#6fbf73}
 .offb{min-height:44px;white-space:nowrap;font-size:13px}
 .g3.offr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:end}
 .offr .x{min-width:44px;min-height:44px}
@@ -177,6 +187,7 @@ dialog h2{display:flex;align-items:center;gap:8px;font:700 28px/1 BC,"Arial Narr
   .g3 .w2{grid-column:span 2}
   .legend{margin:0}
   .scn{grid-template-columns:36px 1fr auto 14px;gap:8px}
+  .strip .rv{font-size:0;width:10px;height:10px;padding:0;margin-right:4px;vertical-align:0} /* sul telefono solo il colore: il nome del set resta leggibile */
 }
 
 @media print{

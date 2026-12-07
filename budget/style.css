@@ -141,6 +141,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 @media (max-width:480px){.rc{grid-template-areas:"t . x" "f f f"}}
 .pv{padding:8px 2px;border-bottom:1px solid var(--line)}
 .pv small{color:var(--mute);margin-left:6px}
+.pv select{min-height:44px}.rpr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-height:44px;margin:4px 0 0;color:var(--ink);font-size:14px}.rpr input{width:22px;height:22px;margin:0 4px 0 0}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .stat{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px}
 .stat b{display:block;font:700 28px/1 BC,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}

@@ -205,6 +205,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .today .ot{display:block;margin-top:10px;color:var(--ink);font:500 13px/1.5 var(--font-mono);letter-spacing:.02em}
 .today .ot span{display:block;overflow-wrap:anywhere}
 .xfer{display:flex;gap:10px;flex-wrap:wrap;margin-top:48px}
+.xfer a.btn{text-decoration:none}
 .xp{margin-top:24px;border:1px solid var(--rule);border-radius:var(--r);background:var(--raise);padding:18px 20px;display:flex;flex-direction:column;gap:14px}
 .xp h2{font:700 26px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;margin:0;overflow-wrap:anywhere}
 .xp p{margin:0;color:var(--mute);max-width:60ch}
@@ -214,6 +215,22 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .xl img{width:32px;height:32px;border-radius:8px;display:block}
 .xl .st{display:block;color:var(--mute);font:500 13px/1.4 var(--font-mono);letter-spacing:.02em}
 .xp .row{display:flex;gap:10px;flex-wrap:wrap}
+/* troupe del progetto: schede persona con telefono e «⋯», modulo in linea, scelta dalla rubrica */
+.crew .pbtns{margin-top:2px}
+.crew .pform,.crew .xp{margin-top:12px}
+.crew .none{color:var(--mute);margin:14px 0 0}
+.crewl,.pick{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+.crewl>li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:start;padding:12px 8px 8px 16px;background:var(--raise);border:1px solid var(--rule);border-radius:var(--r)}
+.crewl>li.tf{display:block;padding:0;border:0;background:none;grid-column:1/-1}
+.crewl>li.tf .pform{margin:0}
+.crewl>li:has(.more[open]){z-index:3}
+.crewl .more{position:relative;top:auto;right:auto}
+.who{display:flex;flex-direction:column;gap:2px}
+.who b{font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.who>span{color:var(--mute);font-size:14px;line-height:1.35}
+.who a{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font:500 14px/1 var(--font-mono);letter-spacing:.02em;text-underline-offset:3px;text-decoration-color:var(--rule)}
+.pick{margin:0;grid-template-columns:1fr}
+.pick>li{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--rule)}
 @media (prefers-reduced-motion:reduce){.tool:active,.today:active,.btn:active{transform:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -233,6 +250,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 <nav class="tabbar" aria-label="Cinema"><ul><li><a class="tab" href="#app" data-v="app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg><span></span></a></li><li><a class="tab" href="#progetti" data-v="progetti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h3.8l2 2.2h7.2a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span></span></a></li><li><a class="tab" href="#progetto" data-v="progetto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9.5" width="17" height="10.5" rx="1.5"/><path d="M3.5 9.5 4.6 5.2a1 1 0 0 1 1.2-.7l14.3 3.6"/><path d="M8.5 5.6 7.6 9.5M13.5 6.9l-1 2.6M18.4 8.1l-.4 1.4"/></svg><span></span></a></li></ul></nav>
 <script src="../assets/apps.js"></script>
 <script src="../assets/progetti.js"></script>
+<script src="../assets/troupe.js"></script>
 <script>
 {
   // lingua condivisa con la presentazione e con le app ('cinema-lang')
@@ -259,7 +277,15 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     de: ["Projekt exportieren", "Projekt importieren", "Diese Datei ist kein aus Cinema exportiertes Projekt.", "„{0}“ importieren?", "„{0}“ ist schon auf diesem Handy: In den aufgeführten Apps ersetzt es die aktuelle Fassung. Andere Projekte bleiben unverändert.", "Importieren", "{0} Fotos", "Nicht genug freier Speicher für die Fotos ({0} MB nötig, {1} MB frei): Nur die Daten werden importiert.", "Übersprungen, Daten in unbekannter Form: {0}.", "Projekt importiert.", "{0} Fotos nicht gespeichert: Speicher voll.", "Nicht gespeichert, Speicher voll: {0}.", "Schließen", "Heute am Set", "Call {0}", "Szenen: {0}", "Takes heute: {0}", "Geplante Einstellungen: {0}"],
     pt: ["Exportar projeto", "Importar projeto", "Este ficheiro não é um projeto exportado do Cinema.", "Importar «{0}»?", "«{0}» já está neste telemóvel: nas apps da lista substitui a versão atual. Os outros projetos não mudam.", "Importar", "{0} fotos", "Sem espaço livre para as fotos (são precisos {0} MB, livres {1} MB): importo só os dados.", "Ignoradas, dados numa forma não reconhecida: {0}.", "Projeto importado.", "{0} fotos não guardadas: memória cheia.", "Não guardado, memória cheia: {0}.", "Fechar", "Hoje no set", "Chamada {0}", "Cenas: {0}", "Takes de hoje: {0}", "Planos previstos: {0}"],
     zh: ["导出项目", "导入项目", "此文件不是从 Cinema 导出的项目。", "导入「{0}」？", "「{0}」已在这部手机上：在下列应用中，它会替换当前版本。其他项目不受影响。", "导入", "{0} 张照片", "可用空间不足以保存照片（需要 {0} MB，剩余 {1} MB）：只导入数据。", "已跳过，数据格式无法识别：{0}。", "项目已导入。", "{0} 张照片未保存：存储已满。", "未保存，存储已满：{0}。", "关闭", "今日片场", "集合 {0}", "场次：{0}", "今日条数：{0}", "计划镜头：{0}"]};
-  IT.push(...MORE.it); for (const l in PT) PT[l].push(...MORE[l]);
+  // 56–70: troupe del progetto
+  const CREW = {it: ["Troupe", "Persona", "Aggiungi dalla rubrica", "Nome e cognome", "Ruolo", "Reparto", "Telefono", "Email", "Paga giornaliera (€)", "Straordinario (€/ora)", "Note", "Togli dal progetto", "Ancora nessuno nella troupe di questo progetto.", "Nessun altro nella rubrica: qui compaiono le persone dei tuoi altri progetti.", "Serve un nome.", "Allergie e intolleranze"],
+    en: ["Crew", "Person", "Add from directory", "Full name", "Role", "Department", "Phone", "Email", "Day rate (€)", "Overtime (€/hour)", "Notes", "Remove from project", "No one in this project's crew yet.", "No one else in the directory: people from your other projects show up here.", "A name is needed.", "Allergies and intolerances"],
+    es: ["Equipo", "Persona", "Añadir desde la agenda", "Nombre y apellidos", "Cargo", "Departamento", "Teléfono", "Email", "Tarifa diaria (€)", "Horas extra (€/hora)", "Notas", "Quitar del proyecto", "Aún no hay nadie en el equipo de este proyecto.", "No hay nadie más en la agenda: aquí aparecen las personas de tus otros proyectos.", "Hace falta un nombre.", "Alergias e intolerancias"],
+    fr: ["Équipe", "Personne", "Ajouter depuis le carnet", "Prénom et nom", "Poste", "Département", "Téléphone", "E-mail", "Tarif journalier (€)", "Heures sup. (€/heure)", "Notes", "Retirer du projet", "Personne dans l'équipe de ce projet pour l'instant.", "Personne d'autre dans le carnet : les personnes de vos autres projets apparaissent ici.", "Il faut un nom.", "Allergies et intolérances"],
+    de: ["Crew", "Person", "Aus dem Adressbuch hinzufügen", "Vor- und Nachname", "Funktion", "Abteilung", "Telefon", "E-Mail", "Tagesgage (€)", "Überstunden (€/Std.)", "Notizen", "Aus dem Projekt entfernen", "Noch niemand in der Crew dieses Projekts.", "Sonst niemand im Adressbuch: Hier erscheinen die Leute aus deinen anderen Projekten.", "Ein Name ist nötig.", "Allergien und Unverträglichkeiten"],
+    pt: ["Equipa", "Pessoa", "Adicionar da agenda", "Nome completo", "Função", "Departamento", "Telefone", "Email", "Diária (€)", "Horas extra (€/hora)", "Notas", "Retirar do projeto", "Ainda não há ninguém na equipa deste projeto.", "Mais ninguém na agenda: aqui aparecem as pessoas dos teus outros projetos.", "É preciso um nome.", "Alergias e intolerâncias"],
+    zh: ["剧组", "人员", "从通讯录添加", "姓名", "职位", "部门", "电话", "邮箱", "日薪（€）", "加班费（€/小时）", "备注", "从项目中移除", "这个项目的剧组还没有人。", "通讯录里没有其他人：你其他项目的人员会显示在这里。", "需要填写姓名。", "过敏与不耐受"]};
+  IT.push(...MORE.it, ...CREW.it); for (const l in PT) PT[l].push(...MORE[l], ...CREW[l]);
   const t = (i, ...a) => { const l = document.documentElement.lang; return (PT[l]?.[i] ?? IT[i]).replace(/\{(\d)\}/g, (_, n) => a[n]); };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const APP = Object.fromEntries(CINEMA_APPS.map(a => [a.id, {href: '../' + a.href, icon: '../' + a.icon, name: a.name}]));
@@ -288,6 +314,9 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     }
     await wait(1500); // le foto dell'esempio di Location Scout finiscono di salvarsi
     frames.forEach(f => f.remove());
+    // troupe d'esempio, nomi inventati: si unisce come un import, quindi rifare l'esempio non crea doppioni
+    mergeTroupe([['Anna Pomodoro', 'Regia', 'Regia', 'anna@example.com', 600, 70], ['Bruno Basilico', 'Direttore della fotografia', 'Camera', 'bruno@example.com', 550, 65], ['Carla Origano', 'Fonico', 'Suono', '', 380, 45],
+      ['Dario Sugo', 'Gaffer', 'Elettricisti', '', 350, 40], ['Elena Mozzarella', 'Organizzatore', 'Produzione', 'elena@example.com', 400, 45]].map(([name, role, dept, email, rate, otr], i) => ({name, role, dept, email, rate, otr, phone: '+39 000 000 01' + String(i + 1).padStart(2, '0')})), DEMO);
     const p = Progetti.list().find(x => Progetti.norm(x.title) === Progetti.norm(DEMO)) || Progetti.create({title: DEMO, prod: 'Produzioni Immaginarie'});
     if (p) Progetti.setCurrent(p.id);
     busy = false; render();
@@ -345,10 +374,10 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
   addEventListener('click', e => { if (amenu.open && !amenu.contains(e.target)) amenu.open = false; });
   amenu.addEventListener('keydown', e => { if (e.key === 'Escape') { amenu.open = false; amenu.querySelector('summary').focus(); } });
   // il menu «⋯» si chiude toccando fuori
-  addEventListener('click', e => box.querySelectorAll('.more[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; }));
+  addEventListener('click', e => document.querySelectorAll('.more[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; }));
   // lingua cambiata nella home, dati cambiati in un'altra scheda, ritorno da un'app: ridisegna
   new MutationObserver(render).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
-  addEventListener('storage', () => { if (!edit) render(); });
+  addEventListener('storage', () => { if (!edit && !tedit) render(); });
   addEventListener('pageshow', e => { if (e.persisted && !edit) render(); });
   // scrivania: il progetto in uso, una cosa da fare adesso, gli strumenti per fase con lo stato letto dai dati di ogni app
   const N = {"it": {"ph": ["Preparazione", "Set", "Post"], "started": "{0}/{1} avviate", "dayOf": "Giorno {0} di {1}", "until": "Riprese tra {0}", "today": "Oggi si gira", "next": "Da iniziare", "before": "Prima del set", "after": "Riprese finite", "none": "Non ancora aperto", "linked": "Collegato al Breakdown", "setup": "Impostato", "shot": "{0}/{1} scene girate", "u": {"scene": ["scena", "scene"], "day": ["giornata", "giornate"], "cal": ["giorno", "giorni"], "loc": ["location", "location"], "shot": ["inquadratura", "inquadrature"], "sheet": ["foglio", "fogli"], "take": ["take", "take"], "char": ["personaggio", "personaggi"], "rep": ["rapporto", "rapporti"], "mark": ["marker", "marker"]}}, "en": {"ph": ["Prep", "Shoot", "Post"], "started": "{0}/{1} started", "dayOf": "Day {0} of {1}", "until": "Shoot in {0}", "today": "Shooting today", "next": "Start here", "before": "Before the shoot", "after": "Shoot wrapped", "none": "Not opened yet", "linked": "Linked to Breakdown", "setup": "Set up", "shot": "{0}/{1} scenes shot", "u": {"scene": ["scene", "scenes"], "day": ["day", "days"], "cal": ["day", "days"], "loc": ["location", "locations"], "shot": ["shot", "shots"], "sheet": ["sheet", "sheets"], "take": ["take", "takes"], "char": ["character", "characters"], "rep": ["report", "reports"], "mark": ["marker", "markers"]}}, "es": {"ph": ["Preparación", "Rodaje", "Posproducción"], "started": "{0}/{1} iniciadas", "dayOf": "Jornada {0} de {1}", "until": "Rodaje en {0}", "today": "Hoy se rueda", "next": "Por empezar", "before": "Antes del rodaje", "after": "Rodaje terminado", "none": "Aún no abierta", "linked": "Vinculado al Breakdown", "setup": "Configurado", "shot": "{0}/{1} escenas rodadas", "u": {"scene": ["escena", "escenas"], "day": ["jornada", "jornadas"], "cal": ["día", "días"], "loc": ["localización", "localizaciones"], "shot": ["plano", "planos"], "sheet": ["hoja", "hojas"], "take": ["toma", "tomas"], "char": ["personaje", "personajes"], "rep": ["parte", "partes"], "mark": ["marcador", "marcadores"]}}, "fr": {"ph": ["Préparation", "Tournage", "Post-production"], "started": "{0}/{1} lancées", "dayOf": "Jour {0} sur {1}", "until": "Tournage dans {0}", "today": "On tourne aujourd'hui", "next": "À commencer", "before": "Avant le tournage", "after": "Tournage terminé", "none": "Pas encore ouverte", "linked": "Lié au Breakdown", "setup": "Configuré", "shot": "{0}/{1} séquences tournées", "u": {"scene": ["séquence", "séquences"], "day": ["journée", "journées"], "cal": ["jour", "jours"], "loc": ["décor", "décors"], "shot": ["plan", "plans"], "sheet": ["feuille", "feuilles"], "take": ["prise", "prises"], "char": ["personnage", "personnages"], "rep": ["rapport", "rapports"], "mark": ["marqueur", "marqueurs"]}}, "de": {"ph": ["Vorbereitung", "Dreh", "Post"], "started": "{0}/{1} begonnen", "dayOf": "Drehtag {0} von {1}", "until": "Noch {0} bis Drehbeginn", "today": "Heute wird gedreht", "next": "Als Nächstes", "before": "Vor dem Dreh", "after": "Dreh abgeschlossen", "none": "Noch nicht geöffnet", "linked": "Mit Breakdown verknüpft", "setup": "Angelegt", "shot": "{0}/{1} Szenen gedreht", "u": {"scene": ["Szene", "Szenen"], "day": ["Drehtag", "Drehtage"], "cal": ["Tag", "Tage"], "loc": ["Motiv", "Motive"], "shot": ["Einstellung", "Einstellungen"], "sheet": ["Dispo", "Dispos"], "take": ["Take", "Takes"], "char": ["Figur", "Figuren"], "rep": ["Bericht", "Berichte"], "mark": ["Marker", "Marker"]}}, "pt": {"ph": ["Preparação", "Rodagem", "Pós-produção"], "started": "{0}/{1} iniciadas", "dayOf": "Dia {0} de {1}", "until": "Rodagem daqui a {0}", "today": "Hoje filma-se", "next": "Por começar", "before": "Antes da rodagem", "after": "Rodagem terminada", "none": "Ainda não aberta", "linked": "Ligado ao Breakdown", "setup": "Configurado", "shot": "{0}/{1} cenas filmadas", "u": {"scene": ["cena", "cenas"], "day": ["dia", "dias"], "cal": ["dia", "dias"], "loc": ["local", "locais"], "shot": ["plano", "planos"], "sheet": ["folha", "folhas"], "take": ["take", "takes"], "char": ["personagem", "personagens"], "rep": ["relatório", "relatórios"], "mark": ["marcador", "marcadores"]}}, "zh": {"ph": ["筹备", "拍摄", "后期"], "started": "已启用 {0}/{1}", "dayOf": "第 {0} 天，共 {1} 天", "until": "距开机还有 {0}", "today": "今天拍摄", "next": "待开始", "before": "开机前", "after": "已杀青", "none": "尚未打开", "linked": "已关联 Breakdown", "setup": "已设置", "shot": "已拍 {0}/{1} 场", "u": {"scene": ["场", "场"], "day": ["个拍摄日", "个拍摄日"], "cal": ["天", "天"], "loc": ["个拍摄地", "个拍摄地"], "shot": ["个镜头", "个镜头"], "sheet": ["张通告单", "张通告单"], "take": ["条", "条"], "char": ["个角色", "个角色"], "rep": ["份报告", "份报告"], "mark": ["个标记", "个标记"]}}};
@@ -385,7 +414,29 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
       apps[id] = list;
       if (PH[id] && plain(d.photos) && plain(d.photos[id])) { const want = new Set(list.flatMap(([, x]) => phIds(id, x))); photos[id] = Object.entries(d.photos[id]).filter(([k, u]) => want.has(k) && typeof u === 'string' && /^data:((image|audio)\/[\w.+-]+|application\/pdf)(;[\w.+-]+=[\w.+-]+)*;base64,/.test(u)); }
     }
-    return Object.keys(apps).length ? {project: {title, prod: s(d.project.prod), start: day(d.project.start), end: day(d.project.end)}, apps, photos, skip} : null;
+    const troupe = Array.isArray(d.troupe) ? d.troupe.slice(0, 500).map(person).filter(Boolean) : [];
+    return Object.keys(apps).length || troupe.length ? {project: {title, prod: s(d.project.prod), start: day(d.project.start), end: day(d.project.end)}, apps, photos, skip, troupe} : null;
+  }
+  // una persona della troupe dal file: serve il nome; solo testo e numeri, id tenuto solo se semplice
+  function person(o) {
+    if (!plain(o) || typeof o.name !== 'string' || !o.name.trim()) return null;
+    const p = {};
+    for (const k of ['name', 'role', 'dept', 'phone', 'email', 'diet', 'note']) p[k] = String(o[k] ?? '').slice(0, k === 'note' || k === 'diet' ? 500 : 120);
+    for (const k of ['rate', 'otr']) p[k] = typeof o[k] === 'number' && isFinite(o[k]) && o[k] >= 0 ? o[k] : null;
+    if (typeof o.id === 'string' && /^[\w-]{1,40}$/.test(o.id)) p.id = o.id;
+    return p;
+  }
+  // porta la troupe del file nel progetto (assets/troupe.js): stessa persona per id, se no per nome + telefono; i campi vuoti del file non cancellano quelli
+  // già presenti e nessuno viene tolto dalla rubrica o dal progetto. Restituisce quante persone sono state salvate
+  function mergeTroupe(list, title) {
+    const key = p => Troupe.norm(p.name) + '|' + String(p.phone || '').replace(/[^\d+]/g, '');
+    let n = 0;
+    for (const p of list) {
+      const all = Troupe.all(), old = (p.id && all.find(x => x.id === p.id)) || all.find(x => key(x) === key(p)), o = {};
+      for (const k in p) if (k !== 'id' && p[k] !== '' && p[k] != null) o[k] = p[k];
+      if (Troupe.save(old ? {...old, ...o} : o, title)) n++;
+    }
+    return n;
   }
   // mette le voci del file nella raccolta dell'app: toglie solo le voci con lo stesso titolo, tutto il resto resta com'è.
   // root assente = app mai aperta: si parte dalla forma vuota dell'app. null = forma esistente non riconosciuta: l'app si salta
@@ -482,8 +533,51 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
       <a class="today" style="--c:var(${AC[id].c})" href="${link(id)}">${img(id)}<span><small>${shoot ? t(51) : tx(why)}</small><strong>${esc(AC[id].name)}</strong>${ot.length ? `<span class="ot">${ot.map(x => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</span>${CHEV}</a>
       ${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ph${k}"><h2 id="ph${k}">${L().ph[k]}<span>${tx('started', ids.filter(i => st[i]).length, ids.length)}</span></h2><div class="tools">${ids.map(i =>
         `<a class="tool${st[i] ? '' : ' off'}" style="--c:var(${AC[i].c})" href="${link(i)}">${img(i)}<span><span class="nm">${esc(AC[i].name)}</span><br><span class="st">${esc(st[i] || tx('none'))}</span></span>${CHEV}</a>`).join('')}</div></section>`).join('')}
-      <div class="xfer"><button class="btn" data-x="exp"${xbusy ? ' disabled' : ''}>${t(38)}</button><button class="btn" data-x="imp">${t(39)}</button>${fileIn}</div>`;
+      ${crewHTML(cur)}
+      <div class="xfer"><button class="btn" data-x="exp"${xbusy ? ' disabled' : ''}>${t(38)}</button><button class="btn" data-x="imp">${t(39)}</button>${fileIn}<a class="btn" href="liberatorie.html">${({it:'Liberatorie',en:'Releases',es:'Cesiones',fr:'Autorisations',de:'Freigaben',pt:'Autorizações',zh:'授权书'})[document.documentElement.lang] || 'Liberatorie'}</a></div>`;
   }
+  // troupe del progetto in uso (assets/troupe.js): elenco, modulo in linea, «⋯» con Modifica e Togli dal progetto, aggiunta dalla rubrica
+  let tedit = null, terr = '', tpick = false; // tedit: null, 'new' o l'id della persona nel modulo
+  const PLUS = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
+  const inp = (n, p, i, x = '') => `<label${n === 'name' || n === 'note' || n === 'diet' ? ' class="wide"' : ''}>${t(i)}<input name="${n}" value="${esc(p?.[n] ?? '')}" autocomplete="off"${n === 'name' ? ' required' : ''}${x}></label>`;
+  const tform = p => `<form class="pform" data-tid="${esc(p?.id || 'new')}" novalidate>${inp('name', p, 59, ' maxlength="120"')}${inp('role', p, 60, ' maxlength="120"')}${inp('dept', p, 61, ' maxlength="120"')}
+    ${inp('phone', p, 62, ' type="tel" maxlength="120"')}${inp('email', p, 63, ' type="email" maxlength="120"')}${inp('rate', p, 64, ' type="number" min="0" step="any" inputmode="decimal"')}${inp('otr', p, 65, ' type="number" min="0" step="any" inputmode="decimal"')}${inp('diet', p, 71, ' maxlength="500"')}${inp('note', p, 66, ' maxlength="500"')}
+    <div class="row"><button class="btn pri">${t(7)}</button><button type="button" class="btn" data-t="cancel">${t(8)}</button>${terr ? `<span class="err" role="alert">${esc(terr)}</span>` : ''}</div></form>`;
+  const who = p => `<span class="who"><b>${esc(p.name)}</b>${p.role || p.dept ? `<span>${esc([p.role, p.dept].filter(Boolean).join(' · '))}</span>` : ''}`;
+  function crewHTML(cur) {
+    const ppl = Troupe.forProject(cur.title), ids = new Set(ppl.map(p => p.id)), others = Troupe.all().filter(p => !ids.has(p.id));
+    const row = p => tedit === p.id ? `<li class="tf">${tform(p)}</li>` : `<li>${who(p)}${p.phone ? `<a href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${esc(p.phone)}</a>` : ''}</span>
+      <details class="more"><summary aria-label="${esc(t(28))}">${DOTS}</summary><div class="menu"><button data-t="edit" data-id="${esc(p.id)}">${t(9)}</button><button data-t="drop" data-id="${esc(p.id)}">${t(67)}</button></div></details></li>`;
+    return `<section class="phase crew" aria-labelledby="tr-h"><h2 id="tr-h">${t(56)}<span>${ppl.length}</span></h2>
+      <div class="pbtns">${tedit === 'new' ? '' : `<button class="btn" data-t="new">${PLUS}${t(57)}</button>`}<button class="btn" data-t="pick" aria-expanded="${tpick}">${t(58)}</button></div>
+      ${tpick ? `<div class="xp">${others.length ? `<ul class="pick">${others.map(p => `<li>${who(p)}</span><button class="btn" data-t="add" data-id="${esc(p.id)}">${t(14)}</button></li>`).join('')}</ul>` : `<p>${t(69)}</p>`}<div class="row"><button class="btn" data-t="close">${t(50)}</button></div></div>` : ''}
+      ${tedit === 'new' ? tform(null) : ''}${ppl.length ? `<ul class="crewl">${ppl.map(row).join('')}</ul>` : tedit === 'new' ? '' : `<p class="none">${t(68)}</p>`}</section>`;
+  }
+  desk.addEventListener('click', e => {
+    const b = e.target.closest('button[data-t]'), cur = Progetti.current(); if (!b || !cur) return;
+    const a = b.dataset.t, id = b.dataset.id;
+    b.closest('details')?.removeAttribute('open');
+    if (a === 'new' || a === 'edit') { tedit = id || 'new'; tpick = false; terr = ''; }
+    else if (a === 'cancel') { tedit = null; terr = ''; }
+    else if (a === 'pick' || a === 'close') { tpick = a === 'pick' && !tpick; tedit = null; }
+    else if ((a === 'add' && !Troupe.add(cur.title, id)) || (a === 'drop' && !Troupe.drop(cur.title, id))) return alert(t(19));
+    renderDesk();
+    (desk.querySelector('.crew .pform input') || desk.querySelector(`.crew [data-t="${a}"]`) || desk.querySelector('.crew [data-t=pick]'))?.focus();
+  });
+  desk.addEventListener('submit', e => {
+    const f = e.target.closest('form[data-tid]'), cur = Progetti.current(); if (!f || !cur) return;
+    e.preventDefault();
+    const o = Object.fromEntries(new FormData(f));
+    if (f.dataset.tid !== 'new') o.id = f.dataset.tid;
+    terr = !o.name.trim() ? t(70) : Troupe.save(o, cur.title) ? '' : t(19);
+    if (!terr) tedit = null;
+    renderDesk(); desk.querySelector('.crew .pform input')?.focus();
+  });
+  desk.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const m = desk.querySelector('.more[open]');
+    if (m) { m.open = false; m.querySelector('summary').focus(); } else if (tedit || tpick) { tedit = null; tpick = false; terr = ''; renderDesk(); }
+  });
   // esporta / importa un progetto: un file .cinema.json con le voci di ogni app che hanno il suo titolo e le loro foto
   let imp = null, xbusy = false; // imp: anteprima del file scelto ({…check, exists, need, room}), {err} o {done: righe}
   const MB = n => Math.round(n / 1048576 * 10) / 10;
@@ -509,6 +603,8 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
         for (const [k, q] of got) { const v = q.result; if (typeof v === 'string' && v.startsWith('data:')) o[k] = v; else if (v instanceof Blob) o[k] = await dataURL(v); }
       } catch (e) {} // foto non leggibili: il file porta comunque i dati
     }
+    const crew = Troupe.forProject(p.title).map(({upd, ...x}) => x);
+    if (crew.length) out.troupe = crew;
     const name = (p.title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'cinema') + '.cinema.json';
     const file = new File([JSON.stringify(out)], name, {type: 'application/json'});
     if (navigator.canShare?.({files: [file]})) { try { return await navigator.share({files: [file], title: p.title}); } catch (e) { if (e.name === 'AbortError') return; } }
@@ -540,6 +636,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
       if (!m) { skip.push(id); continue; }
       try { localStorage.setItem(SRC[id][0], JSON.stringify(m)); } catch (e) { full.push(id); }
     }
+    if (x.troupe.length && mergeTroupe(x.troupe, x.project.title) < x.troupe.length) full.push(t(56));
     const p = Progetti.list().find(same(x.project.title)), o = x.project;
     const s = p ? Progetti.update(p.id, {prod: o.prod || p.prod, start: o.start || p.start, end: o.end || p.end}) : Progetti.create(o);
     if (s) Progetti.setCurrent(s.id); else full.push('Cinema');
@@ -553,7 +650,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     if (imp.done) return `${head}<div class="xp" role="status">${imp.done.map((m, i) => `<p${i ? ' class="warn"' : ''}>${esc(m)}</p>`).join('')}<div class="row">${close(true)}</div></div>`;
     const x = imp, ph = id => (x.photos[id] || []).length;
     return `${head}<div class="xp"><h2>${esc(t(41, x.project.title))}</h2>
-      <ul class="xl">${Object.entries(x.apps).map(([id, l]) => `<li><img src="../${esc(AC[id].icon)}" alt="" width="32" height="32"><span><b>${esc(AC[id].name)}</b><span class="st">${esc([stat(id, l[0][1]), ph(id) ? t(44, ph(id)) : ''].filter(Boolean).join(' · '))}</span></span></li>`).join('')}</ul>
+      <ul class="xl">${Object.entries(x.apps).map(([id, l]) => `<li><img src="../${esc(AC[id].icon)}" alt="" width="32" height="32"><span><b>${esc(AC[id].name)}</b><span class="st">${esc([stat(id, l[0][1]), ph(id) ? t(44, ph(id)) : ''].filter(Boolean).join(' · '))}</span></span></li>`).join('')}${x.troupe.length ? `<li><img src="../assets/logo.svg" alt="" width="32" height="32"><span><b>${t(56)}</b><span class="st">${esc(x.troupe.slice(0, 6).map(p => p.name).join(', ') + (x.troupe.length > 6 ? ' …' : ''))}</span></span></li>` : ''}</ul>
       ${x.exists ? `<p class="warn">${esc(t(42, x.project.title))}</p>` : ''}${x.need >= x.room * .9 ? `<p class="warn">${esc(t(45, MB(x.need), MB(x.room)))}</p>` : ''}${x.skip.length ? `<p class="warn">${esc(t(46, x.skip.map(i => AC[i].name).join(', ')))}</p>` : ''}
       <div class="row"><button class="btn pri" data-x="go"${xbusy ? ' disabled' : ''}>${t(43)}</button>${close(false)}</div></div>`;
   };
@@ -567,7 +664,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     finally { xbusy = false; renderDesk(); }
   });
   desk.addEventListener('change', e => { const f = e.target.matches('#impf') && e.target.files[0]; if (f) readFile(f); });
-  addEventListener('hashchange', () => { edit = null; err = ''; if (!xbusy) imp = null; render(); scrollTo(0, 0); });
+  addEventListener('hashchange', () => { edit = null; err = ''; tedit = null; terr = ''; tpick = false; if (!xbusy) imp = null; render(); scrollTo(0, 0); });
   render();
 }
 </script>

@@ -143,14 +143,15 @@ A clapperboard on the near-black rounded square: two sticks in Ink with dark dia
 ## Pages
 
 ### Presentation (`index.html`)
-Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in yellow), h1 "Meno fogli. Più cinema.", lead and the yellow "Apri l'app" button. Then, in order: the before/after comparison ("Di solito" / "Con Cinema App"), the day without copying things over, export formats, one app per department, "Le dieci app" (cards with icon, name, job line in the app colour and description), the on-device facts, install steps with drawn phones, the closing call to action and the credits.
+Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in yellow), h1 "Meno fogli. Più cinema.", lead and the yellow "Apri l'app" button. Then, in order: the before/after comparison ("Di solito" / "Con Cinema App"), the day without copying things over, export formats, "Cosa cambia per te" (one colour card per role: producer, 1st AD, director, script supervisor, camera/DIT, locations, editing; each with a bold one-line gain, two or three concrete bullets and its app icons; the hero's ghost button "Trova il tuo ruolo" jumps there), "Le dieci app" (cards with icon, name, job line in the app colour and description), the on-device facts, install steps with drawn phones, the closing call to action and the credits.
 
 ### Cinema app (`app/`)
 - **Top bar**: logo and "CINEMA" on the left; a "⋯" menu on the right with the language, "Presentazione di Cinema" (link to `../`) and "Created by Mario Mele / Noor.studio".
 - **Tab bar** (fixed at the bottom): **App · Progetti · Progetto**. Icon plus label; the active tab has Ink text and a yellow icon. The app always opens on App; the hash (`#app`, `#progetti`, `#progetto`) chooses the tab.
 - **App** (start): h1 "APP", a short intro (ten apps, one per department; a project links them; offline, data on the phone). Then one link card: the project in use ("In uso" + title, goes to Progetto) or, with none, "Nessun progetto aperto" leading to Progetti. Then the ten apps by phase (Preparazione, Set, Post) as app cards with name and job line. They open with no project.
 - **Progetti**: h1 "PROGETTI", the yellow "+ Nuovo progetto" and, while the example does not exist, "Progetto d'esempio". A one-line banner for titles found in the apps, then project cards: the project in use first, then by start date. Projects whose shoot has ended fold into "Conclusi (n)". New and edited projects use an inline form, never a modal. Tapping a card makes it the project in use and opens Progetto.
-- **Progetto**: the project in use. Title in Display, meta line (production, dates, status in yellow), one "do this now" card (Script Supervisor on a shoot day, otherwise the first app not yet opened, Call Sheet before the shoot, Production Report after it), then the apps by phase with their real status read from each app's data. Without a project in use: an empty state with a button to Progetti.
+- **Progetto**: the project in use. Title in Display, meta line (production, dates, status in yellow), one "do this now" card (Script Supervisor on a shoot day, otherwise the first app not yet opened, Call Sheet before the shoot, Production Report after it), then the apps by phase with their real status read from each app's data. Below the phases: "Troupe" (the project's people from the shared directory, add new or from the directory, remove only from this project), then Esporta / Importa progetto (the file carries the troupe too) and the link to Liberatorie.
+- **Liberatorie** (`app/liberatorie.html`): signed releases for actors, extras, locations, minors and free text. Fac-simile templates in 7 languages with a visible notice that a lawyer must check them; finger signature pad; print/PDF and share. Stored per project in `cinema.liberatorie.v1`; the text is frozen at signing.
 
 ### The ten apps
 Each app keeps its own screens. Every app with project data has Undo (the `#undo` button in the header, Cmd/Ctrl+Z); photo changes are outside Undo.
@@ -161,7 +162,9 @@ Data passes between apps by import buttons, never by copying by hand:
 - Shot List → Script Supervisor (planned shots, ticked as they are shot) and Camera Report (lens).
 - Script Supervisor → Camera Report, Production Report, Continuity (takes per scene).
 - Call Sheet and Camera Report → Production Report (planned times, cards and clips).
-- Production Report → Budget (real days into the actuals; overtime stays in hours).
+- Production Report → Budget (real days into the actuals; per-person hours and overtime matched to budget lines, using each person's troupe rates).
+- Troupe directory (`assets/troupe.js`, `cinema.troupe.v1`): one list of people shared by all apps and projects; Call Sheet fills Convocati and Contatti "Dalla troupe" (with each person's allergies and intolerances, kept off the printed sheet; "Per il catering" turns a day into meal count plus allergy list to send by WhatsApp or copy), Production Report loads it for per-person call, wrap and meal.
+- Breakdown script revisions: industry colour order (blue, pink, yellow…), preview before applying, omitted scenes kept and marked, changed scenes already scheduled get the orange warning.
 - Call Sheet and Breakdown export a calendar file (.ics).
 
 Other shared rules:

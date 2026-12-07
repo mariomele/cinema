@@ -86,6 +86,11 @@ input,select,button,.btn{min-height:40px}
 .rows{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .crow{display:grid;grid-template-columns:1fr 1.3fr 104px 104px 104px 40px;gap:6px;align-items:end;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .crow label{margin:0}
+/* troupe: nome, convocazione, fine, pranzo, togli; sotto le ore calcolate */
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px 96px 44px;gap:6px;align-items:end;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.trow label{margin:0}.trow input,.trow .x{min-height:44px}
+.tn{align-self:center;min-width:0;overflow-wrap:anywhere}.tn small{display:block;color:var(--mute);font-size:13px}
+.th{grid-column:1/-1;color:var(--mute);font-size:13px}.th:empty{display:none}.th b{color:var(--ink)}
 .drow{display:grid;grid-template-columns:90px 1fr 40px;gap:8px;align-items:end}
 .x{background:none;border:0;font-size:18px;color:var(--mute)}
 #tot tr[data-a]{cursor:pointer}
@@ -123,6 +128,7 @@ dialog p{color:#c9c6bf}
   .g3{grid-template-columns:1fr 1fr}
   .crow{grid-template-columns:1fr 1fr 1fr 40px}
   .crow>input:nth-child(1){grid-column:1/4}.crow>.x{grid-row:1;grid-column:4}.crow>input:nth-child(2){grid-column:1/5}
+  .trow{grid-template-columns:1fr 1fr}.trow>.x{grid-row:1;grid-column:2;justify-self:end;width:44px}
   .dcard{grid-template-columns:38px 1fr 14px;gap:8px}
   .daynav .sp{flex-basis:100%;height:0}
   .daynav>button:not([aria-label]){flex:1 1 40%}

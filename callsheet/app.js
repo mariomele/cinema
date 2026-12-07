@@ -78,7 +78,7 @@ const day = (iso, opt, loc = SL) => { const d = new Date((iso || '2026-01-01') +
 const mins = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 
 // ---------- modello vuoto / esempio ----------
-const crewRow = (dept, role, call, n = 1, who = '') => ({dept, role, who, tel:'', email:'', call, n});
+const crewRow = (dept, role, call, n = 1, who = '') => ({dept, role, who, tel:'', email:'', diet:'', call, n});
 function example() {
   const crew = c => [crewRow('regia','Regia',c), crewRow('camera','Direttore della fotografia',c), crewRow('camera','Operatore camera',c), crewRow('camera','1° Assistente operatore',c),
     crewRow('elettricisti','Gaffer',c), crewRow('macchinisti','Macchinista',c), crewRow('produzione','1st AD',c), crewRow('scenografia','Scenografa',c),
@@ -170,7 +170,7 @@ const SCHEMA = [
     ['label','Etichetta (es. Giorno 01)'], ['date','Data','date'], ['tag','Riassunto in copertina'], ['hl','Evidenzia in copertina','check'], ['title','Titolo pagina'], ['subtitle','Sottotitolo'],
     ['start','Inizio','time'], ['end','Fine','time'], ['callNote','Nota orari'],
     ['blocks','Fasce orarie','list',[['from','Da','time'],['to','A','time'],['label','Etichetta'],['kind','Tipo','sel',KINDS]],{from:'09:00',to:'10:00',label:'',kind:'work'},'label'],
-    ['crew','Convocati','list',[['dept','Reparto','sel',Object.fromEntries(Object.entries(DEPTS).map(([k,v]) => [k,v[0]]))],['role','Figura','role'],['who','Nome e cognome','person'],['tel','Telefono','tel'],['email','Email','email'],['call','Call','time'],['n','N. persone','num']],crewRow('camera','','09:00'),'role'],
+    ['crew','Convocati','list',[['dept','Reparto','sel',Object.fromEntries(Object.entries(DEPTS).map(([k,v]) => [k,v[0]]))],['role','Figura','role'],['who','Nome e cognome','person'],['tel','Telefono','tel'],['email','Email','email'],['diet','Allergie e intolleranze (solo per il catering, non va sul foglio)'],['call','Call','time'],['n','N. persone','num']],crewRow('camera','','09:00'),'role'],
     ['shots','Shot list · orari previsti','list',[['time','Orario previsto','time'],['scene','Scena'],['shot','Inquadratura n.'],['type','Taglio','sel',SHOTS],['desc','Descrizione','area'],['cast','Chi è in scena'],['notes','Note (ottica, movimento…)']],{time:'09:00',scene:'',shot:'',type:'',desc:'',cast:'',notes:''},'desc'],
     ['totalNote','Nota sotto il totale persone'],
     ['notes','Card','list',NOTE,{title:'',text:'',dark:false},'title']],
@@ -330,10 +330,10 @@ function field(f, base) {
     const items = v.map((it, i) => {
       const ip = p + '.' + i, crew = p.endsWith('.crew'), sum = esc(crew ? [it.role, it.who].filter(Boolean).join(' · ') : it[titleKey] || '') || `#${i + 1}`; // dato dell'utente: non si traduce
       const call = crew ? `<input type="time" class="scall" data-p="${ip}.call" value="${esc(it.call)}" aria-label="Call">` : '';
-      const inner = a.map(sf => field(sf, ip)).join('');
+      const inner = a.map(sf => field(sf, ip)).join('') + (self.Troupe && (crew || p === 'contacts') ? `<div class="dbtns start"><button data-act="tsave" data-p="${p}" data-i="${i}">Salva nella troupe</button></div>` : '');
       return `<details data-o="${ip}"${open.has(ip) ? ' open' : ''}><summary><span class="notr">${sum}</span>${call}<span class="ops"><button data-act="up" data-p="${p}" data-i="${i}" title="Sposta su" aria-label="Sposta su">↑</button><button data-act="down" data-p="${p}" data-i="${i}" title="Sposta giù" aria-label="Sposta giù">↓</button><button data-act="dup" data-p="${p}" data-i="${i}" title="Duplica" aria-label="Duplica">⧉</button><button data-act="del" data-p="${p}" data-i="${i}" title="Elimina" aria-label="Elimina">✕</button></span></summary><div class="in">${inner}</div></details>`;
     }).join('');
-    return `<fieldset class="list"><legend>${esc(label)}</legend>${items}<button class="add" data-act="add" data-p="${p}">+ Aggiungi</button>${p === 'set.pins' ? `<div class="dbtns start">${[['H', 'Alloggio'], ['R', 'Ristorante'], ['P', 'Parcheggio']].map(([l, t]) => `<button data-act="addpin" data-p="${p}" data-l="${l}" data-t="${t}">+ ${t}</button>`).join('')}</div>` : ''}${p.endsWith('.crew') ? `<div class="dbtns start"><button data-act="paste" data-p="${p}">Incolla un elenco</button><button data-act="shift" data-p="${p}">Sposta tutte le call</button></div>` : ''}</fieldset>`;
+    return `<fieldset class="list"><legend>${esc(label)}</legend>${items}<button class="add" data-act="add" data-p="${p}">+ Aggiungi</button>${p === 'set.pins' ? `<div class="dbtns start">${[['H', 'Alloggio'], ['R', 'Ristorante'], ['P', 'Parcheggio']].map(([l, t]) => `<button data-act="addpin" data-p="${p}" data-l="${l}" data-t="${t}">+ ${t}</button>`).join('')}</div>` : ''}${p.endsWith('.crew') ? `<div class="dbtns start"><button data-act="paste" data-p="${p}">Incolla un elenco</button><button data-act="shift" data-p="${p}">Sposta tutte le call</button>${self.Troupe ? `<button data-act="troupe" data-p="${p}">Dalla troupe</button>` : ''}<button data-act="cater" data-p="${p}">Per il catering</button></div>` : ''}${p === 'contacts' && self.Troupe ? `<div class="dbtns start"><button data-act="troupe" data-p="${p}">Dalla troupe</button></div>` : ''}</fieldset>`;
   }
   const id = 'f_' + p.replace(/\./g, '_');
   if (t === 'sub') return `<h3 class="fsub">${esc(label)}</h3>`;
@@ -409,6 +409,13 @@ $('#form').addEventListener('click', e => {
   if (!b) return;
   e.preventDefault();
   const p = b.dataset.p, i = Number(b.dataset.i), arr = get(D(), p);
+  if (b.dataset.act === 'troupe') return troupeDialog(p);
+  if (b.dataset.act === 'cater') return caterDialog(p);
+  if (b.dataset.act === 'tsave') { const r = arr[i], name = (r.who ?? r.name ?? '').trim();
+    if (!name || /[,+&]/.test(name)) return toast(tr('Serve un nome solo, senza virgole'));
+    const old = Troupe.all().find(x => sameP(x.name, x.phone, name, r.tel)), o = {name, role:r.role, phone:r.tel, email:r.email, diet:r.diet};
+    for (const k in o) if (!o[k]) delete o[k];
+    return toast(Troupe.save(old ? {...old, ...o} : o, D().meta.title) ? tr(`${name} salvato nella troupe`) : tr('Memoria piena: non salvato')); }
   if (b.dataset.act === 'del' && !confirm(tr('Eliminare questa voce?'))) return;
   snap();
   if (b.dataset.act === 'add') { arr.push(structuredClone(listDefault(p))); open.add(p + '.' + (arr.length - 1)); }
@@ -585,6 +592,16 @@ const acts = {
     <label for="np_c">Località</label><input id="np_c" autocomplete="off" placeholder="${esc(tr('Località (PR)'))}">
     <div class="dbtns"><button type="button" data-bar="close">Chiudi</button><button class="pri">Crea il progetto</button></div>`),
   close: () => $('#dlg').close(),
+  troupego: (e, a) => {
+    const p = a.dataset.p, arr = get(D(), p), day = p.endsWith('.crew') && get(D(), p.replace(/\.crew$/, ''));
+    const rows = [...$('#dlg').querySelectorAll('[name=tp]:checked')].map(c => Troupe.get(c.value)).filter(x => x && !arr.some(r => sameP(r.who ?? r.name, r.tel, x.name, x.phone))).map(x => {
+      if (!day) return {role:x.role, name:x.name, tel:x.phone, email:x.email};
+      const k = ROLES.find(([n]) => [n, tr(n)].some(y => norm(y) === norm(x.role)))?.[1] || Object.keys(DEPTS).find(k => [k, DEPTS[k][0], tr(DEPTS[k][0])].some(y => norm(y) === norm(x.dept)));
+      return {...crewRow(k || 'camera', x.role, day.start, 1, x.name), tel:x.phone, email:x.email, diet:x.diet || ''};
+    });
+    $('#dlg').close(); if (!rows.length) return;
+    snap(); arr.push(...rows); changed(true); learn(D()); save(); toast(tr(`Persone aggiunte dalla troupe: ${rows.length}`));
+  },
   pastego: (e, a) => { const arr = get(D(), a.dataset.p), rows = pasteRows($('#pastet').value), x = get(D(), a.dataset.p.replace(/\.crew$/, '')); rows.forEach(r => r.call ||= x.start); snap(); arr.push(...rows); $('#dlg').close(); changed(true); toast(tr(`Aggiunti ${rows.length} convocati`)); },
   npday: () => { const ds = $('#np_days'), last = [...ds.children].at(-1); ds.insertAdjacentHTML('beforeend', `<input name="np_d" type="date" aria-label="${esc(tr('Giorno'))}" value="${nextDay(last.value)}">`); ds.lastElementChild.focus(); },
   mem: () => go('mem'),
@@ -691,6 +708,26 @@ function pasteRows(t) {
     if (m) for (const k of ['tel', 'email', 'role', 'dept']) if (!r[k] && m[k]) r[k] = m[k];
     return r;
   });
+}
+// troupe del progetto (assets/troupe.js, la stessa dell'app Cinema): si scelgono le persone e diventano righe del foglio, senza doppioni per nome + telefono
+const sameP = (n1, t1, n2, t2) => norm(n1).replace(/\s+/g, ' ') === norm(n2).replace(/\s+/g, ' ') && String(t1 || '').replace(/[^\d+]/g, '') === String(t2 || '').replace(/[^\d+]/g, '');
+function troupeDialog(p) {
+  const arr = get(D(), p), title = D().meta.title, ppl = Troupe.forProject(title).filter(x => !arr.some(r => sameP(r.who ?? r.name, r.tel, x.name, x.phone)));
+  dialog(`<h2>Dalla troupe</h2>${ppl.length ? `<p class="hint">Scegli chi aggiungere. Nome, figura, telefono ed email arrivano dalla troupe del progetto nell'app Cinema.</p>
+    <ul class="rcp">${ppl.map(x => `<li><label class="ck notr"><input type="checkbox" name="tp" value="${esc(x.id)}" checked> <span class="who"><b>${esc(x.name)}</b><small>${esc([x.role, x.phone].filter(Boolean).join(' · '))}</small></span></label></li>`).join('')}</ul>
+    <div class="dbtns"><button value="x">Chiudi</button><button type="button" class="pri" data-bar="troupego" data-p="${p}">Aggiungi</button></div>`
+    : `<p class="hint">Nessuno da aggiungere: la troupe di questo progetto è vuota o è già tutta nel foglio. Le persone si aggiungono nell'app Cinema, scheda Progetto.</p><div class="dbtns"><button value="x">Chiudi</button></div>`}`);
+}
+// catering: pasti del giorno e allergie dei convocati, in un testo da mandare al catering (le allergie non vanno sul foglio per tutti)
+function caterText(d, x) {
+  const n = x.crew.reduce((a, c) => a + (Number(c.n) || 0), 0), al = x.crew.filter(c => (c.diet || '').trim());
+  return [tr(`Catering · ${d.meta.title}`), [x.label, x.date && new Date(x.date + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday:'long', day:'numeric', month:'long'})].filter(Boolean).join(' · '),
+    tr(`Pasti: ${n}`), '', tr('Allergie e intolleranze:'), ...(al.length ? al.map(c => `- ${[c.who, c.role].filter(Boolean).join(', ') || '?'}: ${c.diet.trim()}`) : [tr('nessuna segnalata')])].filter(v => v !== undefined && v !== false).join('\n');
+}
+function caterDialog(p) {
+  const x = get(D(), p.replace(/\.crew$/, '')), t = caterText(D(), x);
+  dialog(`<h2>Per il catering</h2><p class="hint">Quanti pasti e chi ha allergie o intolleranze, da mandare a chi prepara da mangiare. Le allergie si scrivono in ogni convocato (o nella troupe) e non compaiono sul foglio mandato a tutti.</p><textarea readonly rows="12">${esc(t)}</textarea>
+    <div class="dbtns"><button value="x">Chiudi</button><button type="button" data-bar="copy">Copia</button><a class="pri btn" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a></div>`);
 }
 function dialog(html) { const g = $('#dlg'); g.innerHTML = `<form method="dialog">${html}</form>`; if (!g.open) g.showModal(); }
 // invio: chi ha un telefono o un'email nel foglio, una volta sola, con le sue call

@@ -146,13 +146,70 @@ async function pdfToText(file) {
   return pdfText(pages);
 }
 
+// ---------- revisioni del copione: colori nell'ordine standard; la 0 è il copione bianco originale ----------
+const REV = [['Bianca','#f3efe6'], ['Blu','#7fb2ee'], ['Rosa','#ee7fb0'], ['Gialla','#f2cc3a'], ['Verde','#7ccf6a'], ['Oro','#daa520'], ['Camoscio','#e6cf9c'], ['Salmone','#f59a82'], ['Ciliegia','#de4a64']];
+const revCol = n => REV[n % 9][1];
+// shortcut: dopo la «Tripla» il prefisso è «4×» e non si traduce; da rivedere se un copione arriva a 27 revisioni
+const revName = n => { const c = Math.floor(n / 9), k = REV[n % 9][0]; return c ? `${['', 'Doppia', 'Tripla'][c] || c + 1 + '×'} ${k}` : k; };
+// il copione nuovo contro le scene attuali: prima lo stesso numero, poi l'intestazione più simile. Cast tolto solo se veniva dal copione (non quello aggiunto a mano)
+const body = t => String(t || '').split('\n').slice(1).join(' ').replace(/\s+/g, ' ').trim();
+const words = s => new Set(`${s.ie} ${s.set} ${s.dn}`.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+const headSim = (a, b) => { const x = words(a), y = words(b); let k = 0; x.forEach(w => { if (y.has(w)) k++; }); return 2 * k / (x.size + y.size || 1); };
+function diffScenes(old, neu) {
+  const pair = new Map(), byNum = new Map(old.map(s => [norm(s.num), s]));
+  neu.forEach(n => { const o = byNum.get(norm(n.num)); if (o) { pair.set(n, o); byNum.delete(norm(n.num)); } });
+  const used = new Set(pair.values()), freeO = old.filter(o => !used.has(o));
+  neu.filter(n => !pair.has(n)).flatMap(n => freeO.map(o => [headSim(n, o), n, o])).filter(x => x[0] >= 0.6).sort((a, b) => b[0] - a[0])
+    .forEach(([, n, o]) => { if (!pair.has(n) && !used.has(o)) { pair.set(n, o); used.add(o); } });
+  const d = {changed:[], same:0, added:neu.filter(n => !pair.has(n)), omitted:old.filter(o => !used.has(o) && !o.omit)};
+  pair.forEach((o, n) => {
+    const was = o.text ? parseScript(o.text)[0] : null, h = was || o, wc = was?.el.cast || [];
+    const plus = n.el.cast.filter(c => !wc.includes(c) && !o.el.cast.includes(c)), minus = wc.filter(c => !n.el.cast.includes(c) && o.el.cast.includes(c)), what = [];
+    if (o.omit) what.push(['Ripristinata']);
+    if (norm(o.num) !== norm(n.num)) what.push(['Numero', `${o.num} → ${n.num}`]);
+    if (h.ie !== n.ie || h.set !== n.set || h.dn !== n.dn) what.push(['Intestazione']);
+    if (body(o.text) !== body(n.text)) what.push(['Testo']);
+    if (plus.length || minus.length) what.push(['Cast', [...plus.map(c => '+ ' + c), ...minus.map(c => '− ' + c)].join(', ')]);
+    if (what.length) d.changed.push({o, n, what, plus, minus, was}); else d.same++;
+  });
+  return d;
+}
+// applica: le scene cambiate prendono testo e intestazione nuovi e tengono spoglio e posto nel piano; le nuove si aggiungono; le omesse restano, segnate
+function applyRev(p, d, date, txt) {
+  const r = (p.revs ||= []).length + 1;
+  d.changed.forEach(({o, n, plus, minus, was}) => {
+    Object.assign(o, {num:n.num, ie:n.ie, set:n.set, dn:n.dn, text:n.text, rev:r}); delete o.omit;
+    if (!was || o.pg === was.pg) o.pg = n.pg; // pagine e sinossi cambiate a mano restano
+    if (!o.desc || o.desc === was?.desc) o.desc = n.desc;
+    o.el.cast = [...o.el.cast.filter(c => !minus.includes(c)), ...plus];
+  });
+  d.omitted.forEach(o => { o.omit = true; o.rev = r; });
+  d.added.forEach(n => { n.rev = r; p.scenes.push(n); });
+  p.revs.push({n:r, date, changed:d.changed.length, added:d.added.length, omitted:d.omitted.length});
+  p.script = txt;
+  return p;
+}
+// self-check (gira anche in node: tutto quel che serve sta sopra «stato»): stesso numero, numero cambiato ma stessa intestazione, omessa, nuova, cast a mano che resta
+console.assert((() => {
+  const a = parseScript('1. INT. CUCINA - GIORNO\n\nRosa cucina.\n\nROSA\nCiao.\n\n2. EST. CORTILE - GIORNO\n\nPiove.\n\n3. INT. AUTO - NOTTE\n\nSilenzio.\n\n5. INT. CASA - NOTTE\n\nBuio.');
+  a[0].el.props.push('Pentola'); a[1].el.cast.push('LUCA');
+  const b = parseScript('1. INT. CUCINA - GIORNO\n\nRosa cucina.\n\nLUCA\nCiao.\n\n2B. EST. CORTILE - GIORNO\n\nPiove.\n\n4. EST. ORTO - ALBA\n\nNebbia.\n\n5. INT. CASA - NOTTE\n\nBuio.');
+  const d = diffScenes(a, b), [c1, c2] = d.changed, w = c => c.what.map(x => x.join(':')).join('|');
+  const ok = d.same === 1 && d.changed.length === 2 && c1.o === a[0] && w(c1) === 'Testo|Cast:+ LUCA, − ROSA' && c2.o === a[1] && w(c2) === 'Numero:2 → 2B'
+    && d.omitted.length === 1 && d.omitted[0] === a[2] && d.added.length === 1 && d.added[0].num === '4' && !diffScenes(a, parseScript(a.map(s => s.text).join('\n\n'))).changed.length;
+  const p = applyRev({scenes:a}, d, '2026-12-07', '');
+  return ok && p.scenes.length === 5 && a[0].el.cast.join() === 'LUCA' && a[0].el.props.join() === 'Pentola' && a[0].rev === 1 && a[1].num === '2B' && a[1].el.cast.join() === 'LUCA'
+    && a[2].omit && !a[3].rev && p.revs[0].added === 1 && diffScenes(a, b).changed.length === 0 && !diffScenes(a, b).omitted.length
+    && revName(1) === 'Blu' && revName(8) === 'Ciliegia' && revName(9) === 'Doppia Bianca' && revName(19) === 'Tripla Blu';
+})(), 'spoglio revision self-check failed');
+
 // ---------- stato ----------
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!S || !S.projects) S = {cur:null, projects:{}};
 const P = () => S.projects[S.cur];
 function fixP(p) {
-  p.scenes ||= []; p.days ||= []; p.pool ||= []; p.cast ||= {}; p.mpp ||= 60; p.start ||= '08:00';
+  p.scenes ||= []; p.days ||= []; p.pool ||= []; p.revs ||= []; p.cast ||= {}; p.mpp ||= 60; p.start ||= '08:00';
   p.scenes.forEach(s => { s.el = Object.fromEntries(CATS.map(([k]) => [k, s.el?.[k] || []])); });
   p.days.forEach(d => { d.ids ||= []; d.id ||= uid(); });
   return tidy(p);
@@ -176,6 +233,10 @@ const est = (p, s) => s.est != null && s.est !== '' ? Math.max(1, +s.est) : Math
 const byId = p => Object.fromEntries(p.scenes.map(s => [s.id, s]));
 const sorted = p => [...p.scenes].sort((a, b) => natCmp(a.num, b.num));
 const head = s => `${s.ie}. ${s.set} – ${s.dn}`;
+const revMark = n => n ? `<i class="rv" style="--r:${revCol(n)}">${esc(tr(revName(n)))}</i>` : '';
+const marks = s => (s.omit ? `<i class="rv" style="--r:var(--mute)">${esc(tr('OMESSA'))}</i>` : '') + revMark(s.rev);
+const strike = (s, h) => s.omit ? `<s>${h}</s>` : h;
+let revOnly = false; // filtro dell'elenco: solo le scene cambiate nell'ultima revisione
 Object.values(S.projects).forEach(fixP);
 if (S.cur && !S.projects[S.cur]) S.cur = null;
 function save() {
@@ -228,11 +289,13 @@ const tags = (p, s) => CATS.map(([k, n, c]) => s.el[k].length ? `<i style="--c:$
 const full = s => CATS.filter(([k]) => s.el[k].length).map(([k, n, c]) => `<span><b style="color:${c}">${esc(n)}:</b> <span class="notr">${esc(s.el[k].join(', '))}</span></span>`).join('');
 function renderScenes() {
   const p = P(), q = norm($('#sq').value);
-  const list = sorted(p).filter(s => !q || norm([s.num, head(s), s.loc, s.desc, s.notes, ...Object.values(s.el).flat()].join(' ')).includes(q));
+  const last = p.revs.length; if (!last) revOnly = false;
+  $('#revf').hidden = !last; $('#revf').setAttribute('aria-pressed', revOnly);
+  const list = sorted(p).filter(s => (!revOnly || s.rev === last) && (!q || norm([s.num, head(s), s.loc, s.desc, s.notes, ...Object.values(s.el).flat()].join(' ')).includes(q)));
   const done = p.scenes.filter(s => s.done).length;
   $('#sprog').innerHTML = p.scenes.length ? parts(`${done}/${p.scenes.length} scene spogliate`, `${fmtE(p.scenes.reduce((a, s) => a + s.pg, 0))} pagine`) : '';
-  $('#slist').innerHTML = list.map(s => `<button class="scn k-${kind(s)}" data-a="scene" data-id="${s.id}"><b class="n">${esc(s.num)}</b>
-    <span class="b"><span class="h notr">${esc(head(s))}${s.loc ? ` <small>· ${esc(s.loc)}</small>` : ''}</span><span class="d notr">${esc(s.desc)}</span><span class="tags">${tags(p, s)}</span><span class="full">${full(s)}</span></span>
+  $('#slist').innerHTML = list.map(s => `<button class="scn k-${kind(s)}${s.omit ? ' om' : ''}" data-a="scene" data-id="${s.id}"><b class="n">${esc(s.num)}</b>
+    <span class="b"><span class="h notr">${marks(s)}${strike(s, esc(head(s)))}${s.loc ? ` <small>· ${esc(s.loc)}</small>` : ''}</span><span class="d notr">${esc(s.desc)}</span><span class="tags">${tags(p, s)}</span><span class="full">${full(s)}</span></span>
     <span class="pg">${fmtE(s.pg)}</span><span class="ok" title="Spoglio completato">${s.done ? '✓' : ''}</span></button>`).join('')
     || `<div class="empty"><p>${p.scenes.length ? 'Nessuna scena trovata.' : 'Nessuna scena. Importa il copione: ogni intestazione INT./EST. diventa una scena, con i personaggi che parlano già nel cast.'}</p>${p.scenes.length ? '' : '<div class="dbtns start"><button class="pri" data-a="import">Importa copione</button><button data-a="addscene">+ Scena</button></div>'}</div>`;
 }
@@ -280,23 +343,25 @@ const offOn = (p, n, date) => isoDay(date) && (p.cast[n]?.off || []).some(r => i
 const clash = (p, d, s) => d ? s.el.cast.filter(n => offOn(p, n, d.date)) : [];
 const offTxt = (p, n) => (p.cast[n]?.off || []).filter(r => isoDay(r.from)).map(r => [r.from, r.to > r.from ? r.to : ''].filter(Boolean).map(x => dateFmt(x, {day:'numeric', month:'short'})).join('–')).join(', ');
 function dayStats(p, d) {
-  const B = byId(p), sc = d.ids.map(i => B[i]).filter(Boolean), start = mins(d.start || p.start);
+  const B = byId(p), sc = d.ids.map(i => B[i]).filter(s => s && !s.omit), start = mins(d.start || p.start); // le omesse restano nella giornata ma non contano
   const total = sc.reduce((a, s) => a + est(p, s), 0);
   return {sc, start, end:start + total, total, pages:sc.reduce((a, s) => a + s.pg, 0), cast:castIds(p, sc.flatMap(s => s.el.cast))};
 }
-const strip = (p, s, t, d) => { const cx = clash(p, d, s); return `<div class="strip k-${kind(s)}${cx.length ? ' cx' : ''}" data-id="${s.id}" data-a="scene"><span class="hd" title="Trascina" aria-hidden="true">⠿</span><span class="t">${t || ''}</span><b class="n notr">${esc(s.num)}</b><span class="ie">${esc(s.ie)}</span>
-  <span class="st notr">${esc(s.set)}${s.desc ? `<small>${esc(s.desc)}</small>` : ''}</span><span class="dn">${esc(s.dn)}</span><span class="pg">${fmtE(s.pg)}</span><span class="cs" title="${cx.length ? `Non disponibile in questa data: ${esc(castIds(p, cx))}` : 'Cast'}">${cx.length ? '⚠ ' : ''}${esc(castIds(p, s.el.cast))}</span>
+const strip = (p, s, t, d) => { const cx = s.omit ? [] : clash(p, d, s), rv = d && s.rev && s.rev === p.revs.length; // in giornata e cambiata nell'ultima revisione: avviso
+  return `<div class="strip k-${kind(s)}${cx.length ? ' cx' : ''}${rv ? ' rvw' : ''}${s.omit ? ' om' : ''}" data-id="${s.id}" data-a="scene"><span class="hd" title="Trascina" aria-hidden="true">⠿</span><span class="t">${t || ''}</span><b class="n notr">${esc(s.num)}</b><span class="ie">${esc(s.ie)}</span>
+  <span class="st notr">${marks(s)}${strike(s, esc(s.set))}${s.desc ? `<small>${esc(s.desc)}</small>` : ''}</span><span class="dn">${esc(s.dn)}</span><span class="pg">${fmtE(s.pg)}</span><span class="cs" title="${cx.length ? `Non disponibile in questa data: ${esc(castIds(p, cx))}` : 'Cast'}">${cx.length ? '⚠ ' : ''}${esc(castIds(p, s.el.cast))}</span>
   <button class="mv" data-a="strip" data-id="${s.id}" aria-label="Sposta la scena ${esc(s.num)}">⋯</button></div>`; };
 function renderBoard() {
   const p = P(), B = byId(p);
   const days = p.days.map((d, i) => {
-    const x = dayStats(p, d); let t = x.start;
+    const x = dayStats(p, d), all = d.ids.map(i => B[i]).filter(Boolean), rv = p.revs.length ? all.filter(s => s.rev === p.revs.length) : []; let t = x.start;
     const long = x.total > 10 * 60, cx = [...new Set(x.sc.flatMap(s => clash(p, d, s)))].sort((a, b) => cid(p, a) - cid(p, b));
     return `<section class="day" data-day="${d.id}"><header class="dhd"><div><h3>Giorno ${i + 1} <small>${esc(dateFmt(d.date))}</small></h3>
       <p><span>${x.sc.length} scene</span> · <span>${fmtE(x.pages)} pag.</span> · <span class="${long ? 'warn' : ''}" title="${long ? 'Più di 10 ore stimate' : ''}">${hhmm(x.start)}–${hhmm(x.end)} (${dur(x.total)})</span>${x.cast ? ` · <span>cast ${esc(x.cast)}</span>` : ''}${d.note ? ` · <span class="notr">${esc(d.note)}</span>` : ''}</p>
+      ${rv.length ? `<p class="cxw" role="note"><b aria-hidden="true">⚠</b> <span>Cambiate nell'ultima revisione</span>: <span class="notr">${esc(rv.map(s => s.num).join(', '))}</span></p>` : ''}
       ${cx.length ? `<p class="cxw" role="note"><b aria-hidden="true">⚠</b> <span>Non disponibile in questa data</span>: <span class="notr">${cx.map(n => esc(`${cid(p, n)} ${n}${p.cast[n].actor ? ` (${p.cast[n].actor})` : ''}`)).join(', ')}</span></p>` : ''}</div>
       <div class="row"><button data-a="dayedit" data-day="${d.id}">Modifica</button><button data-a="daycs" data-day="${d.id}" title="Crea il foglio di convocazione di questa giornata">Call Sheet</button></div></header>
-      <div class="slist" data-day="${d.id}">${x.sc.map(s => { const h = strip(p, s, hhmm(t), d); t += est(p, s); return h; }).join('') || '<p class="drop">Trascina qui le scene</p>'}</div></section>`;
+      <div class="slist" data-day="${d.id}">${all.map(s => { const h = strip(p, s, s.omit ? '' : hhmm(t), d); if (!s.omit) t += est(p, s); return h; }).join('') || '<p class="drop">Trascina qui le scene</p>'}</div></section>`;
   }).join('');
   const pool = p.pool.map(i => B[i]).filter(Boolean);
   $('#board').innerHTML = (p.days.length ? days : '<div class="empty"><p>Nessuna giornata. Aggiungine una e trascina le scene dentro.</p></div>') +
@@ -356,6 +421,22 @@ function dayDlg(id) {
     <div class="dbtns"><button data-a="daydel" data-day="${id}" class="dl">Elimina giornata</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`);
 }
 
+// anteprima della revisione: conteggi e scena per scena cosa cambia, prima di applicare
+let pendRev = null;
+function revDlg(txt) {
+  const p = P(), d = diffScenes(p.scenes, parseScript(txt));
+  if (!d.changed.length && !d.added.length && !d.omitted.length) return toast(tr('Nessuna differenza dalle scene attuali'));
+  pendRev = {txt};
+  const row = (cls, num, set, what) => `<li class="${cls}"><b class="notr">${esc(num)}</b> <span class="notr">${esc(set)}</span> · ${what}</li>`;
+  const what = c => c.what.map(([k, v]) => `<span>${esc(k)}</span>${v ? `: <span class="notr">${esc(v)}</span>` : ''}`).join(', ');
+  dialog(`<div class="dh"><h2>${revMark(p.revs.length + 1)}Nuova revisione</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <div class="g3"><label>Data della revisione<input type="date" id="revd" value="${new Date().toLocaleDateString('sv')}"></label></div>
+    <p class="prog">${parts(`Cambiate: ${d.changed.length}`, `Nuove: ${d.added.length}`, `Omesse: ${d.omitted.length}`, `Invariate: ${d.same}`)}</p>
+    <ul class="revl">${d.changed.map(c => row('ch', c.n.num, c.n.set, what(c))).join('')}${d.added.map(n => row('nw', n.num, n.set, '<span>Nuova</span>')).join('')}${d.omitted.map(o => row('om', o.num, o.set, '<span>Omessa</span>')).join('')}</ul>
+    <p class="hint">Le scene cambiate tengono il loro spoglio e il posto nel piano; le nuove vanno fra quelle da programmare; le omesse restano dove sono, segnate OMESSA. Puoi annullare.</p>
+    <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="revdo">Applica revisione</button></div>`, 'big');
+}
+
 let curCast = null;
 function offDlg(n) {
   const p = P(), c = p.cast[n]; curCast = n; c.off ||= [];
@@ -372,7 +453,7 @@ function renderReport() {
   p.days.forEach((d, i) => d.ids.forEach(id => { dayOf[id] = i; }));
   const pages = p.scenes.reduce((a, s) => a + s.pg, 0), planned = p.scenes.length - p.pool.length;
   const cnt = castCount(p), cast = Object.keys(cnt).sort((a, b) => cid(p, a) - cid(p, b));
-  const work = n => new Set(p.scenes.filter(s => s.el.cast.includes(n) && dayOf[s.id] != null).map(s => dayOf[s.id]));
+  const work = n => new Set(p.scenes.filter(s => s.el.cast.includes(n) && !s.omit && dayOf[s.id] != null).map(s => dayOf[s.id]));
   const code = (w, i) => { if (!w.size) return ''; const f = Math.min(...w), l = Math.max(...w); return !w.has(i) ? (i > f && i < l ? 'H' : '') : f === l ? 'SWF' : i === f ? 'SW' : i === l ? 'WF' : 'W'; };
   const scNums = list => list.map(s => s.num).sort(natCmp).join(', ');
   const dayNums = list => [...new Set(list.map(s => dayOf[s.id]).filter(x => x != null))].sort((a, b) => a - b).map(i => i + 1).join(', ');
@@ -600,10 +681,12 @@ const A = {
   pdup: b => { const c = structuredClone(S.projects[b.dataset.id]); c.id = uid(); c.title += ' ' + tr('(copia)'); c.upd = Date.now(); S.projects[c.id] = c; save(); renderHome(); },
   pdel: b => { const p = S.projects[b.dataset.id]; if (!confirm(tr(`Eliminare «${p.title}»? Non si può annullare.`))) return; delete S.projects[p.id]; if (S.cur === p.id) S.cur = null; save(); renderHome(); },
   import: () => dialog(`<div class="dh"><h2>Importa copione</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>${scriptBox('', true)}
-    <div class="dbtns">${P().scenes.length ? '<button data-a="impdo" data-m="rep" title="Le scene attuali e il loro spoglio vengono tolti">Sostituisci tutte le scene</button><button class="pri" data-a="impdo" data-m="add">Aggiungi in fondo</button>' : '<button class="pri" data-a="impdo" data-m="add">Importa</button>'}</div>`, 'big'),
+    ${P().scenes.length ? `<p class="hint">Nuova revisione: il copione si confronta con le scene attuali; cambiate, nuove e omesse prendono il colore della revisione, e spoglio e piano restano.</p>
+    <div class="dbtns"><button data-a="impdo" data-m="rep" title="Le scene attuali e il loro spoglio vengono tolti">Sostituisci tutte le scene</button><button data-a="impdo" data-m="add">Aggiungi in fondo</button><button class="pri" data-a="impdo" data-m="rev">${revMark(P().revs.length + 1)}Nuova revisione</button></div>` : '<div class="dbtns"><button class="pri" data-a="impdo" data-m="add">Importa</button></div>'}`, 'big'),
   impdo: b => {
     const txt = $('#scr').value, sc = parseScript(txt);
     if (!sc.length) return toast(tr('Nessuna intestazione INT./EST. trovata'));
+    if (b.dataset.m === 'rev') return revDlg(txt);
     if (b.dataset.m === 'rep' && !confirm(tr('Sostituire tutte le scene? Lo spoglio fatto finora si perde (puoi annullare).'))) return;
     $('#dlg').close();
     mut(p => { if (b.dataset.m === 'rep') { p.scenes = []; p.days.forEach(d => { d.ids = []; }); p.pool = []; p.script = ''; } p.scenes.push(...sc); p.script = [p.script, txt].filter(Boolean).join('\n\n'); });
@@ -620,6 +703,12 @@ const A = {
   mvstep: b => { mut(p => { const l = listOf(p, where(p, b.dataset.id)), i = l.indexOf(b.dataset.id), j = i + +b.dataset.d; if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; }); stripDlg(b.dataset.id); },
   addday: () => mut(p => { const last = p.days.at(-1)?.date, t = last ? new Date(last + 'T12:00') : new Date(); t.setDate(t.getDate() + 1); p.days.push({id:uid(), date:t.toLocaleDateString('sv'), start:p.start, note:'', ids:[]}); }),
   dayedit: b => dayDlg(b.dataset.day),
+  revf: () => { revOnly = !revOnly; renderScenes(); },
+  revdo: () => {
+    const {txt} = pendRev, date = $('#revd').value; $('#dlg').close();
+    mut(p => applyRev(p, diffScenes(p.scenes, parseScript(txt)), date, txt)); // un solo passo di annulla per tutta la revisione
+    toast(tr(`Revisione ${revName(P().revs.length)} applicata`));
+  },
   offdlg: b => offDlg(b.dataset.n),
   offadd: () => { const p = P(), d = p.days.find(x => isoDay(x.date))?.date || new Date().toLocaleDateString('sv'); snap(); p.cast[curCast].off.push({from:d, to:d}); save(); offDlg(curCast); $(`#dlg [data-of=from][data-i="${p.cast[curCast].off.length - 1}"]`)?.focus(); },
   offdel: b => { snap(); P().cast[curCast].off.splice(+b.dataset.i, 1); save(); offDlg(curCast); },
@@ -630,6 +719,7 @@ const A = {
   settings: () => { const p = P(); dialog(`<div class="dh"><h2>Progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Titolo<input data-pf="title" class="notr" value="${esc(p.title)}"></label>
     <div class="g3"><label>Minuti per pagina<input type="number" min="5" step="5" data-pf="mpp" value="${p.mpp}"></label><label>Inizio giornata<input type="time" data-pf="start" value="${esc(p.start)}"></label></div>
+    ${p.revs.length ? `<p class="lbl">Revisioni del copione</p><ul class="revl">${p.revs.map(r => `<li>${revMark(r.n)}<span>${esc(dateFmt(r.date) || '—')}</span> · ${parts(`Cambiate: ${r.changed}`, `Nuove: ${r.added}`, `Omesse: ${r.omitted}`)}</li>`).reverse().join('')}</ul>` : ''}
     <p class="hint">I minuti per pagina servono a stimare la durata di ogni scena (un film gira 3–5 pagine al giorno, uno spot molto meno). Nella scheda di una scena puoi scrivere la sua durata a mano.</p>
     <div class="dbtns"><button data-a="pjson">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
   pjson: () => download(`Spoglio_${P().title.replace(/[^\w]+/g, '_')}.json`, {app:'spoglio', project:P()}),

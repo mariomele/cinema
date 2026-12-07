@@ -319,6 +319,13 @@ const R = [
 ["Somma ricevute", "Receipts total", "Suma de recibos", "Somme des reçus", "Summe der Belege", "Soma dos recibos", "收据合计"],
 ["Foto", "Photo", "Foto", "Photo", "Foto", "Foto", "照片"],
 ["File", "File", "Archivo", "Fichier", "Datei", "Ficheiro", "文件"],
+// ---- da Production Report: la troupe persona per persona
+["Troupe", "Crew", "Equipo", "Équipe", "Crew", "Equipa", "剧组"],
+["Riga del budget", "Budget line", "Línea del presupuesto", "Ligne du budget", "Budgetzeile", "Linha do orçamento", "预算条目"],
+["Nessuna riga", "No line", "Ninguna línea", "Aucune ligne", "Keine Zeile", "Nenhuma linha", "无条目"],
+["Usa la tariffa della troupe:", "Use the crew rate:", "Usar la tarifa del equipo:", "Utiliser le tarif de l'équipe :", "Crew-Tarif verwenden:", "Usar a tarifa da equipa:", "使用剧组费率："],
+["al giorno", "a day", "al día", "par jour", "pro Tag", "por dia", "每天"],
+["Le righe abbinate prendono giornate e straordinari di quella persona e, se non l'hanno, la sua tariffa oraria di straordinario dalla troupe. Le altre righe a giorni sotto la linea restano con quelli di tutta la troupe.", "Matched lines take that person's days and overtime and, if they have none, their hourly overtime rate from the crew. The other daily below-the-line lines keep those of the whole crew.", "Las líneas asociadas toman las jornadas y horas extra de esa persona y, si no la tienen, su tarifa por hora extra del equipo. Las demás líneas por día bajo la línea siguen con las de todo el equipo.", "Les lignes associées prennent les journées et heures sup. de cette personne et, si elles n'en ont pas, son tarif horaire d'heures sup. depuis l'équipe. Les autres lignes à la journée sous la ligne gardent celles de toute l'équipe.", "Zugeordnete Zeilen übernehmen Tage und Überstunden dieser Person und, falls sie keinen haben, ihren Überstundensatz aus der Crew. Die übrigen Below-the-line-Zeilen in Tagen behalten die Werte der ganzen Crew.", "As linhas associadas recebem os dias e as horas extra dessa pessoa e, se não tiverem, a sua tarifa horária de horas extra da equipa. As outras linhas diárias abaixo da linha ficam com as de toda a equipa.", "已匹配的条目使用该人员的天数和加班时长；若条目没有加班费率，则采用其在剧组中的每小时加班费率。其余线下按天条目仍按整个剧组计算。"],
 ];
 const L = {en:{}, es:{}, fr:{}, de:{}, pt:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'de', 'pt', 'zh'].forEach((k, i) => { if (t[i]) L[k][it] = t[i]; });

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liberatorie · Cinema</title>
+<meta name="theme-color" content="#100f0e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:BC;src:url(../assets/bc-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--case:#100f0e;--raise:#1b1a18;--raise-2:#24221f;--ink:#f3efe6;--mute:#a39e94;--rule:#2e2c28;--field:#151413;--on-color:#14110d;--yellow:#f2c230;--err:#f0a08f;--hover:#ffffff08;
+  --display:BC,"Arial Narrow",sans-serif;--body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--case);color:var(--ink);font:17px/1.5 var(--body)}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.ribbon{display:flex;height:6px}.ribbon i{flex:1}
+main{max-width:960px;margin:0 auto;padding:16px max(18px,env(safe-area-inset-left)) calc(48px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-right:8px;color:var(--ink);text-decoration:none;font:700 19px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.back img{width:26px;height:24px}
+.langsel{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:999px;background:var(--field);color:var(--ink);border:1px solid var(--rule)}
+h1{font:700 clamp(40px,8vw,76px)/.9 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:20px 0 0;overflow-wrap:anywhere}
+.meta{margin:10px 0 0;font:500 13px/1.4 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--yellow);overflow-wrap:anywhere}
+.notice{margin:18px 0 0;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;color:var(--mute);font-size:14px;line-height:1.4;max-width:70ch}
+.notice b{color:var(--yellow);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
+.btn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn:hover{background:var(--raise-2)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--yellow);border-color:var(--yellow);color:var(--on-color);font-weight:600}
+.btn.pri:hover{background:#ffd23f}
+.btn.danger{color:var(--err)}
+.list{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:72px;padding:14px 16px;border-radius:16px;border:1px solid var(--rule);border-left:4px solid var(--rule);background:var(--raise);color:var(--ink);text-decoration:none}
+.list a.ok{border-left-color:var(--yellow)}
+.list a:hover{background:var(--raise-2)}
+.list b{font-weight:600;overflow-wrap:anywhere}
+.list small{grid-column:1;color:var(--mute);font-size:14px}
+.list .st{grid-row:1/3;grid-column:2;font:500 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.list a.ok .st{color:var(--yellow)}
+.empty{margin-top:28px;border:1px dashed var(--rule);border-radius:16px;padding:24px 20px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.empty p{margin:0;color:var(--mute);max-width:46ch}
+.empty h2{font:700 clamp(28px,6vw,44px)/.95 var(--display);text-transform:uppercase;margin:0}
+.form{margin-top:22px;border:1px solid var(--rule);border-radius:16px;background:var(--raise);padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px 16px}
+.form label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+.form .wide{grid-column:1/-1}
+.form input,.form select,.form textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:10px;min-height:44px;padding:0 12px;width:100%}
+.form textarea{padding:10px 12px;min-height:160px;resize:vertical;line-height:1.45}
+.form [hidden]{display:none}
+.form .hint{font-size:13px}
+.err{color:var(--err);font-size:15px;margin:12px 0 0}
+h2.sec{font:700 clamp(26px,4vw,34px)/1 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:32px 0 12px}
+.pad{border-radius:16px;overflow:hidden;border:1px solid var(--rule);background:#f7f4ec;position:relative}
+.pad canvas{display:block;width:100%;height:180px;touch-action:none;cursor:crosshair}
+.pad .ph{position:absolute;left:14px;right:14px;bottom:34px;border-bottom:1px solid #b9b4aa;pointer-events:none}
+.pad .ph span{position:absolute;left:0;bottom:6px;font-size:13px;color:#7a756c}
+.padh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 8px;color:var(--mute);font-size:15px}
+.padh b{color:var(--ink);font-weight:600}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:14px;cursor:pointer;color:var(--ink)}
+.chk input{width:22px;height:22px;accent-color:var(--yellow)}
+.paper{margin-top:22px}
+@media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
+@page{size:A4;margin:18mm}
+@media print{
+  html,body{background:#fff;color:#000;color-scheme:light}
+  .np,.ribbon{display:none!important}
+  main{padding:0;max-width:none}
+  .paper{margin:0;padding:0;border:0;border-radius:0;max-width:none;font-size:12pt}
+}
+</style>
+<style id="doccss"></style>
+</head>
+<body>
+<div class="ribbon np" aria-hidden="true"><i style="background:#efebe2"></i><i style="background:#4fc4b8"></i><i style="background:#7ccf6a"></i><i style="background:#a98be8"></i><i style="background:#f2c230"></i><i style="background:#5aa6e8"></i><i style="background:#f08a3a"></i><i style="background:#ee7fb0"></i><i style="background:#e8513a"></i><i style="background:#b9b4aa"></i></div>
+<main id="app"></main>
+<script src="../assets/progetti.js"></script>
+<script src="../assets/troupe.js"></script>
+<script>
+{
+  const LANGS = [['it', 'Italiano'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português'], ['zh', '中文']];
+  const L = LANGS.map(([k]) => k);
+  // stringhe dell'interfaccia: [it, en, es, fr, de, pt, zh]
+  const K = {
+    title: ['Liberatorie', 'Releases', 'Autorizaciones', 'Autorisations', 'Einwilligungen', 'Autorizações', '授权书'],
+    lang: ['Lingua', 'Language', 'Idioma', 'Langue', 'Sprache', 'Idioma', '语言'],
+    notice: ['Testi di esempio: falli verificare al legale della produzione prima di usarli. Non garantiscono validità legale.', 'Example texts: have the production’s lawyer check them before use. They do not guarantee legal validity.', 'Textos de ejemplo: haz que el abogado de la producción los revise antes de usarlos. No garantizan validez legal.', 'Textes d’exemple : faites-les vérifier par l’avocat de la production avant de les utiliser. Ils ne garantissent aucune validité juridique.', 'Beispieltexte: vor der Verwendung von der Rechtsberatung der Produktion prüfen lassen. Sie garantieren keine rechtliche Gültigkeit.', 'Textos de exemplo: pede ao advogado da produção que os verifique antes de os usar. Não garantem validade legal.', '示例文本：使用前请交由制作方的律师审核。不保证具有法律效力。'],
+    facsimile: ['Fac-simile', 'Sample form', 'Modelo', 'Modèle', 'Muster', 'Minuta', '样本'],
+    noProj: ['Nessun progetto in uso', 'No project in use', 'Ningún proyecto en uso', 'Aucun projet en cours', 'Kein aktives Projekt', 'Nenhum projeto em uso', '没有正在使用的项目'],
+    noProjP: ['Le liberatorie appartengono a un progetto. Scegline uno in Progetti o creane uno.', 'Releases belong to a project. Pick one in Projects or create one.', 'Las autorizaciones pertenecen a un proyecto. Elige uno en Proyectos o crea uno.', 'Les autorisations appartiennent à un projet. Choisissez-en un dans Projets ou créez-en un.', 'Einwilligungen gehören zu einem Projekt. Wähle eins unter Projekte oder lege eins an.', 'As autorizações pertencem a um projeto. Escolhe um em Projetos ou cria um.', '授权书属于某个项目。请在“项目”中选择或新建一个。'],
+    toProj: ['Vai a Progetti', 'Go to Projects', 'Ir a Proyectos', 'Aller aux Projets', 'Zu Projekte', 'Ir para Projetos', '前往项目'],
+    add: ['+ Nuova liberatoria', '+ New release', '+ Nueva autorización', '+ Nouvelle autorisation', '+ Neue Einwilligung', '+ Nova autorização', '+ 新建授权书'],
+    none: ['Ancora nessuna liberatoria per questo progetto.', 'No releases for this project yet.', 'Aún no hay autorizaciones para este proyecto.', 'Pas encore d’autorisation pour ce projet.', 'Noch keine Einwilligungen für dieses Projekt.', 'Ainda não há autorizações para este projeto.', '此项目还没有授权书。'],
+    signed: ['Firmata', 'Signed', 'Firmada', 'Signée', 'Unterschrieben', 'Assinada', '已签署'],
+    unsigned: ['Da firmare', 'To sign', 'Por firmar', 'À signer', 'Offen', 'Por assinar', '待签署'],
+    k_actor: ['Interprete · immagine e voce', 'Actor · image and voice', 'Intérprete · imagen y voz', 'Interprète · image et voix', 'Darsteller · Bild und Stimme', 'Intérprete · imagem e voz', '演员 · 肖像与声音'],
+    k_extra: ['Comparsa', 'Background extra', 'Figurante', 'Figurant', 'Komparse', 'Figurante', '群众演员'],
+    k_location: ['Location', 'Location', 'Localización', 'Lieu de tournage', 'Drehort', 'Local', '场地'],
+    k_minor: ['Minore', 'Minor', 'Menor', 'Mineur', 'Minderjährige', 'Menor', '未成年人'],
+    k_custom: ['Testo libero', 'Custom text', 'Texto libre', 'Texte libre', 'Eigener Text', 'Texto livre', '自定义文本'],
+    kind: ['Tipo', 'Type', 'Tipo', 'Type', 'Art', 'Tipo', '类型'],
+    pick: ['Dalla troupe', 'From the crew', 'Del equipo', 'Depuis l’équipe', 'Aus dem Team', 'Da equipa', '从剧组选择'],
+    manual: ['Scrivi a mano', 'Type it in', 'Escribir a mano', 'Saisir à la main', 'Selbst eingeben', 'Escrever à mão', '手动填写'],
+    name: ['Nome e cognome', 'Full name', 'Nombre y apellidos', 'Nom et prénom', 'Vor- und Nachname', 'Nome completo', '姓名'],
+    minorName: ['Nome del minore', 'Minor’s name', 'Nombre del menor', 'Nom du mineur', 'Name des Kindes', 'Nome do menor', '未成年人姓名'],
+    birth: ['Data e luogo di nascita', 'Date and place of birth', 'Fecha y lugar de nacimiento', 'Date et lieu de naissance', 'Geburtsdatum und -ort', 'Data e local de nascimento', '出生日期和地点'],
+    addr: ['Indirizzo', 'Address', 'Dirección', 'Adresse', 'Adresse', 'Morada', '地址'],
+    idDoc: ['Documento d’identità', 'ID document', 'Documento de identidad', 'Pièce d’identité', 'Ausweisdokument', 'Documento de identificação', '身份证件'],
+    role: ['Ruolo o personaggio', 'Role or character', 'Papel o personaje', 'Rôle ou personnage', 'Rolle oder Figur', 'Papel ou personagem', '角色'],
+    guardian: ['Genitore o tutore', 'Parent or guardian', 'Padre, madre o tutor', 'Parent ou tuteur', 'Elternteil oder Vormund', 'Pai, mãe ou tutor', '父母或监护人'],
+    loc: ['Indirizzo del luogo', 'Location address', 'Dirección del lugar', 'Adresse du lieu', 'Adresse des Drehorts', 'Morada do local', '场地地址'],
+    dates: ['Giorni di riprese', 'Shooting days', 'Días de rodaje', 'Jours de tournage', 'Drehtage', 'Dias de rodagem', '拍摄日期'],
+    prod: ['Produzione', 'Production', 'Producción', 'Production', 'Produktion', 'Produção', '制作方'],
+    fee: ['Compenso', 'Fee', 'Retribución', 'Rémunération', 'Vergütung', 'Remuneração', '报酬'],
+    feePh: ['vuoto = a titolo gratuito', 'empty = free of charge', 'vacío = a título gratuito', 'vide = à titre gracieux', 'leer = unentgeltlich', 'vazio = a título gratuito', '留空 = 无偿'],
+    place: ['Luogo della firma', 'Place of signing', 'Lugar de la firma', 'Lieu de signature', 'Ort der Unterschrift', 'Local da assinatura', '签署地点'],
+    date: ['Data della firma', 'Date of signing', 'Fecha de la firma', 'Date de signature', 'Datum der Unterschrift', 'Data da assinatura', '签署日期'],
+    rep: ['Chi firma per la produzione', 'Who signs for the production', 'Quien firma por la producción', 'Signataire pour la production', 'Wer für die Produktion unterschreibt', 'Quem assina pela produção', '制作方签署人'],
+    custom: ['Testo', 'Text', 'Texto', 'Texte', 'Text', 'Texto', '正文'],
+    customHint: ['Puoi usare {name}, {title}, {prod}, {role}, {place}, {date}.', 'You can use {name}, {title}, {prod}, {role}, {place}, {date}.', 'Puedes usar {name}, {title}, {prod}, {role}, {place}, {date}.', 'Vous pouvez utiliser {name}, {title}, {prod}, {role}, {place}, {date}.', 'Du kannst {name}, {title}, {prod}, {role}, {place}, {date} verwenden.', 'Podes usar {name}, {title}, {prod}, {role}, {place}, {date}.', '可使用 {name}、{title}、{prod}、{role}、{place}、{date}。'],
+    opt: ['facoltativo', 'optional', 'opcional', 'facultatif', 'optional', 'opcional', '选填'],
+    text: ['Testo', 'Text', 'Texto', 'Texte', 'Text', 'Texto', '正文'],
+    sigs: ['Firme', 'Signatures', 'Firmas', 'Signatures', 'Unterschriften', 'Assinaturas', '签名'],
+    sigSigner: ['Firma di chi sottoscrive', 'Signer’s signature', 'Firma del firmante', 'Signature du signataire', 'Unterschrift', 'Assinatura do signatário', '签署人签名'],
+    sigProd: ['Firma per la produzione', 'Signature for the production', 'Firma por la producción', 'Signature pour la production', 'Unterschrift der Produktion', 'Assinatura pela produção', '制作方签名'],
+    addProd: ['Firma anche la produzione', 'The production signs too', 'Firma también la producción', 'La production signe aussi', 'Die Produktion unterschreibt auch', 'A produção também assina', '制作方也签名'],
+    clear: ['Cancella', 'Clear', 'Borrar', 'Effacer', 'Löschen', 'Apagar', '清除'],
+    signHere: ['Firma qui con il dito, il mouse o la penna', 'Sign here with finger, mouse or pen', 'Firma aquí con el dedo, el ratón o el lápiz', 'Signez ici au doigt, à la souris ou au stylet', 'Hier mit Finger, Maus oder Stift unterschreiben', 'Assina aqui com o dedo, o rato ou a caneta', '用手指、鼠标或手写笔在此签名'],
+    save: ['Salva', 'Save', 'Guardar', 'Enregistrer', 'Speichern', 'Guardar', '保存'],
+    cancel: ['Annulla', 'Cancel', 'Cancelar', 'Annuler', 'Abbrechen', 'Cancelar', '取消'],
+    needName: ['Serve il nome di chi firma.', 'The signer’s name is needed.', 'Hace falta el nombre del firmante.', 'Il faut le nom du signataire.', 'Der Name der unterzeichnenden Person fehlt.', 'É preciso o nome do signatário.', '需要填写签署人姓名。'],
+    needText: ['Serve il testo.', 'Text is needed.', 'Hace falta el texto.', 'Il faut un texte.', 'Der Text fehlt.', 'É preciso o texto.', '需要填写正文。'],
+    full: ['Memoria piena: non salvato.', 'Storage full: not saved.', 'Memoria llena: no se ha guardado.', 'Mémoire pleine : non enregistré.', 'Speicher voll: nicht gespeichert.', 'Memória cheia: não guardado.', '存储已满：未保存。'],
+    print: ['Stampa / PDF', 'Print / PDF', 'Imprimir / PDF', 'Imprimer / PDF', 'Drucken / PDF', 'Imprimir / PDF', '打印 / PDF'],
+    share: ['Condividi', 'Share', 'Compartir', 'Partager', 'Teilen', 'Partilhar', '分享'],
+    edit: ['Modifica', 'Edit', 'Editar', 'Modifier', 'Bearbeiten', 'Editar', '编辑'],
+    del: ['Elimina', 'Delete', 'Eliminar', 'Supprimer', 'Löschen', 'Eliminar', '删除'],
+    delQ: ['Eliminare la liberatoria di «{0}»? Non si può annullare.', 'Delete the release for “{0}”? This cannot be undone.', '¿Eliminar la autorización de «{0}»? No se puede deshacer.', 'Supprimer l’autorisation de « {0} » ? C’est irréversible.', 'Einwilligung von „{0}“ löschen? Das lässt sich nicht rückgängig machen.', 'Eliminar a autorização de «{0}»? Não é possível anular.', '删除“{0}”的授权书？此操作无法撤销。'],
+    editQ: ['Modificando, le firme vanno rifatte. Continuare?', 'Editing clears the signatures. Continue?', 'Al editar se borran las firmas. ¿Continuar?', 'Modifier efface les signatures. Continuer ?', 'Beim Bearbeiten werden die Unterschriften gelöscht. Weiter?', 'Ao editar, as assinaturas são apagadas. Continuar?', '编辑将清除签名。继续吗？'],
+    back: ['Liberatorie', 'Releases', 'Autorizaciones', 'Autorisations', 'Einwilligungen', 'Autorizações', '授权书'],
+    signedOn: ['Firmata il {0}', 'Signed on {0}', 'Firmada el {0}', 'Signée le {0}', 'Unterschrieben am {0}', 'Assinada em {0}', '签署于 {0}'],
+  };
+
+  // testi dei documenti (fac-simile inventati), nella lingua in cui si firma. {who} = nome con nascita, indirizzo e documento
+  const TPL = {
+    it: {sep: ', ', born: 'nato/a {0}', lives: 'residente in {0}', idf: 'documento {0}', free: 'a titolo gratuito', placeDate: 'Luogo e data', forProd: 'Per la produzione', sign: 'Firma',
+      note: 'Fac-simile di esempio generato con Cinema: testo da far verificare al legale della produzione.',
+      actor: ['Liberatoria per l’uso dell’immagine e della voce', 'Il/La sottoscritto/a {who} partecipa come {role} all’opera audiovisiva «{title}», prodotta da {prod} (la «Produzione»).\nAutorizza la Produzione a riprendere, registrare, montare e diffondere la propria immagine, la propria voce e la propria interpretazione nell’opera e nei materiali che la presentano (trailer, foto di scena, backstage), su qualunque mezzo, senza limiti di tempo e di luogo.\nLa Produzione si impegna a non usarle in modo da ledere la dignità o la reputazione del/della sottoscritto/a.\nCorrispettivo: {fee}. Il/La sottoscritto/a dichiara di non avere altro da pretendere per questi usi.'],
+      extra: ['Liberatoria per comparsa', 'Il/La sottoscritto/a {who} partecipa come comparsa alle riprese dell’opera audiovisiva «{title}», prodotta da {prod} (la «Produzione»).\nAutorizza la Produzione a riprendere e diffondere la propria immagine e la propria voce, riconoscibili o no, nell’opera e nei materiali che la presentano, su qualunque mezzo, senza limiti di tempo e di luogo.\nCorrispettivo: {fee}. Il/La sottoscritto/a dichiara di non avere altro da pretendere per questi usi.'],
+      location: ['Liberatoria per l’uso di un luogo', 'Il/La sottoscritto/a {who}, proprietario/a del luogo in {loc} o avente titolo a disporne, autorizza {prod} (la «Produzione») a effettuarvi riprese per l’opera audiovisiva «{title}» nei giorni {dates}, ad accedervi con troupe e attrezzature e a mostrare il luogo, riconoscibile o no, nell’opera e nei materiali che la presentano, senza limiti di tempo e di luogo.\nLa Produzione si impegna a lasciare il luogo nelle condizioni in cui lo ha trovato e a rispondere dei danni causati durante le riprese.\nCorrispettivo: {fee}.'],
+      minor: ['Liberatoria per minore', 'Il/La sottoscritto/a {guardian}, genitore o tutore del/della minore {who}, autorizza il/la minore a partecipare come {role} all’opera audiovisiva «{title}», prodotta da {prod} (la «Produzione»).\nAutorizza la Produzione a riprendere, registrare e diffondere l’immagine, la voce e l’interpretazione del/della minore nell’opera e nei materiali che la presentano, su qualunque mezzo, senza limiti di tempo e di luogo.\nLa Produzione si impegna a tutelare il/la minore durante le riprese, a garantire che sia sempre accompagnato/a e a non usarne l’immagine in modo da lederne la dignità.\nCorrispettivo: {fee}.'],
+      custom: ['Liberatoria', '{custom}']},
+    en: {sep: ', ', born: 'born {0}', lives: 'residing at {0}', idf: 'ID {0}', free: 'free of charge', placeDate: 'Place and date', forProd: 'For the production', sign: 'Signature',
+      note: 'Sample form generated with Cinema: text to be checked by the production’s lawyer.',
+      actor: ['Release for the use of image and voice', 'The undersigned {who} takes part as {role} in the audiovisual work “{title}”, produced by {prod} (the “Production”).\nThey authorise the Production to film, record, edit and distribute their image, voice and performance in the work and in the materials presenting it (trailers, stills, behind the scenes), in any medium, without limits of time or territory.\nThe Production undertakes not to use them in a way that harms the dignity or reputation of the undersigned.\nFee: {fee}. The undersigned declares they have no further claims for these uses.'],
+      extra: ['Background performer release', 'The undersigned {who} takes part as a background performer in the filming of the audiovisual work “{title}”, produced by {prod} (the “Production”).\nThey authorise the Production to film and distribute their image and voice, recognisable or not, in the work and in the materials presenting it, in any medium, without limits of time or territory.\nFee: {fee}. The undersigned declares they have no further claims for these uses.'],
+      location: ['Location release', 'The undersigned {who}, owner of the premises at {loc} or entitled to grant their use, authorises {prod} (the “Production”) to film there for the audiovisual work “{title}” on {dates}, to access the premises with crew and equipment, and to show the premises, recognisable or not, in the work and in the materials presenting it, without limits of time or territory.\nThe Production undertakes to leave the premises as it found them and to answer for any damage caused during filming.\nFee: {fee}.'],
+      minor: ['Release for a minor', 'The undersigned {guardian}, parent or guardian of the minor {who}, authorises the minor to take part as {role} in the audiovisual work “{title}”, produced by {prod} (the “Production”).\nThey authorise the Production to film, record and distribute the minor’s image, voice and performance in the work and in the materials presenting it, in any medium, without limits of time or territory.\nThe Production undertakes to protect the minor during filming, to make sure they are always accompanied, and not to use their image in a way that harms their dignity.\nFee: {fee}.'],
+      custom: ['Release', '{custom}']},
+    es: {sep: ', ', born: 'nacido/a {0}', lives: 'con domicilio en {0}', idf: 'documento {0}', free: 'a título gratuito', placeDate: 'Lugar y fecha', forProd: 'Por la producción', sign: 'Firma',
+      note: 'Modelo de ejemplo generado con Cinema: texto que debe revisar el abogado de la producción.',
+      actor: ['Autorización para el uso de la imagen y la voz', 'El/La abajo firmante {who} participa como {role} en la obra audiovisual «{title}», producida por {prod} (la «Producción»).\nAutoriza a la Producción a grabar, registrar, montar y difundir su imagen, su voz y su interpretación en la obra y en los materiales que la presentan (tráileres, fotos de rodaje, making of), en cualquier medio, sin límites de tiempo ni de territorio.\nLa Producción se compromete a no utilizarlas de forma que dañe la dignidad o la reputación del/de la firmante.\nRetribución: {fee}. El/La firmante declara no tener nada más que reclamar por estos usos.'],
+      extra: ['Autorización de figuración', 'El/La abajo firmante {who} participa como figurante en el rodaje de la obra audiovisual «{title}», producida por {prod} (la «Producción»).\nAutoriza a la Producción a grabar y difundir su imagen y su voz, reconocibles o no, en la obra y en los materiales que la presentan, en cualquier medio, sin límites de tiempo ni de territorio.\nRetribución: {fee}. El/La firmante declara no tener nada más que reclamar por estos usos.'],
+      location: ['Autorización de uso de una localización', 'El/La abajo firmante {who}, propietario/a del lugar situado en {loc} o con derecho a disponer de él, autoriza a {prod} (la «Producción») a rodar en él para la obra audiovisual «{title}» los días {dates}, a acceder con el equipo y el material y a mostrar el lugar, reconocible o no, en la obra y en los materiales que la presentan, sin límites de tiempo ni de territorio.\nLa Producción se compromete a dejar el lugar en las condiciones en que lo encontró y a responder de los daños causados durante el rodaje.\nRetribución: {fee}.'],
+      minor: ['Autorización para menores', 'El/La abajo firmante {guardian}, padre, madre o tutor/a del/de la menor {who}, autoriza al/a la menor a participar como {role} en la obra audiovisual «{title}», producida por {prod} (la «Producción»).\nAutoriza a la Producción a grabar, registrar y difundir la imagen, la voz y la interpretación del/de la menor en la obra y en los materiales que la presentan, en cualquier medio, sin límites de tiempo ni de territorio.\nLa Producción se compromete a proteger al/a la menor durante el rodaje, a garantizar que esté siempre acompañado/a y a no utilizar su imagen de forma que dañe su dignidad.\nRetribución: {fee}.'],
+      custom: ['Autorización', '{custom}']},
+    fr: {sep: ', ', born: 'né(e) {0}', lives: 'demeurant {0}', idf: 'pièce d’identité {0}', free: 'à titre gracieux', placeDate: 'Lieu et date', forProd: 'Pour la production', sign: 'Signature',
+      note: 'Modèle d’exemple généré avec Cinema : texte à faire vérifier par l’avocat de la production.',
+      actor: ['Autorisation d’utilisation de l’image et de la voix', 'Le/La soussigné(e) {who} participe en tant que {role} à l’œuvre audiovisuelle « {title} », produite par {prod} (la « Production »).\nIl/Elle autorise la Production à filmer, enregistrer, monter et diffuser son image, sa voix et son interprétation dans l’œuvre et dans les supports qui la présentent (bandes-annonces, photos de tournage, making-of), sur tout support, sans limite de durée ni de territoire.\nLa Production s’engage à ne pas les utiliser d’une manière qui porte atteinte à la dignité ou à la réputation du/de la soussigné(e).\nRémunération : {fee}. Le/La soussigné(e) déclare n’avoir rien d’autre à réclamer pour ces utilisations.'],
+      extra: ['Autorisation de figuration', 'Le/La soussigné(e) {who} participe en tant que figurant(e) au tournage de l’œuvre audiovisuelle « {title} », produite par {prod} (la « Production »).\nIl/Elle autorise la Production à filmer et diffuser son image et sa voix, reconnaissables ou non, dans l’œuvre et dans les supports qui la présentent, sur tout support, sans limite de durée ni de territoire.\nRémunération : {fee}. Le/La soussigné(e) déclare n’avoir rien d’autre à réclamer pour ces utilisations.'],
+      location: ['Autorisation de tournage dans un lieu', 'Le/La soussigné(e) {who}, propriétaire du lieu situé à l’adresse {loc} ou ayant le droit d’en disposer, autorise {prod} (la « Production ») à y tourner pour l’œuvre audiovisuelle « {title} » aux dates suivantes : {dates}, à y accéder avec l’équipe et le matériel et à montrer le lieu, reconnaissable ou non, dans l’œuvre et dans les supports qui la présentent, sans limite de durée ni de territoire.\nLa Production s’engage à rendre le lieu dans l’état où elle l’a trouvé et à répondre des dommages causés pendant le tournage.\nRémunération : {fee}.'],
+      minor: ['Autorisation pour un mineur', 'Le/La soussigné(e) {guardian}, parent ou tuteur/tutrice du/de la mineur(e) {who}, autorise le/la mineur(e) à participer en tant que {role} à l’œuvre audiovisuelle « {title} », produite par {prod} (la « Production »).\nIl/Elle autorise la Production à filmer, enregistrer et diffuser l’image, la voix et l’interprétation du/de la mineur(e) dans l’œuvre et dans les supports qui la présentent, sur tout support, sans limite de durée ni de territoire.\nLa Production s’engage à protéger le/la mineur(e) pendant le tournage, à veiller à ce qu’il/elle soit toujours accompagné(e) et à ne pas utiliser son image d’une manière qui porte atteinte à sa dignité.\nRémunération : {fee}.'],
+      custom: ['Autorisation', '{custom}']},
+    de: {sep: ', ', born: 'geboren {0}', lives: 'wohnhaft in {0}', idf: 'Ausweis {0}', free: 'unentgeltlich', placeDate: 'Ort und Datum', forProd: 'Für die Produktion', sign: 'Unterschrift',
+      note: 'Mit Cinema erstelltes Muster: Text von der Rechtsberatung der Produktion prüfen lassen.',
+      actor: ['Einwilligung zur Nutzung von Bild und Stimme', 'Die unterzeichnende Person {who} wirkt als {role} an dem audiovisuellen Werk „{title}“ mit, produziert von {prod} (die „Produktion“).\nSie erlaubt der Produktion, ihr Bild, ihre Stimme und ihre Darstellung im Werk und in den Materialien, die es vorstellen (Trailer, Standfotos, Making-of), aufzunehmen, zu schneiden und zu verbreiten, in jedem Medium, zeitlich und räumlich unbegrenzt.\nDie Produktion verpflichtet sich, sie nicht so zu verwenden, dass Würde oder Ruf der unterzeichnenden Person verletzt werden.\nVergütung: {fee}. Die unterzeichnende Person erklärt, für diese Nutzungen keine weiteren Ansprüche zu haben.'],
+      extra: ['Einwilligung für Komparsen', 'Die unterzeichnende Person {who} wirkt als Komparse oder Komparsin bei den Dreharbeiten zu dem audiovisuellen Werk „{title}“ mit, produziert von {prod} (die „Produktion“).\nSie erlaubt der Produktion, ihr Bild und ihre Stimme, erkennbar oder nicht, im Werk und in den Materialien, die es vorstellen, aufzunehmen und zu verbreiten, in jedem Medium, zeitlich und räumlich unbegrenzt.\nVergütung: {fee}. Die unterzeichnende Person erklärt, für diese Nutzungen keine weiteren Ansprüche zu haben.'],
+      location: ['Einwilligung für einen Drehort', 'Die unterzeichnende Person {who}, Eigentümer oder Verfügungsberechtigte des Ortes {loc}, erlaubt {prod} (die „Produktion“), dort für das audiovisuelle Werk „{title}“ an folgenden Tagen zu drehen: {dates}; den Ort mit Team und Ausrüstung zu betreten und ihn, erkennbar oder nicht, im Werk und in den Materialien, die es vorstellen, zu zeigen, zeitlich und räumlich unbegrenzt.\nDie Produktion verpflichtet sich, den Ort im vorgefundenen Zustand zu hinterlassen und für Schäden einzustehen, die während der Dreharbeiten entstehen.\nVergütung: {fee}.'],
+      minor: ['Einwilligung für Minderjährige', 'Die unterzeichnende Person {guardian}, Elternteil oder Vormund des Kindes {who}, erlaubt dem Kind, als {role} an dem audiovisuellen Werk „{title}“ mitzuwirken, produziert von {prod} (die „Produktion“).\nSie erlaubt der Produktion, Bild, Stimme und Darstellung des Kindes im Werk und in den Materialien, die es vorstellen, aufzunehmen und zu verbreiten, in jedem Medium, zeitlich und räumlich unbegrenzt.\nDie Produktion verpflichtet sich, das Kind während der Dreharbeiten zu schützen, für eine ständige Begleitung zu sorgen und sein Bild nicht so zu verwenden, dass seine Würde verletzt wird.\nVergütung: {fee}.'],
+      custom: ['Einwilligung', '{custom}']},
+    pt: {sep: ', ', born: 'nascido/a {0}', lives: 'residente em {0}', idf: 'documento {0}', free: 'a título gratuito', placeDate: 'Local e data', forProd: 'Pela produção', sign: 'Assinatura',
+      note: 'Minuta de exemplo gerada com o Cinema: texto a verificar pelo advogado da produção.',
+      actor: ['Autorização de uso da imagem e da voz', 'O/A abaixo assinado/a {who} participa como {role} na obra audiovisual «{title}», produzida por {prod} (a «Produção»).\nAutoriza a Produção a filmar, gravar, montar e divulgar a sua imagem, a sua voz e a sua interpretação na obra e nos materiais que a apresentam (trailers, fotografias de rodagem, making of), em qualquer meio, sem limites de tempo nem de território.\nA Produção compromete-se a não as utilizar de forma que lese a dignidade ou a reputação do/da abaixo assinado/a.\nRemuneração: {fee}. O/A abaixo assinado/a declara nada mais ter a reclamar por estas utilizações.'],
+      extra: ['Autorização de figuração', 'O/A abaixo assinado/a {who} participa como figurante na rodagem da obra audiovisual «{title}», produzida por {prod} (a «Produção»).\nAutoriza a Produção a filmar e divulgar a sua imagem e a sua voz, reconhecíveis ou não, na obra e nos materiais que a apresentam, em qualquer meio, sem limites de tempo nem de território.\nRemuneração: {fee}. O/A abaixo assinado/a declara nada mais ter a reclamar por estas utilizações.'],
+      location: ['Autorização de uso de um local', 'O/A abaixo assinado/a {who}, proprietário/a do local sito em {loc} ou com direito a dispor dele, autoriza {prod} (a «Produção») a filmar nele para a obra audiovisual «{title}» nos dias {dates}, a aceder com a equipa e o equipamento e a mostrar o local, reconhecível ou não, na obra e nos materiais que a apresentam, sem limites de tempo nem de território.\nA Produção compromete-se a deixar o local nas condições em que o encontrou e a responder pelos danos causados durante a rodagem.\nRemuneração: {fee}.'],
+      minor: ['Autorização para menores', 'O/A abaixo assinado/a {guardian}, pai, mãe ou tutor/a do/da menor {who}, autoriza o/a menor a participar como {role} na obra audiovisual «{title}», produzida por {prod} (a «Produção»).\nAutoriza a Produção a filmar, gravar e divulgar a imagem, a voz e a interpretação do/da menor na obra e nos materiais que a apresentam, em qualquer meio, sem limites de tempo nem de território.\nA Produção compromete-se a proteger o/a menor durante a rodagem, a garantir que está sempre acompanhado/a e a não utilizar a sua imagem de forma que lese a sua dignidade.\nRemuneração: {fee}.'],
+      custom: ['Autorização', '{custom}']},
+    zh: {sep: '，', born: '出生信息：{0}', lives: '住址：{0}', idf: '证件：{0}', free: '无偿', placeDate: '地点和日期', forProd: '制作方代表', sign: '签名',
+      note: '由 Cinema 生成的示例样本：文本需经制作方律师审核。',
+      actor: ['肖像与声音使用授权书', '本人{who}以{role}身份参与视听作品《{title}》，该作品由{prod}（以下简称“制作方”）制作。\n本人授权制作方在作品及其宣传材料（预告片、剧照、幕后花絮）中拍摄、录制、剪辑并发布本人的肖像、声音和表演，不限媒介、时间和地域。\n制作方承诺不以损害本人尊严或名誉的方式使用上述内容。\n报酬：{fee}。本人声明，就上述使用不再提出其他要求。'],
+      extra: ['群众演员授权书', '本人{who}以群众演员身份参与视听作品《{title}》的拍摄，该作品由{prod}（以下简称“制作方”）制作。\n本人授权制作方在作品及其宣传材料中拍摄并发布本人的肖像和声音（无论可否辨认），不限媒介、时间和地域。\n报酬：{fee}。本人声明，就上述使用不再提出其他要求。'],
+      location: ['场地使用授权书', '本人{who}，系位于{loc}的场地的所有人或有权处置该场地的人，授权{prod}（以下简称“制作方”）于{dates}在该场地为视听作品《{title}》进行拍摄，携摄制组及设备进入，并在作品及其宣传材料中展示该场地（无论可否辨认），不限时间和地域。\n制作方承诺拍摄结束后将场地恢复原状，并对拍摄期间造成的损坏负责。\n报酬：{fee}。'],
+      minor: ['未成年人授权书', '本人{guardian}，系未成年人{who}的父母或监护人，同意该未成年人以{role}身份参与视听作品《{title}》，该作品由{prod}（以下简称“制作方”）制作。\n本人授权制作方在作品及其宣传材料中拍摄、录制并发布该未成年人的肖像、声音和表演，不限媒介、时间和地域。\n制作方承诺在拍摄期间保护该未成年人，确保其始终有人陪同，并不以损害其尊严的方式使用其肖像。\n报酬：{fee}。'],
+      custom: ['授权书', '{custom}']},
+  };
+  const KINDS = ['actor', 'extra', 'location', 'minor', 'custom'];
+  const BLANK = '__________'; // campo vuoto: riga da completare a mano sul foglio
+
+  let lang = 'it';
+  { let s = null; try { s = localStorage.getItem('cinema-lang'); } catch {}
+    const auto = (navigator.languages || [navigator.language]).map(x => String(x).slice(0, 2).toLowerCase()).find(l => L.includes(l));
+    lang = L.includes(s) ? s : auto || 'en'; }
+  const tl = (k, l, ...a) => (K[k][L.indexOf(l)] ?? K[k][0]).replace(/\{(\d)\}/g, (m, i) => a[i] ?? '');
+  const t = (k, ...a) => tl(k, lang, ...a);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  // un solo passaggio: i valori inseriti non vengono riletti, quindi un «{name}» scritto dall'utente resta testo
+  const fill = (tpl, v) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => Object.hasOwn(v, k) ? v[k] : m);
+  const fmtDate = (iso, l) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString(l === 'zh' ? 'zh-CN' : l, {day: 'numeric', month: 'long', year: 'numeric'}) : ''; };
+
+  // testo del documento: {title, body} in testo semplice
+  function compose(kind, l, f, project) {
+    const D = TPL[l] || TPL.it, s = x => String(x ?? '').trim(), b = x => s(x) || BLANK;
+    const ex = [s(f.birth) && fill(D.born, {0: s(f.birth)}), s(f.addr) && fill(D.lives, {0: s(f.addr)}), s(f.idDoc) && fill(D.idf, {0: s(f.idDoc)})].filter(Boolean);
+    // con nascita/indirizzo/documento l'inciso si chiude con una virgola (\u0001), salvo se il modello ne ha già una
+    const who = [b(f.name), ...ex].join(D.sep) + (ex.length ? '\u0001' : '');
+    const v = {who, name: b(f.name), role: b(f.role), title: b(project), prod: b(f.prod), loc: b(f.loc), dates: b(f.dates), guardian: b(f.guardian), fee: s(f.fee) || D.free, place: b(f.place), date: fmtDate(f.date, l) || BLANK};
+    v.custom = fill(s(f.custom), v);
+    const [title, body] = D[KINDS.includes(kind) ? kind : 'custom'];
+    return {title, body: fill(body, v).replace(/\u0001(?=[,，])/g, '').replace(/\u0001/g, l === 'zh' ? '' : ',')};
+  }
+
+  // autoverifica del riempimento e dell'escape
+  {
+    const r = compose('actor', 'it', {name: 'Ada <b>Rossi</b>', role: '{name}', prod: 'Prod & C.', date: '2026-03-05'}, 'Il "film"');
+    console.assert(r.body.includes('Ada <b>Rossi</b> partecipa come {name}'), 'segnaposto: un solo passaggio');
+    console.assert(r.body.includes('«Il "film"»') && r.body.includes('Prod & C.'), 'titolo e produzione');
+    console.assert(r.body.includes('Corrispettivo: a titolo gratuito.'), 'compenso vuoto = gratuito');
+    console.assert(compose('actor', 'it', {name: 'A', addr: 'Roma'}, 'T').body.startsWith('Il/La sottoscritto/a A, residente in Roma, partecipa'), 'inciso chiuso');
+    console.assert(compose('location', 'it', {name: 'A', addr: 'Roma'}, 'T').body.startsWith('Il/La sottoscritto/a A, residente in Roma, proprietario'), 'niente doppia virgola');
+    console.assert(!/\{(who|role|title|prod|fee)\}/.test(r.body), 'nessun segnaposto rimasto');
+    const loc = compose('location', 'en', {name: 'Bo', loc: '', fee: '200 €'}, 'X');
+    console.assert(loc.body.includes('at ' + BLANK) && loc.body.includes('on ' + BLANK) && loc.body.includes('Fee: 200 €.'), 'campi vuoti = riga da completare');
+    const c = compose('custom', 'it', {name: 'Eva', custom: 'Io {name} per {title} {nope}'}, 'Film');
+    console.assert(c.body === 'Io Eva per Film {nope}', 'testo libero');
+    console.assert(compose('minor', 'zh', {name: 'A', birth: '2015', guardian: 'B'}, 'T').body.startsWith('本人B，系未成年人A，出生信息：2015的'), 'zh');
+    console.assert(esc('<img src=x onerror="a">&\'') === '&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;', 'escape');
+    for (const l of L) for (const k of KINDS) console.assert(TPL[l][k]?.[0] && TPL[l][k][1], 'modello mancante', l, k);
+    for (const k in K) console.assert(K[k].length === 7, 'traduzioni', k);
+  }
+
+  // archivio: {v, proj: {titolo normalizzato: [liberatoria]}}; liberatoria: {id, kind, lang, f, title, body, sig: {a, p}, at, created, upd}
+  const KEY = 'cinema.liberatorie.v1';
+  const db = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.proj && typeof s.proj === 'object') return s; } catch {} return {v: 1, proj: {}}; };
+  const put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } };
+  let P = null;
+  const pk = () => Progetti.norm(P.title);
+  const all = () => (db().proj[pk()] || []).slice().sort((a, b) => b.upd - a.upd);
+  const getRec = id => all().find(r => r.id === id) || null;
+  const saveRec = r => { const s = db(), l = s.proj[pk()] ||= [], i = l.findIndex(x => x.id === r.id); i < 0 ? l.push(r) : (l[i] = r); return put(s); };
+  const delRec = id => { const s = db(), k = pk(); s.proj[k] = (s.proj[k] || []).filter(r => r.id !== id); if (!s.proj[k].length) delete s.proj[k]; put(s); };
+  const signer = r => (r.kind === 'minor' ? r.f.guardian : r.f.name) || '';
+  const okImg = u => typeof u === 'string' && u.startsWith('data:image/png;base64,');
+
+  // documento: stesso markup a schermo, in stampa e nel file condiviso
+  const DOC_CSS = `.paper{background:#fff;color:#111;font:15px/1.55 Georgia,"Times New Roman",serif;padding:28px 26px;border-radius:16px;max-width:760px}
+.paper h2{font:700 19px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em;margin:0 0 4px}
+.paper .fx{font:600 11px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#666;margin:0 0 18px}
+.paper p{margin:0 0 10px;overflow-wrap:anywhere}
+.paper .pd{margin-top:18px}
+.paper .sigs{display:flex;flex-wrap:wrap;gap:20px 36px;margin-top:24px;break-inside:avoid}
+.paper figure{margin:0;flex:1 1 220px}
+.paper .sl{height:76px;border-bottom:1px solid #111;display:flex;align-items:flex-end}
+.paper .sl img{max-height:72px;max-width:100%;display:block}
+.paper figcaption{font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;margin-top:6px;color:#333}
+.paper figcaption b{display:block;color:#111;overflow-wrap:anywhere}
+.paper .fn{margin-top:28px;padding-top:8px;border-top:1px solid #ccc;font:11px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#555}`;
+  document.getElementById('doccss').textContent = DOC_CSS;
+  function docHTML(r) {
+    const D = TPL[r.lang] || TPL.it;
+    const fig = (img, name, label) => `<figure><div class="sl">${okImg(img) ? `<img src="${esc(img)}" alt="">` : ''}</div><figcaption><b>${esc(name) || '&nbsp;'}</b>${esc(label)}</figcaption></figure>`;
+    const stamp = r.at ? ' · ' + tl('signedOn', r.lang, new Date(r.at).toLocaleString(r.lang === 'zh' ? 'zh-CN' : r.lang)) : '';
+    return `<article class="paper" lang="${esc(r.lang)}"><h2>${esc(r.title)}</h2><p class="fx">${esc(tl('facsimile', r.lang))}</p>`
+      + r.body.split('\n').filter(x => x.trim()).map(p => `<p>${esc(p)}</p>`).join('')
+      + `<p class="pd">${esc(D.placeDate)}: ${esc(r.f.place || BLANK)}, ${esc(fmtDate(r.f.date, r.lang) || BLANK)}</p>`
+      + `<div class="sigs">${fig(r.sig?.a, signer(r), D.sign)}${r.sig?.p || r.f.rep ? fig(r.sig?.p, r.f.rep || r.f.prod, D.forProd) : ''}</div>`
+      + `<p class="fn">${esc(D.note)}${esc(stamp)}</p></article>`;
+  }
+
+  // firma: tela con pointer events (dito, mouse, penna), nitida sugli schermi ad alta densità; esporta un PNG ritagliato
+  function pad(canvas, onchange) {
+    const x = canvas.getContext('2d');
+    let strokes = [], cur = null, cw = 0;
+    const line = (c, s) => {
+      c.beginPath(); c.moveTo(s[0][0], s[0][1]);
+      if (s.length < 3) c.lineTo(s[s.length - 1][0] + .1, s[s.length - 1][1]);
+      for (let i = 1; i < s.length - 1; i++) c.quadraticCurveTo(s[i][0], s[i][1], (s[i][0] + s[i + 1][0]) / 2, (s[i][1] + s[i + 1][1]) / 2);
+      c.stroke();
+    };
+    const ink = c => { c.lineCap = c.lineJoin = 'round'; c.lineWidth = 2.6; c.strokeStyle = '#14110d'; strokes.forEach(s => line(c, s)); };
+    const draw = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, canvas.width, canvas.height); const d = devicePixelRatio || 1; x.setTransform(d, 0, 0, d, 0, 0); ink(x); };
+    const fit = () => {
+      const r = canvas.getBoundingClientRect(); if (!r.width) return;
+      if (cw && r.width !== cw) strokes.forEach(s => s.forEach(p => { p[0] *= r.width / cw; })); // la firma segue la larghezza (rotazione)
+      cw = r.width; const d = devicePixelRatio || 1;
+      canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); draw();
+    };
+    const pt = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    canvas.addEventListener('pointerdown', e => { e.preventDefault(); canvas.setPointerCapture(e.pointerId); cur = [pt(e)]; strokes.push(cur); draw(); });
+    canvas.addEventListener('pointermove', e => { if (!cur) return; const ce = e.getCoalescedEvents?.(); for (const ev of ce?.length ? ce : [e]) cur.push(pt(ev)); draw(); });
+    const end = () => { if (cur) { cur = null; onchange?.(); } };
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+    new ResizeObserver(fit).observe(canvas);
+    return {
+      empty: () => !strokes.length,
+      clear() { strokes = []; draw(); onchange?.(); },
+      png() {
+        if (!strokes.length) return null;
+        const xs = strokes.flat().map(p => p[0]), ys = strokes.flat().map(p => p[1]), m = 6;
+        const x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m, w = Math.max(...xs) + m - x0, h = Math.max(...ys) + m - y0;
+        const k = Math.min(2, 600 / w, 240 / h), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+        const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); ink(g);
+        return c.toDataURL('image/png');
+      },
+    };
+  }
+
+  const app = document.getElementById('app');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const chev = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
+  function head(sub) {
+    return `<div class="top np">${sub ? `<a class="back" href="#">${chev}${esc(t('back'))}</a>` : `<a class="back" href="./#progetto">${chev}<img src="../assets/logo-mark.svg" alt="" width="26" height="24">Cinema</a>`}
+      <label><span class="vh" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">${esc(t('lang'))}</span><select id="lang" class="langsel" aria-label="${esc(t('lang'))}">${LANGS.map(([k, n]) => `<option value="${k}" lang="${k}"${k === lang ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
+  }
+
+  function render() {
+    document.documentElement.lang = lang; document.title = t('title') + ' · Cinema';
+    P = Progetti.current();
+    const [, view, id] = /^#(nuova|v|m)?\/?(.*)$/.exec(location.hash || '#') || [];
+    if (!P) {
+      app.innerHTML = head(false) + `<h1>${esc(t('title'))}</h1><div class="empty"><h2>${esc(t('noProj'))}</h2><p>${esc(t('noProjP'))}</p><a class="btn pri" href="./#progetti">${esc(t('toProj'))}</a></div>`;
+    } else if (view === 'nuova' || (view === 'm' && getRec(id))) editor(view === 'm' ? getRec(id) : null);
+    else if (view === 'v' && getRec(id)) docView(getRec(id));
+    else listView();
+    app.querySelector('#lang').onchange = e => { lang = e.target.value; try { localStorage.setItem('cinema-lang', lang); } catch {} render(); };
+  }
+
+  function listView() {
+    const rs = all();
+    app.innerHTML = head(false) + `<h1>${esc(t('title'))}</h1><p class="meta">${esc(P.title)}${P.prod ? ' · ' + esc(P.prod) : ''}</p>
+      <p class="notice"><b>${esc(t('facsimile'))}.</b> ${esc(t('notice'))}</p>
+      <div class="row"><a class="btn pri" href="#nuova">${esc(t('add'))}</a></div>`
+      + (rs.length ? `<ul class="list">${rs.map(r => `<li><a href="#v/${esc(r.id)}" class="${r.sig?.a ? 'ok' : ''}"><b>${esc(signer(r) || BLANK)}</b><small>${esc(t('k_' + r.kind))} · ${esc(fmtDate(r.f.date, lang))}</small><span class="st">${esc(t(r.sig?.a ? 'signed' : 'unsigned'))}</span></a></li>`).join('')}</ul>`
+        : `<p class="notice" style="border-style:solid">${esc(t('none'))}</p>`);
+  }
+
+  function docView(r) {
+    app.innerHTML = head(true) + `<div class="row np"><button class="btn pri" id="print">${esc(t('print'))}</button><button class="btn" id="share">${esc(t('share'))}</button><a class="btn" id="edit" href="#m/${esc(r.id)}">${esc(t('edit'))}</a><button class="btn danger" id="del">${esc(t('del'))}</button></div>
+      <p class="notice np"><b>${esc(t('facsimile'))}.</b> ${esc(t('notice'))}</p>${docHTML(r)}`;
+    app.querySelector('#print').onclick = () => print();
+    app.querySelector('#edit').onclick = e => { if (r.sig?.a && !confirm(t('editQ'))) e.preventDefault(); };
+    app.querySelector('#del').onclick = () => { if (confirm(t('delQ', signer(r) || r.title))) { delRec(r.id); location.hash = ''; } };
+    app.querySelector('#share').onclick = async () => {
+      const html = `<!DOCTYPE html><html lang="${esc(r.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(r.title)} · ${esc(signer(r))}</title><style>body{margin:0;padding:24px 12px;background:#eee}${DOC_CSS}.paper{margin:0 auto}@page{size:A4;margin:18mm}@media print{body{background:#fff;padding:0}.paper{padding:0;max-width:none}}</style></head><body>${docHTML(r)}</body></html>`;
+      const name = (r.title + ' ' + signer(r)).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'liberatoria';
+      const file = new File([html], name + '.html', {type: 'text/html'});
+      if (navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file], title: r.title}); } catch (e) { if (e.name !== 'AbortError') print(); } }
+      else print(); // shortcut: senza condivisione di file (desktop) si passa da Stampa / PDF
+    };
+  }
+
+  function editor(r) {
+    const f = r ? {...r.f} : {prod: P.prod || '', date: today()};
+    const kind = r?.kind || 'actor', crew = Troupe.forProject(P.title);
+    const fld = (k, label, kinds, extra = '') => `<label${kinds ? ` data-k="${kinds}"` : ''}${/wide/.test(extra) ? ' class="wide"' : ''}><span>${label}</span><input name="${k}" value="${esc(f[k])}" ${extra.replace('wide', '')}></label>`;
+    const opt = s => `${esc(t(s))} <small>(${esc(t('opt'))})</small>`;
+    app.innerHTML = head(true) + `<h1>${esc(t(r ? 'edit' : 'add').replace(/^\+ /, ''))}</h1><p class="meta">${esc(P.title)}</p>
+      <p class="notice"><b>${esc(t('facsimile'))}.</b> ${esc(t('notice'))}</p>
+      <form class="form" id="f" novalidate>
+        <label><span>${esc(t('kind'))}</span><select name="kind">${KINDS.map(k => `<option value="${k}"${k === kind ? ' selected' : ''}>${esc(t('k_' + k))}</option>`).join('')}</select></label>
+        ${crew.length ? `<label><span>${esc(t('pick'))}</span><select name="pick"><option value="">${esc(t('manual'))}</option>${crew.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.role ? ' · ' + esc(p.role) : ''}</option>`).join('')}</select></label>` : ''}
+        <label data-k="minor"><span>${esc(t('guardian'))}</span><input name="guardian" value="${esc(f.guardian)}" autocomplete="off"></label>
+        <label><span id="nameLbl">${esc(t('name'))}</span><input name="name" value="${esc(f.name)}" autocomplete="off"></label>
+        ${fld('birth', opt('birth'), '', 'autocomplete="off"')}
+        ${fld('addr', esc(t('addr')), '', 'autocomplete="off"')}
+        ${fld('idDoc', opt('idDoc'), '', 'autocomplete="off"')}
+        ${fld('role', esc(t('role')), 'actor minor custom')}
+        ${fld('loc', esc(t('loc')), 'location')}
+        ${fld('dates', esc(t('dates')), 'location')}
+        <label data-k="custom" class="wide"><span>${esc(t('custom'))}</span><textarea name="custom">${esc(f.custom)}</textarea><span class="hint">${esc(t('customHint'))}</span></label>
+        ${fld('prod', esc(t('prod')))}
+        ${fld('fee', esc(t('fee')), '', `placeholder="${esc(t('feePh'))}"`)}
+        ${fld('place', esc(t('place')))}
+        <label><span>${esc(t('date'))}</span><input type="date" name="date" value="${esc(f.date)}"></label>
+        ${fld('rep', opt('rep'))}
+      </form>
+      <h2 class="sec">${esc(t('text'))}</h2><div id="prev"></div>
+      <h2 class="sec">${esc(t('sigs'))}</h2>
+      <div class="padh"><span>${esc(t('sigSigner'))} · <b id="sn"></b></span><button type="button" class="btn" id="clrA">${esc(t('clear'))}</button></div>
+      <div class="pad"><canvas id="cA" aria-label="${esc(t('signHere'))}"></canvas><div class="ph"><span>${esc(t('signHere'))}</span></div></div>
+      <label class="chk"><input type="checkbox" id="wantP"> ${esc(t('addProd'))}</label>
+      <div id="boxP" hidden><div class="padh"><span>${esc(t('sigProd'))} · <b id="pn"></b></span><button type="button" class="btn" id="clrP">${esc(t('clear'))}</button></div>
+      <div class="pad"><canvas id="cP" aria-label="${esc(t('signHere'))}"></canvas><div class="ph"><span>${esc(t('signHere'))}</span></div></div></div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="row"><button class="btn pri" id="save">${esc(t('save'))}</button><a class="btn" href="${r ? '#v/' + esc(r.id) : '#'}">${esc(t('cancel'))}</a></div>`;
+    const form = app.querySelector('#f'), $ = s => app.querySelector(s);
+    const read = () => { const o = {}; for (const el of form.elements) if (el.name && el.name !== 'kind' && el.name !== 'pick') o[el.name] = el.value.trim(); return o; };
+    const sync = () => {
+      const k = form.kind.value, o = read();
+      form.querySelectorAll('[data-k]').forEach(el => { el.hidden = !el.dataset.k.split(' ').includes(k); });
+      $('#nameLbl').textContent = t(k === 'minor' ? 'minorName' : 'name');
+      $('#prev').innerHTML = docHTML({kind: k, lang, f: o, ...compose(k, lang, o, P.title), sig: {}});
+      $('#sn').textContent = (k === 'minor' ? o.guardian : o.name) || '';
+      $('#pn').textContent = o.rep || o.prod || '';
+    };
+    form.addEventListener('input', sync); form.addEventListener('change', sync);
+    form.addEventListener('submit', e => e.preventDefault());
+    form.pick?.addEventListener('change', () => { const p = Troupe.get(form.pick.value); if (p) { form.name.value = p.name; if (p.role) form.role.value = p.role; sync(); } });
+    const A = pad($('#cA')), B = pad($('#cP'));
+    $('#clrA').onclick = () => A.clear(); $('#clrP').onclick = () => B.clear();
+    $('#wantP').onchange = e => { $('#boxP').hidden = !e.target.checked; };
+    sync();
+    $('#save').onclick = () => {
+      const k = form.kind.value, o = read(), err = $('#err'), fail = m => { err.textContent = t(m); err.hidden = false; };
+      if (!(k === 'minor' ? o.guardian : o.name)) return fail('needName');
+      if (k === 'custom' && !o.custom) return fail('needText');
+      const a = A.png(), p = $('#wantP').checked ? B.png() : null, now = Date.now();
+      // il testo viene salvato com'era al momento della firma: un modello cambiato in seguito non tocca le liberatorie firmate
+      const rec = {id: r?.id || uid(), kind: k, lang, f: o, ...compose(k, lang, o, P.title), sig: {a, p}, at: a ? now : null, created: r?.created || now, upd: now};
+      if (!saveRec(rec)) return fail('full');
+      location.hash = '#v/' + rec.id;
+    };
+  }
+
+  addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+  addEventListener('storage', e => { if ((e.key === KEY || e.key === 'cinema.progetti.v1') && !/^#(nuova|m\/)/.test(location.hash)) render(); });
+  render();
+}
+</script>
+</body>
+</html>

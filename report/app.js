@@ -67,13 +67,14 @@ const num1 = v => v.toLocaleString(LOCALE[LANG], {maximumFractionDigits:1});
 // ---------- dati ----------
 const newDay = date => ({id:uid(), date:date || new Date().toLocaleDateString('sv'), loc:'', call:'', first:'', lunchIn:'', lunchOut:'', camWrap:'', wrap:'',
   planned:'', shot:'', partial:'', added:'', pgPlan:0, pgShot:0, setups:'', takes:'', screen:'', firstTake:'', lastTake:'',
-  cast:[], extras:'', delays:[], incidents:'', equip:'', notes:'', plan:null, cam:null}); // plan: orari previsti da Call Sheet; cam: card e clip da Camera Report
+  cast:[], crew:[], extras:'', delays:[], incidents:'', equip:'', notes:'', plan:null, cam:null}); // plan: orari previsti da Call Sheet; cam: card e clip da Camera Report
+// crew: la troupe della giornata, {pid (id nella rubrica ../assets/troupe.js), name, role, call, wrap, meal (minuti)}; vuoto = gli orari della giornata
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!S || !S.projects) S = {cur:null, day:null, projects:{}};
 const P = () => S.projects[S.cur];
 function fixP(p) {
-  p.days ||= []; p.totScenes ||= 0; p.totPages ||= 0; p.totDays ||= 0; p.ad ??= ''; p.pm ??= ''; p.prod ??= '';
+  p.days ||= []; p.totScenes ||= 0; p.totPages ||= 0; p.totDays ||= 0; p.ad ??= ''; p.pm ??= ''; p.prod ??= ''; p.std ??= 10; // std: giornata standard in ore, oltre è straordinario
   p.days = p.days.map(d => Object.assign(newDay(d.date), d));
   p.days.sort((a, b) => natCmp(a.date, b.date));
   return p;
@@ -106,6 +107,17 @@ function progress(p, i = p.days.length - 1) {
     screen:upto.reduce((a, d) => a + secs(d.screen), 0), delay:upto.reduce((a, d) => a + delayMin(d), 0)};
 }
 const delayMin = d => d.delays.reduce((a, x) => a + (+x.min || 0), 0);
+// troupe: orari di una persona (vuoto = quelli della giornata); ore lavorate e straordinario in minuti,
+// tra convocazione e fine, pranzo escluso, oltre la giornata standard (la stessa regola di otH() in Budget)
+const lunchM = d => span(d.lunchIn, d.lunchOut) || 0;
+const crewT = (c, d) => ({call:c.call || d.call, wrap:c.wrap || d.wrap, meal:c.meal === '' || c.meal == null ? lunchM(d) : Math.max(0, +c.meal || 0)});
+const crewH = (c, d, std) => { const t = crewT(c, d), w = span(t.call, t.wrap); if (w == null) return {work:null, ot:null}; const work = Math.max(0, w - t.meal); return {work, ot:Math.max(0, work - std * 60)}; };
+function crewTot(p) {
+  const by = {};
+  p.days.forEach(d => d.crew.forEach(c => { const x = by[c.pid || c.name] ||= {name:c.name, role:c.role, days:0, work:0, ot:0}, h = crewH(c, d, p.std); x.days++; x.work += h.work || 0; x.ot += h.ot || 0; }));
+  return Object.values(by).sort((a, b) => natCmp(a.name, b.name));
+}
+const hr = m => m == null ? '' : Math.round(m / 6) / 10; // minuti → ore con un decimale
 // un giorno al singolare: «1 giorno di ritardo»
 const aheadTxt = a => a == null ? '—' : Math.abs(a) < .05 ? 'In linea col piano' : num1(Math.abs(a)) === num1(1) ? (a > 0 ? `${num1(a)} giorno in anticipo` : `${num1(-a)} giorno di ritardo`) : a > 0 ? `${num1(a)} giorni in anticipo` : `${num1(-a)} giorni di ritardo`;
 const dayN = (p, d) => p.days.indexOf(d) + 1;
@@ -238,6 +250,11 @@ function renderForm() {
         <label>Convocazione<input type="time" data-c="${j}" data-k="call" value="${esc(c.call)}"></label><label>Sul set<input type="time" data-c="${j}" data-k="set" value="${esc(c.set)}"></label><label>Fine<input type="time" data-c="${j}" data-k="wrap" value="${esc(c.wrap)}"></label>
         <button class="x" data-a="castx" data-i="${j}" aria-label="Togli dal cast">✕</button></div>`).join('')}</div>` : '<p class="hint">Nessun attore: importali da Breakdown o aggiungili qui.</p>'}
       <div class="dbtns start"><button data-a="castadd">+ Attore</button></div></div>
+    <div class="card"><h3>Troupe</h3>${d.crew.length ? `<div class="rows">${d.crew.map((c, j) => `<div class="trow"><span class="tn"><b class="notr">${esc(c.name)}</b>${c.role ? ` <small class="notr">${esc(c.role)}</small>` : ''}</span>
+        <label>Convocazione<input type="time" data-cr="${j}" data-k="call" value="${esc(c.call || d.call)}"></label><label>Fine<input type="time" data-cr="${j}" data-k="wrap" value="${esc(c.wrap || d.wrap)}"></label><label>Pranzo, min<input type="number" min="0" step="5" inputmode="numeric" data-cr="${j}" data-k="meal" value="${esc(c.meal)}" placeholder="${lunchM(d)}"></label>
+        <button class="x" data-a="crewx" data-i="${j}" aria-label="Togli dalla giornata">✕</button><span class="th" data-crh="${j}"></span></div>`).join('')}</div>` : `<p class="hint">Nessuna persona: importa la troupe del progetto, che si scrive nell'app Cinema.</p>`}
+      <p class="hint">Straordinario oltre ${num1(p.std)} h al giorno, pranzo escluso. La giornata standard si cambia in Progetto.</p>
+      <div class="dbtns start"><button data-a="troupe">Importa dalla troupe</button></div></div>
     <div class="card"><h3>Ritardi</h3>${d.delays.map((x, j) => `<div class="drow"><label>Minuti<input type="number" min="0" inputmode="numeric" data-dl="${j}" data-k="min" value="${esc(x.min)}"></label><label>Causa<input data-dl="${j}" data-k="cause" class="notr" value="${esc(x.cause)}" placeholder="Pioggia, attesa luce, attrezzatura…"></label><button class="x" data-a="delx" data-i="${j}" aria-label="Togli il ritardo">✕</button></div>`).join('')}
       <div class="dbtns start"><button data-a="deladd">+ Ritardo</button></div></div>
     <div class="card"><h3>Note della giornata</h3><label>Incidenti e infortuni<textarea data-f="incidents" rows="2" placeholder="Nessuno">${esc(d.incidents)}</textarea></label>
@@ -252,18 +269,22 @@ function renderFSum() {
   const x = progress(p, p.days.indexOf(d)), lunch = span(d.lunchIn, d.lunchOut), dl = delayMin(d);
   $('#tsum').innerHTML = parts(`<span>Giornata della troupe</span> <b class="notr">${dur(span(d.call, d.wrap))}</b>`, `<span>Prima del primo ciak</span> <b class="notr">${dur(span(d.call, d.first))}</b>`, lunch != null ? `<span>Pranzo</span> <b class="notr">${dur(lunch)}</b>` : '', dl ? `<span class="warn">${dl} min di ritardo</span>` : '');
   if (d.plan && $('#plan')) $('#plan').innerHTML = `<span>Previsto da Call Sheet</span> · ` + parts(...PL.filter(([k]) => d.plan[k]).map(([k, l]) => `<span>${l}</span> <b class="notr">${esc(d.plan[k])}</b>${k !== 'cast' && d[k] ? ` <span class="notr">(${dlt(d.plan[k], d[k])})</span>` : ''}`));
+  $$('[data-crh]').forEach(el => { const h = crewH(d.crew[+el.dataset.crh], d, p.std); el.innerHTML = h.work == null ? '' : parts(`<span>Ore lavorate</span> <b class="notr">${dur(h.work)}</b>`, h.ot ? `<span class="warn">Straordinario</span> <b class="notr">${dur(h.ot)}</b>` : ''); });
+  // gli orari lasciati vuoti seguono quelli della giornata anche mentre li scrivi
+  $$('[data-cr]').forEach(el => { const c = d.crew[+el.dataset.cr], k = el.dataset.k; if (el === document.activeElement || c[k] !== '') return; if (k === 'meal') el.placeholder = lunchM(d); else el.value = d[k]; });
   $('#psum').innerHTML = parts(`<span>A oggi</span> <b class="notr">${of(x.scenes, p.totScenes)}</b> <span>scene</span>`, `<b class="notr">${of(fmtE(x.pages), p.totPages && fmtE(p.totPages))}</b> <span>pag.</span>`, `<span>${aheadTxt(x.ahead)}</span>`);
 }
 
 function renderTot() {
-  const p = P(), x = progress(p);
+  const p = P(), x = progress(p), ct = crewTot(p);
   $('#tot').innerHTML = `<div class="stats">${stat(of(x.scenes, p.totScenes), 'scene girate')}${stat(of(fmtE(x.pages), p.totPages && fmtE(p.totPages)), 'pagine girate')}${stat(of(p.days.length, p.totDays), 'giornate')}
       ${stat(aheadTxt(x.ahead), 'rispetto al piano', aheadCls(x.ahead))}${stat(x.setups, 'setup')}${stat(x.takes, 'ciak')}${stat(mss(x.screen), 'minuti di girato utile')}${stat(x.delay, 'minuti di ritardo')}</div>
     ${p.totPages && p.totDays ? `<p class="hint"><span>Il piano chiede</span> <b class="notr">${fmtE(Math.round(p.totPages / p.totDays))}</b> <span>pagine al giorno.</span></p>` : '<p class="hint">Scrivi scene, pagine e giornate totali in Progetto (o importale da Breakdown) per vedere anticipo e ritardo.</p>'}
     <div class="tool"><button data-a="export" class="pri" title="PDF, Excel, Word, CSV, Markdown o JSON">Esporta</button></div>
     ${p.days.length ? `<div class="tw"><table><thead><tr><th>#</th><th>Data</th><th>Convocazione</th><th>Fine troupe</th><th>Scene girate</th><th>Pagine</th><th>A oggi</th><th>Setup</th><th>Ciak</th><th>Ritardi</th><th>Piano</th></tr></thead><tbody>${p.days.map((d, i) => {
       const y = progress(p, i);
-      return `<tr data-a="openday" data-id="${d.id}"><td><b>${i + 1}</b></td><td class="notr">${esc(dateFmt(d.date))}</td><td class="notr">${esc(d.call)}</td><td class="notr">${esc(d.wrap)}</td><td class="notr">${esc(d.shot)}</td><td class="notr">${of(fmtE(d.pgShot), d.pgPlan && fmtE(d.pgPlan))}</td><td class="notr">${fmtE(y.pages)}</td><td class="notr">${esc(d.setups)}</td><td class="notr">${esc(d.takes)}</td><td class="notr">${delayMin(d) || ''}</td><td class="${aheadCls(y.ahead)}">${y.ahead == null ? '—' : `<span class="notr">${Math.abs(y.ahead) < .05 ? '0' : (y.ahead > 0 ? '+' : '−') + num1(Math.abs(y.ahead))}</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
+      return `<tr data-a="openday" data-id="${d.id}"><td><b>${i + 1}</b></td><td class="notr">${esc(dateFmt(d.date))}</td><td class="notr">${esc(d.call)}</td><td class="notr">${esc(d.wrap)}</td><td class="notr">${esc(d.shot)}</td><td class="notr">${of(fmtE(d.pgShot), d.pgPlan && fmtE(d.pgPlan))}</td><td class="notr">${fmtE(y.pages)}</td><td class="notr">${esc(d.setups)}</td><td class="notr">${esc(d.takes)}</td><td class="notr">${delayMin(d) || ''}</td><td class="${aheadCls(y.ahead)}">${y.ahead == null ? '—' : `<span class="notr">${Math.abs(y.ahead) < .05 ? '0' : (y.ahead > 0 ? '+' : '−') + num1(Math.abs(y.ahead))}</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+    ${ct.length ? `<p class="lbl"><span>Troupe</span> · <span>Straordinario oltre ${num1(p.std)} h al giorno, pranzo escluso.</span></p><div class="tw"><table><thead><tr><th>Nome</th><th>Ruolo</th><th>Giornate</th><th>Ore lavorate</th><th>Straordinario</th></tr></thead><tbody>${ct.map(x => `<tr class="notr"><td><b>${esc(x.name)}</b></td><td>${esc(x.role)}</td><td>${x.days}</td><td>${dur(x.work)}</td><td>${x.ot ? dur(x.ot) : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
 }
 
 // ---------- foglio stampato: una giornata in una pagina, carta chiara ----------
@@ -280,6 +301,8 @@ function renderSheet() {
     <section><h2>Avanzamento</h2><div class="grid6">${cell('Scene girate a oggi', v(of(x.scenes, p.totScenes)))}${cell('Pagine girate a oggi', v(of(fmtE(x.pages), p.totPages && fmtE(p.totPages))))}${cell('Rispetto al piano', `<b>${aheadTxt(x.ahead)}</b>`)}${cell('Primo ciak buono', v(d.firstTake))}${cell('Ultimo ciak', v(d.lastTake))}${cell('Minuti di ritardo', v(String(delayMin(d))))}</div></section>
     ${d.cam ? `<section><h2>Camera</h2><div class="grid6">${cell('Card', v(String(d.cam.cards)))}${cell('Clip', v(String(d.cam.clips)))}${cell('Buone', v(String(d.cam.ok)))}${cell('GB', v(d.cam.gb ? num1(d.cam.gb) : ''))}</div>${d.cam.rolls ? `<table><tbody><tr><th>Roll</th><td class="notr">${esc(d.cam.rolls)}</td></tr></tbody></table>` : ''}</section>` : ''}
     ${d.cast.length ? `<section><h2>Cast</h2><table><thead><tr><th>Personaggio</th><th>Attore / attrice</th><th>Convocazione</th><th>Sul set</th><th>Fine</th></tr></thead><tbody>${d.cast.map(c => `<tr class="notr"><td>${esc(c.role)}</td><td>${esc(c.actor)}</td><td>${esc(c.call)}</td><td>${esc(c.set)}</td><td>${esc(c.wrap)}</td></tr>`).join('')}</tbody></table></section>` : ''}
+    ${d.crew.length ? `<section><h2>Troupe</h2><table><thead><tr><th>Nome</th><th>Ruolo</th><th>Convocazione</th><th>Fine</th><th>Pranzo</th><th>Ore lavorate</th><th>Straordinario</th></tr></thead><tbody>${d.crew.map(c => { const t = crewT(c, d), h = crewH(c, d, p.std);
+      return `<tr class="notr"><td>${esc(c.name)}</td><td>${esc(c.role)}</td><td>${esc(t.call)}</td><td>${esc(t.wrap)}</td><td>${dur(t.meal)}</td><td>${dur(h.work)}</td><td>${h.ot ? dur(h.ot) : ''}</td></tr>`; }).join('')}</tbody></table></section>` : ''}
     ${d.delays.length ? `<section><h2>Ritardi</h2><table><tbody>${d.delays.map(r => `<tr class="notr"><td class="n">${esc(r.min)}′</td><td>${esc(r.cause)}</td></tr>`).join('')}</tbody></table></section>` : ''}
     <section class="txt">${[['Incidenti e infortuni', d.incidents || '—'], ['Attrezzatura', d.equip], ['Note generali', d.notes]].filter(r => r[1]).map(([l, t]) => `<div><h2>${l}</h2><p class="notr">${esc(t)}</p></div>`).join('')}</section>
     <footer><div><span>Aiuto regista</span><b class="notr">${esc(p.ad)}</b></div><div><span>Direttore di produzione</span><b class="notr">${esc(p.pm)}</b></div></footer>`;
@@ -296,11 +319,14 @@ function dayRows(p) {
 }
 // orari del cast e ritardi, una riga per voce con la sua giornata
 const castRows = p => [['Giorno', 'Data', 'Personaggio', 'Attore / attrice', 'Convocazione', 'Sul set', 'Fine'].map(tr), ...p.days.flatMap((d, i) => d.cast.map(c => [i + 1, d.date, c.role, c.actor, c.call, c.set, c.wrap]))];
+// ore della troupe, una riga per persona e giornata, e i totali per persona
+const crewRows = p => [['Giorno', 'Data', 'Nome', 'Ruolo', 'Convocazione', 'Fine', 'Pranzo, min', 'Ore lavorate', 'Straordinario, ore'].map(tr), ...p.days.flatMap((d, i) => d.crew.map(c => { const t = crewT(c, d), h = crewH(c, d, p.std); return [i + 1, d.date, c.name, c.role, t.call, t.wrap, t.meal, hr(h.work), hr(h.ot)]; }))];
+const crewTotRows = p => [['Nome', 'Ruolo', 'Giornate', 'Ore lavorate', 'Straordinario, ore'].map(tr), ...crewTot(p).map(x => [x.name, x.role, x.days, hr(x.work), hr(x.ot)])];
 const delayRows = p => [['Giorno', 'Data', 'Minuti', 'Causa'].map(tr), ...p.days.flatMap((d, i) => d.delays.map(x => [i + 1, d.date, nOr(x.min), x.cause]))];
 function openExport() {
   const p = P();
   CinemaExport.open({name:`Report_${p.title}`, title:`Report · ${p.title}`, pdf:A.print,
-    tables:() => [{name:tr('Giornate'), rows:dayRows(p)}, {name:tr('Cast'), rows:castRows(p)}, {name:tr('Ritardi'), rows:delayRows(p)}],
+    tables:() => [{name:tr('Giornate'), rows:dayRows(p)}, {name:tr('Cast'), rows:castRows(p)}, ...(p.days.some(d => d.crew.length) ? [{name:tr('Troupe'), rows:crewRows(p)}, {name:tr('Troupe, totali'), rows:crewTotRows(p)}] : []), {name:tr('Ritardi'), rows:delayRows(p)}],
     extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson({dataset:{id:p.id}})}]});
 }
 
@@ -383,9 +409,9 @@ $('#dlg').addEventListener('change', e => {
   if (e.target.id === 'camsel') camDlg(e.target.value);
 });
 $('#dlg').addEventListener('input', e => {
-  const el = e.target, p = P(); if (!el.dataset.pf) return;
+  const el = e.target, p = P(), std = parseFloat(el.value.replace(',', '.')); if (!el.dataset.pf || (el.dataset.pf === 'std' && !(std >= 1 && std <= 24))) return;
   snap();
-  p[el.dataset.pf] = el.dataset.pf === 'totPages' ? (parseE(el.value) ?? p.totPages) : /^tot/.test(el.dataset.pf) ? Math.max(0, +el.value || 0) : el.value;
+  p[el.dataset.pf] = el.dataset.pf === 'std' ? std : el.dataset.pf === 'totPages' ? (parseE(el.value) ?? p.totPages) : /^tot/.test(el.dataset.pf) ? Math.max(0, +el.value || 0) : el.value;
   save(); $('#ttl').textContent = p.title;
 });
 $('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'np_t') { e.preventDefault(); A.create(); } });
@@ -393,11 +419,12 @@ $('#dlg').addEventListener('close', () => { if (document.body.dataset.screen ===
 
 // campi del rapporto: si salva a ogni tasto, si ridisegnano solo i conti
 $('#form').addEventListener('input', e => {
-  const el = e.target, d = D(), f = el.dataset.f; if (!d || !(f || el.dataset.c || el.dataset.dl)) return;
+  const el = e.target, d = D(), f = el.dataset.f; if (!d || !(f || el.dataset.c || el.dataset.dl || el.dataset.cr)) return;
   const pg = f === 'pgPlan' || f === 'pgShot' ? parseE(el.value) : 0; if (pg == null) return;
   snap();
   if (f) d[f] = /^pg/.test(f) ? pg : el.value;
   else if (el.dataset.c) d.cast[+el.dataset.c][el.dataset.k] = el.value;
+  else if (el.dataset.cr) d.crew[+el.dataset.cr][el.dataset.k] = el.value;
   else d.delays[+el.dataset.dl][el.dataset.k] = el.value;
   save(); renderFSum();
 });
@@ -423,6 +450,12 @@ const A = {
   daydel: () => { const d = D(); if (!confirm(tr('Eliminare il rapporto di questa giornata?'))) return; S.day = null; mut(p => { p.days = p.days.filter(x => x !== d); }); },
   castadd: () => mut(() => D().cast.push({role:'', actor:'', call:'', set:'', wrap:''})),
   castx: b => mut(() => D().cast.splice(+b.dataset.i, 1)),
+  troupe: () => {
+    const ps = self.Troupe?.forProject(P().title) || []; if (!ps.length) return toast(tr("Nessuna persona nella troupe del progetto: scrivila nell'app Cinema"));
+    let n = 0; mut(() => { const d = D(); ps.forEach(t => { const c = d.crew.find(x => x.pid === t.id); if (c) Object.assign(c, {name:t.name, role:t.role}); else { d.crew.push({pid:t.id, name:t.name, role:t.role, call:'', wrap:'', meal:''}); n++; } }); });
+    toast(tr(`${n} persone aggiunte dalla troupe`));
+  },
+  crewx: b => mut(() => D().crew.splice(+b.dataset.i, 1)),
   deladd: () => { mut(() => D().delays.push({min:'', cause:''})); $$('[data-dl][data-k=min]').at(-1)?.focus(); },
   delx: b => mut(() => D().delays.splice(+b.dataset.i, 1)),
   fromsp: () => { pickFor = document.body.dataset.tab === 'rapporto' && D() ? 'cur' : null; spDlg(); },
@@ -458,6 +491,8 @@ const A = {
     <p class="hint">Servono per i totali a oggi e per sapere se sei in anticipo o in ritardo. Importando da Breakdown si compilano da soli.</p>
     <div class="g2"><label>Aiuto regista<input data-pf="ad" class="notr" value="${esc(p.ad)}" placeholder="Nome e cognome"></label><label>Direttore di produzione<input data-pf="pm" class="notr" value="${esc(p.pm)}" placeholder="Nome e cognome"></label></div>
     <p class="hint">I due nomi firmano il rapporto stampato.</p>
+    <label>Giornata standard, ore<input type="number" min="1" max="24" step="0.5" inputmode="decimal" data-pf="std" value="${p.std}"></label>
+    <p class="hint">Le ore della troupe oltre la giornata standard, pranzo escluso, sono straordinario. Dipende dal contratto: controllala.</p>
     <div class="dbtns"><button data-a="pjson" data-id="${p.id}">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
   pjson: b => { const p = S.projects[b.dataset.id]; download(`Report_${p.title.replace(/[^\w]+/g, '_')}.json`, {app:'report', project:p}); },
   backup: () => download(`Report_backup_${new Date().toLocaleDateString('sv')}.json`, {app:'report', projects:S.projects}),
@@ -521,3 +556,7 @@ console.assert((() => { const x = csDay({date:'2026-01-02', start:'08:00', end:'
   return x.call === '07:30' && x.cast === '08:45' && x.first === '08:50' && x.lunchIn === '13:00' && x.lunchOut === '14:00' && x.wrap === '18:00' && dlt('23:50', '00:05') === '+15′' && dlt('08:00', '07:50') === '−10′' && dlt('08:00', '') === ''; })(), 'report call sheet self-check failed');
 console.assert((() => { const x = camDay({days:[{id:'d', date:'2026-01-02', cams:[{cards:[{roll:'B001', takes:[{ok:true}], dl:{gb:'12,5'}}, {roll:'A002', takes:[{}, {ok:true}], dl:{gb:'30'}}]}]}]}, 'd'), d = newDay(); applyCam(d, x); applyCam(d, x);
   return x.rolls === 'A002, B001' && x.cards === 2 && x.clips === 3 && x.ok === 2 && x.gb === 42.5 && d.cam.clips === 3; })(), 'report camera self-check failed');
+// self-check della troupe: orari vuoti = quelli della giornata, pranzo escluso, straordinario oltre la giornata standard, totali per persona
+console.assert((() => { const d = Object.assign(newDay('2026-01-02'), {call:'07:00', wrap:'19:00', lunchIn:'13:00', lunchOut:'14:00', crew:[{pid:'a', name:'Ada', call:'', wrap:'20:00', meal:''}, {pid:'b', name:'Bo', call:'', wrap:'', meal:'30'}, {pid:'c', name:'Cy', call:'', wrap:'', meal:''}]});
+  const d2 = Object.assign(newDay('2026-01-03'), {crew:[{pid:'a', name:'Ada', call:'22:00', wrap:'09:00', meal:'60'}]}), p = fixP({title:'t', days:[d, d2]}), h = d.crew.map(c => crewH(c, d, 10)), t = crewTot(p);
+  return p.std === 10 && h[0].work === 720 && h[0].ot === 120 && h[1].work === 690 && h[1].ot === 90 && h[2].ot === 60 && t[0].name === 'Ada' && t[0].days === 2 && t[0].ot === 120 && t[0].work === 720 + 600 && hr(90) === 1.5 && crewRows(p).length === 5; })(), 'report troupe self-check failed');

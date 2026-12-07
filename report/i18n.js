@@ -201,6 +201,24 @@ const R = [
 ["Clip", "Clips", "Clips", "Clips", "Clips", "Clips", "片段"],
 ["Buone", "Good", "Buenas", "Bonnes", "Gute", "Bons", "可用"],
 ["Roll", "Rolls", "Rolls", "Rolls", "Rolls", "Rolls", "卷"],
+// ---- troupe: ore di ogni persona (rubrica condivisa dell'app Cinema)
+["Troupe", "Crew", "Equipo", "Équipe", "Crew", "Equipa", "剧组"],
+["Nome", "Name", "Nombre", "Nom", "Name", "Nome", "姓名"],
+["Ruolo", "Role", "Puesto", "Poste", "Position", "Função", "职务"],
+["Pranzo, min", "Lunch, min", "Comida, min", "Repas, min", "Mittag, Min.", "Almoço, min", "午餐（分钟）"],
+["Togli dalla giornata", "Remove from the day", "Quitar de la jornada", "Retirer de la journée", "Aus dem Drehtag entfernen", "Retirar do dia", "从当天移除"],
+["Ore lavorate", "Hours worked", "Horas trabajadas", "Heures travaillées", "Gearbeitete Stunden", "Horas trabalhadas", "工作时长"],
+["Straordinario", "Overtime", "Horas extra", "Heures sup.", "Überstunden", "Horas extra", "加班"],
+["Straordinario, ore", "Overtime, hours", "Horas extra", "Heures sup., heures", "Überstunden, Std.", "Horas extra", "加班（小时）"],
+["Troupe, totali", "Crew, totals", "Equipo, totales", "Équipe, totaux", "Crew, Summen", "Equipa, totais", "剧组汇总"],
+["Importa dalla troupe", "Import from the crew", "Importar del equipo", "Importer depuis l'équipe", "Aus der Crew importieren", "Importar da equipa", "从剧组导入"],
+["Nessuna persona: importa la troupe del progetto, che si scrive nell'app Cinema.", "Nobody yet: import the project's crew, which you fill in in the Cinema app.", "Nadie todavía: importa el equipo del proyecto, que se rellena en la app Cinema.", "Personne pour l'instant : importez l'équipe du projet, qui se remplit dans l'app Cinema.", "Noch niemand: Importiere die Crew des Projekts, die du in der Cinema-App einträgst.", "Ninguém ainda: importa a equipa do projeto, que se preenche na app Cinema.", "还没有人员：导入项目剧组（在 Cinema 应用中填写）。"],
+["Straordinario oltre {0} h al giorno, pranzo escluso. La giornata standard si cambia in Progetto.", "Overtime beyond {0} h a day, lunch excluded. Change the standard day in Project.", "Horas extra más allá de {0} h al día, sin la comida. La jornada estándar se cambia en Proyecto.", "Heures sup. au-delà de {0} h par jour, repas exclu. La journée standard se change dans Projet.", "Überstunden über {0} Std. pro Tag, ohne Mittagspause. Den Standardtag änderst du unter Projekt.", "Horas extra além de {0} h por dia, sem o almoço. O dia padrão muda-se em Projeto.", "每天超过 {0} 小时（不含午餐）计为加班。标准工作日在“项目”中修改。"],
+["Straordinario oltre {0} h al giorno, pranzo escluso.", "Overtime beyond {0} h a day, lunch excluded.", "Horas extra más allá de {0} h al día, sin la comida.", "Heures sup. au-delà de {0} h par jour, repas exclu.", "Überstunden über {0} Std. pro Tag, ohne Mittagspause.", "Horas extra além de {0} h por dia, sem o almoço.", "每天超过 {0} 小时（不含午餐）计为加班。"],
+["Giornata standard, ore", "Standard day, hours", "Jornada estándar, horas", "Journée standard, heures", "Standardtag, Stunden", "Dia padrão, horas", "标准工作日（小时）"],
+["Le ore della troupe oltre la giornata standard, pranzo escluso, sono straordinario. Dipende dal contratto: controllala.", "Crew hours beyond the standard day, lunch excluded, are overtime. It depends on the contract: check it.", "Las horas del equipo más allá de la jornada estándar, sin la comida, son horas extra. Depende del contrato: compruébala.", "Les heures de l'équipe au-delà de la journée standard, repas exclu, sont des heures sup. Cela dépend du contrat : vérifiez-la.", "Crew-Stunden über den Standardtag hinaus, ohne Mittagspause, sind Überstunden. Das hängt vom Vertrag ab: prüfe ihn.", "As horas da equipa além do dia padrão, sem o almoço, são horas extra. Depende do contrato: confirma-o.", "剧组超过标准工作日的时长（不含午餐）计为加班。取决于合同，请核对。"],
+["Nessuna persona nella troupe del progetto: scrivila nell'app Cinema", "No one in the project's crew: add them in the Cinema app", "Nadie en el equipo del proyecto: añádelo en la app Cinema", "Personne dans l'équipe du projet : ajoutez-la dans l'app Cinema", "Niemand in der Crew des Projekts: Trage sie in der Cinema-App ein", "Ninguém na equipa do projeto: adiciona-a na app Cinema", "项目剧组中没有人员：请在 Cinema 应用中添加"],
+["{0} persone aggiunte dalla troupe", "{0} people added from the crew", "{0} personas añadidas del equipo", "{0} personnes ajoutées depuis l'équipe", "{0} Personen aus der Crew hinzugefügt", "{0} pessoas adicionadas da equipa", "已从剧组添加 {0} 人"],
 ];
 const L = {en:{}, es:{}, fr:{}, de:{}, pt:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'de', 'pt', 'zh'].forEach((k, i) => { if (t[i] && (t[i] !== it || /\{\d\}/.test(it))) L[k][it] = t[i]; });

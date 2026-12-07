@@ -464,14 +464,39 @@ const hrs = h => (Math.round(h * 10) / 10).toLocaleString(LOCALE[LANG]);
 // ore oltre la giornata standard tra convocazione e fine, tolto il pranzo; null se il rapporto non ha gli orari
 const otH = (a, b, d, std) => { const w = spanM(a, b); return w == null ? null : Math.max(0, w - (spanM(d.lunchIn, d.lunchOut) || 0) - std * 60) / 60; };
 function repData(rp, std) {
-  const cast = {}, perDay = rp.days.map(d => {
+  const cast = {}, crew = {}, perDay = rp.days.map(d => {
     (d.cast || []).forEach(c => { const k = String(c.role || '').trim().toUpperCase(); if (!k) return; const x = cast[k] ||= {days:0, ot:0}; x.days++; x.ot += otH(c.call, c.wrap, d, std) || 0; });
+    // troupe persona per persona: orari vuoti = quelli della giornata, il pranzo suo o quello della giornata (come in Production Report)
+    (d.crew || []).forEach(c => { const k = c.pid || c.name; if (!k) return; const x = crew[k] ||= {key:k, pid:c.pid || '', name:c.name || '', role:c.role || '', days:0, ot:0};
+      const w = spanM(c.call || d.call, c.wrap || d.wrap), meal = c.meal === '' || c.meal == null ? spanM(d.lunchIn, d.lunchOut) || 0 : num(c.meal);
+      x.days++; x.ot += w == null ? 0 : Math.max(0, w - meal - std * 60) / 60; });
     return {date:d.date, ot:otH(d.call, d.wrap, d, std)};
   });
-  return {days:rp.days.length, perDay, crewOt:perDay.reduce((a, x) => a + (x.ot || 0), 0), cast};
+  // nome, ruolo e tariffe dalla rubrica della troupe (../assets/troupe.js), se la persona c'è ancora
+  Object.values(crew).forEach(x => { const t = x.pid && self.Troupe?.get(x.pid); Object.assign(x, {name:t?.name || x.name, role:t?.role || x.role, rate:t?.rate ?? null, otr:t?.otr ?? null}); });
+  return {days:rp.days.length, perDay, crewOt:perDay.reduce((a, x) => a + (x.ot || 0), 0), cast, crew};
 }
-function fillRep(p, rp, std) {
-  const R = repData(rp, std), r = {act:0, kept:0, nor:0};
+// righe che una persona della troupe può pagare: a giorni, non del cast del Breakdown
+const crewLines = p => p.cats.flatMap(c => c.lines.filter(l => l.unit === 'gg' && !l.src?.startsWith('cast:')).map(l => [l, c]));
+// confronto senza accenti né maiuscole, a parole intere; l'ultima lettera non conta («Elettricista» = «Elettricisti»)
+const stem = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2).map(w => w.length > 4 ? w.slice(0, -1) : w).join(' ');
+const hasW = (a, b) => !!b && (' ' + a + ' ').includes(' ' + b + ' ');
+// persona → id della riga ('' = nessuna): prima la scelta già fatta, poi il nome nella descrizione, poi il ruolo (uguale, contenuto, o che la contiene)
+function repMatch(p, R, saved = {}) {
+  const ls = crewLines(p).map(([l]) => [l.id, stem(l.desc)]), m = {};
+  for (const [k, x] of Object.entries(R.crew)) {
+    if (k in saved && (saved[k] === '' || ls.some(([id]) => id === saved[k]))) { m[k] = saved[k]; continue; }
+    const n = stem(x.name), r = stem(x.role);
+    const hit = ls.find(([, d]) => hasW(d, n)) || ls.find(([, d]) => r && d === r) || ls.find(([, d]) => hasW(d, r)) || ls.find(([, d]) => d.length > 3 && hasW(r, d));
+    m[k] = hit ? hit[0] : '';
+  }
+  return m;
+}
+// map: persona → riga (da repMatch); useRate: persone di cui usare la tariffa della troupe nelle righe che non ne hanno
+function fillRep(p, rp, std, map, useRate = {}) {
+  const R = repData(rp, std), r = {act:0, kept:0, nor:0}, per = {};
+  map ||= repMatch(p, R, p.rep?.id === rp.id ? p.rep.map : undefined);
+  for (const [k, id] of Object.entries(map)) if (id && R.crew[k]) (per[id] ||= []).push(R.crew[k]);
   const set = (l, rd, ot) => {
     l.rd = rd; l.ot = Math.round(ot * 10) / 10;
     if (!num(l.rate)) r.nor++; // senza tariffa lo speso resta vuoto: non si inventa
@@ -480,23 +505,36 @@ function fillRep(p, rp, std) {
   };
   p.cats.forEach(c => c.lines.forEach(l => {
     if (l.unit !== 'gg') return;
-    if (c.k === 'cast' && l.src?.startsWith('cast:')) { const x = R.cast[l.src.slice(5).trim().toUpperCase()]; if (x) set(l, x.days, x.ot); }
+    const xs = per[l.id];
+    if (xs) { // persone abbinate: le loro giornate e i loro straordinari, divisi fra le persone della riga (× persone torna il totale)
+      const m = num(l.mult, 1) || 1, rt = xs.find(x => useRate[x.key] && x.rate), ot = xs.find(x => x.otr);
+      if (rt && !num(l.rate)) l.rate = rt.rate;
+      if (ot && !num(l.otr)) l.otr = ot.otr;
+      set(l, Math.round(sum(xs.map(x => x.days)) / m * 100) / 100, sum(xs.map(x => x.ot)) / m);
+    }
+    else if (c.k === 'cast' && l.src?.startsWith('cast:')) { const x = R.cast[l.src.slice(5).trim().toUpperCase()]; if (x) set(l, x.days, x.ot); }
     else if (c.g === 'btl' && !l.src) set(l, R.days, R.crewOt);
   }));
-  p.rep = {id:rp.id, title:rp.title, days:R.days, std};
+  p.rep = {id:rp.id, title:rp.title, days:R.days, std, map};
   return r;
 }
-let repStd = 10;
+let repStd = 10, repPick = {id:null}; // scelte dell'anteprima: persona → riga, e di chi usare la tariffa
 function repSee(id) {
   const rp = repProjects().find(x => x.id === id); if (!rp) return;
-  const R = repData(rp, repStd), r = fillRep(structuredClone(P()), rp, repStd), dd = iso => iso ? dateFmt(iso + 'T12:00', {weekday:'short', day:'numeric', month:'short'}) : '—';
-  const cast = Object.entries(R.cast);
+  const R = repData(rp, repStd), dd = iso => iso ? dateFmt(iso + 'T12:00', {weekday:'short', day:'numeric', month:'short'}) : '—';
+  if (repPick.id !== id) repPick = {id, map:repMatch(P(), R, P().rep?.id === id ? P().rep.map : undefined), rate:{}};
+  const r = fillRep(structuredClone(P()), rp, repStd, repPick.map, repPick.rate), cast = Object.entries(R.cast), crew = Object.entries(R.crew), ls = crewLines(P()), lineOf = id => ls.find(([l]) => l.id === id)?.[0];
   dialog(`<div class="dh"><h2>Da Production Report</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <p>${parts(`<span class="notr">${esc(rp.title)}</span>`, realDays(R.days))}</p>
     <label>Giornata standard, ore<input id="rp_std" type="number" min="1" max="24" step="0.5" inputmode="decimal" value="${repStd}" data-id="${esc(rp.id)}"></label>
     <p class="hint">Straordinario = ore tra convocazione e fine troupe, pranzo escluso, oltre la giornata standard. La giornata standard dipende dal contratto: controllala.</p>
     <div class="mvl">${R.perDay.map((x, i) => `<div class="pv"><span>Giorno ${i + 1}</span> <small class="notr">${esc(dd(x.date))}</small> <small>${x.ot == null ? 'senza orari' : `<span class="notr">${hrs(x.ot)}</span> h di straordinario`}</small></div>`).join('')}</div>
     ${cast.length ? `<p class="lbl">Cast</p><div class="mvl">${cast.map(([k, x]) => `<div class="pv"><span class="notr">${esc(k)}</span> <small>${parts(realDays(x.days), x.ot ? `<span class="notr">${hrs(x.ot)}</span> h di straordinario` : '')}</small></div>`).join('')}</div>` : ''}
+    ${crew.length ? `<p class="lbl">Troupe</p><div class="mvl">${crew.map(([k, x]) => { const l = lineOf(repPick.map[k]);
+      return `<div class="pv"><span class="notr">${esc(x.name)}</span> <small>${parts(x.role ? `<span class="notr">${esc(x.role)}</span>` : '', realDays(x.days), x.ot ? `<span class="notr">${hrs(x.ot)}</span> h di straordinario` : '')}</small>
+        <label>Riga del budget<select data-rpk="${esc(k)}"><option value="">Nessuna riga</option>${ls.map(([y, c]) => `<option class="notr" value="${y.id}"${y === l ? ' selected' : ''}>${esc(`${c.code} · ${y.desc || '—'}`)}</option>`).join('')}</select></label>
+        ${l && !num(l.rate) && x.rate ? `<label class="rpr"><input type="checkbox" data-rpr="${esc(k)}"${repPick.rate[k] ? ' checked' : ''}> <span>Usa la tariffa della troupe:</span> <b class="notr">${money(x.rate)}</b> <span>al giorno</span></label>` : ''}</div>`; }).join('')}</div>
+      <p class="hint">Le righe abbinate prendono giornate e straordinari di quella persona e, se non l'hanno, la sua tariffa oraria di straordinario dalla troupe. Le altre righe a giorni sotto la linea restano con quelli di tutta la troupe.</p>` : ''}
     <p class="hint">${parts(`${r.act} righe ricevono lo speso: giornate reali × tariffa × persone`, r.kept ? `${r.kept} con lo speso scritto a mano restano come sono` : '', r.nor ? `${r.nor} senza tariffa restano vuote` : '')}</p>
     <p class="hint">Gli straordinari si pagano con la tariffa oraria scritta in ogni riga del Consuntivo («€/h straordinario»): ore × tariffa × persone. Senza tariffa restano in ore.</p>
     <div class="dbtns"><button data-a="rep">Indietro</button><span class="sp"></span><button data-a="close">Annulla</button><button class="pri" data-a="repdo" data-id="${esc(rp.id)}">Applica</button></div>`);
@@ -582,7 +620,12 @@ $('#dlg').addEventListener('input', e => {
   if (f === 'mkt') { swapMkt(p); save(); render(); A.settings(); return; }
   save(); $('#ttl').textContent = p.title;
 });
-$('#dlg').addEventListener('change', e => { if (e.target.id === 'rp_std') { repStd = Math.min(24, Math.max(1, num(e.target.value, 10))); repSee(e.target.dataset.id); } });
+$('#dlg').addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'rp_std') { repStd = Math.min(24, Math.max(1, num(el.value, 10))); repSee(el.dataset.id); }
+  if (el.dataset.rpk != null) { repPick.map[el.dataset.rpk] = el.value; repSee(repPick.id); }
+  if (el.dataset.rpr != null) { repPick.rate[el.dataset.rpr] = el.checked; repSee(repPick.id); }
+});
 $('#dlg').addEventListener('close', () => { if (document.body.dataset.screen === 'proj') render(); });
 $('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'np_t') { e.preventDefault(); A.create(); } });
 
@@ -642,15 +685,15 @@ const A = {
     const n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(), list = repProjects(), t = n(P().title); // stesso titolo = stesso progetto, come assets/progetti.js
     if (!list.length) return dialog(`<div class="dh"><h2>Da Production Report</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
       <p>In questo browser non c'è ancora nessun progetto di Production Report. Scrivi lì i rapporti delle giornate, poi torna qui.</p><div class="dbtns"><a class="btn" href="../report/">Apri Production Report</a><button class="pri" data-a="close">Chiudi</button></div>`);
-    repStd = P().rep?.std || repStd;
+    repStd = P().rep?.std || repStd; repPick = {id:null};
     dialog(`<div class="dh"><h2>Da Production Report</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
       <p class="hint">Scegli il progetto. Le righe a giorni del Cast e sotto la linea ricevono lo speso: giornate reali × tariffa. Prima di applicare vedi cosa cambia.</p>
       <div class="mvl">${list.sort((a, b) => (b.upd || 0) - (a.upd || 0)).map(rp => `<button data-a="repsee" data-id="${esc(rp.id)}"${rp.id === P().rep?.id || (!P().rep && n(rp.title) === t) ? ' aria-current="true"' : ''}><span class="notr">${esc(rp.title)}</span> <small>${rp.days.length} giornate reali</small></button>`).join('')}</div>`);
   },
-  repsee: b => repSee(b.dataset.id),
+  repsee: b => { if (P().rep?.id !== b.dataset.id) repStd = repProjects().find(x => x.id === b.dataset.id)?.std || repStd; repSee(b.dataset.id); }, // la giornata standard scritta nel rapporto
   repdo: b => {
     const rp = repProjects().find(x => x.id === b.dataset.id); if (!rp) return;
-    $('#dlg').close(); let r; mut(p => { r = fillRep(p, rp, repStd); });
+    $('#dlg').close(); let r; mut(p => { r = fillRep(p, rp, repStd, repPick.id === rp.id ? repPick.map : undefined, repPick.rate); });
     toast(tr(`Speso da Production Report: ${r.act} righe`));
   },
   ladd: b => { mut(p => p.cats.find(c => c.id === b.dataset.c).lines.push(line('', 'gg', 1, false, {ed:true}))); $$(`details[data-c="${b.dataset.c}"] .ln .d`).at(-1)?.focus(); },
@@ -761,6 +804,17 @@ console.assert((() => {
   return act0 === 1500 && cam[0].act === 1500 && cam[0].rd === 3 && cam[0].ot === 1 && cam[1].act === 777 && cam[2].act == null && cast[0].act === 2000 && cast[0].rd === 2 && cast[0].ot === 1
     && r.act === 2 && r.kept === 1 && r2.act === 2 && p.rep.days === 3
     && (cam[0].otr = 50, fillRep(p, rp, 10), cam[0].act === 1550) && otCost(cast[0], p) === 0; })(), 'budget production report self-check failed');
+// self-check della troupe dal rapporto: abbinamento per nome o ruolo, giornate e straordinari della persona, €/h dalla troupe, le altre righe con tutta la troupe
+console.assert((() => {
+  const crew = [{pid:'x', name:'Ada Neri', role:'Direttore della fotografia', call:'', wrap:'', meal:''}, {pid:'y', name:'Bo', role:'Elettricista', call:'', wrap:'21:00', meal:''}];
+  const rp = {id:'r2', title:'t', days:[{date:'2026-01-02', call:'07:00', wrap:'19:00', lunchIn:'13:00', lunchOut:'14:00', crew}, {date:'2026-01-03', call:'07:00', wrap:'17:00', crew:[{...crew[1], wrap:''}]}]};
+  const p = fixP({fringe:0, cats:template()}), cam = p.cats.find(c => c.code === 2200).lines, lu = p.cats.find(c => c.code === 2300).lines;
+  Object.assign(cam[0], {rate:500}); Object.assign(cam[1], {rate:300}); Object.assign(lu[1], {rate:200, mult:2}); cam[2].desc = 'Aiuto operatore · Ada Neri';
+  const R = repData(rp, 10), m = repMatch(p, R), auto = m.x === cam[2].id && m.y === lu[1].id; m.x = cam[0].id;
+  const kept = repMatch(p, R, {x:cam[0].id, y:''}), r = fillRep(p, rp, 10, m, {});
+  return auto && kept.x === cam[0].id && kept.y === '' && R.crew.y.days === 2 && R.crew.y.ot === 3 && cam[0].rd === 1 && cam[0].ot === 1 && cam[0].act === 500
+    && lu[1].rd === 1 && lu[1].ot === 1.5 && lu[1].act === 400 && cam[1].rd === 2 && cam[1].ot === 1 && p.rep.map.x === cam[0].id && r.act >= 3
+    && stem('Elettricista') === stem('ELETTRICISTI') && !hasW(stem('Capo elettricista'), stem('Ada')); })(), 'budget troupe self-check failed');
 // self-check delle ricevute: lo speso segue la somma finché non è scritto a mano, prende il posto di quello da Production Report, senza importi torna vuoto
 console.assert((() => {
   const l = {act:null, rc:[{amt:10}, {amt:2.5}, {amt:null}]}, h = {act:99, rc:[{amt:1}]}, r = {act:50, ar:1, rc:[{amt:7}]};
