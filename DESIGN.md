@@ -1,11 +1,15 @@
 ---
 name: Cinema
-description: A dark contact sheet; ten film apps as frames of a bento grid in shoot order, colour only in the app icons.
+description: A warm dark production studio; ten film apps, one colour each, joined by a ribbon of the ten colours and one shared project list.
 colors:
-  case: "#0c0c0d"
-  ink: "#ecebe8"
-  mute: "#9b978f"
-  rule: "#262524"
+  case: "#100f0e"
+  raise: "#1b1a18"
+  raise-2: "#24221f"
+  ink: "#f3efe6"
+  mute: "#a39e94"
+  rule: "#2e2c28"
+  field: "#151413"
+  on-color: "#14110d"
   app-white: "#efebe2"
   app-yellow: "#f2c230"
   app-red: "#e8513a"
@@ -19,27 +23,27 @@ colors:
 typography:
   display:
     fontFamily: "BC, 'Arial Narrow', sans-serif"
-    fontSize: "clamp(64px, 13vw, 132px)"
+    fontSize: "clamp(48px, 9vw, 96px)"
     fontWeight: 700
-    lineHeight: 0.86
+    lineHeight: 0.88
     letterSpacing: "0.01em"
-  headline:
+  section:
+    fontFamily: "BC, 'Arial Narrow', sans-serif"
+    fontSize: "clamp(40px, 7vw, 76px)"
+    fontWeight: 700
+    lineHeight: 0.9
+    letterSpacing: "0.01em"
+  card-title:
+    fontFamily: "BC, 'Arial Narrow', sans-serif"
+    fontSize: "26px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "0.02em"
+  name:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
-    fontSize: "19px"
+    fontSize: "17px"
     fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: "-0.01em"
-  headline-large:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
-    fontSize: "clamp(28px, 3.2vw, 38px)"
-    fontWeight: 600
-    lineHeight: 1.08
-    letterSpacing: "-0.02em"
-  title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
-    fontSize: "clamp(20px, 2.2vw, 24px)"
-    fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: 1.25
   body:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
     fontSize: "17px"
@@ -47,110 +51,153 @@ typography:
     lineHeight: 1.5
   small:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif"
-    fontSize: "14.5px"
+    fontSize: "14px"
     fontWeight: 400
-    lineHeight: 1.4
-  frame-number:
+    lineHeight: 1.35
+  status:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "12px"
+    fontSize: "13px"
     fontWeight: 500
-    lineHeight: 1
-    letterSpacing: "0.06em"
+    lineHeight: 1.3
+    letterSpacing: "0.04em"
 rounded:
-  none: "0px"
-  icon: "10px"
+  card: "16px"
+  small: "10px"
+  pill: "999px"
 spacing:
-  hairline: "1px"
-  cell-pad: "18px 20px 20px"
   page-x: "max(18px, env(safe-area-inset-left))"
-  section: "clamp(48px, 8vw, 96px)"
+  card-pad: "18px 20px"
+  grid-gap: "12px"
+  touch: "44px"
 components:
-  frame-cell:
+  app-card:
+    backgroundColor: "{colors.raise}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "14px 16px"
+  project-card:
+    backgroundColor: "{colors.raise}"
+    textColor: "{colors.ink}"
+    typography: "{typography.card-title}"
+    rounded: "{rounded.card}"
+    padding: "18px 20px 16px"
+  primary-button:
+    backgroundColor: "{colors.app-yellow}"
+    textColor: "{colors.on-color}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+  tab-bar:
     backgroundColor: "{colors.case}"
-    textColor: "{colors.ink}"
-    typography: "{typography.headline}"
-    rounded: "{rounded.none}"
-    padding: "18px 20px 20px"
-  chain-chip:
-    backgroundColor: "{colors.case}"
-    textColor: "{colors.ink}"
-    padding: "5px 10px"
-  app-back-button:
-    textColor: "{colors.ink}"
-    padding: "2px 6px"
+    textColor: "{colors.mute}"
 ---
 
 # Design System: Cinema
 
 ## Overview
 
-**Creative North Star: "The Contact Sheet"**
+**Creative North Star: "The Production Studio"**
 
-The hub is a dark contact sheet: the ten apps are frames printed on one sheet, divided by 1px hairlines, each with its frame number (A001 Breakdown & Stripboard, A002 Budget, A003 Location Scout, A004 Shot List & Storyboard, A005 Call Sheet, A006 Script Supervisor, A007 Camera Report, A008 Continuity, A009 Marker, A010 Production Report) in shoot order. The whole frame is the link. The page is sober and quiet: one big condensed "CINEMA" wordmark, one line under it, the sheet, then a short account of how the apps hand data to each other and to DaVinci Resolve, and how to install them.
+Cinema is ten film apps for the whole crew, in shoot order: Breakdown & Stripboard, Budget, Location Scout, Shot List & Storyboard (Preparazione); Call Sheet, Script Supervisor, Camera Report, Continuity (Set); Production Report, Marker (Post). One project ties them together: created once in the Cinema app, every app finds it.
 
-Colour belongs to the apps, not to the page. It lives in the app icons, the frame numbers, a faint tint of each cell (10% at rest, 14% on big cells, stronger on hover), a 7px dot on the data-chain chips and the hover arrow. Everything else is near-black, off-white and one grey.
-
-The world is set on the hub only. The apps keep their own UIs; the shared pieces are the app colours and the "← CINEMA" back control.
+There are three layers:
+1. **Presentation** (`index.html`): the shop window that explains the apps and leads into the app.
+2. **Cinema app** (`app/`): a standalone app with three bottom tabs. App, Progetti and Progetto.
+3. **The ten apps** (`spoglio/`, `budget/` …): each keeps its own screens and theme. They share the app colours, the "‹ CINEMA" back control, the phone header behaviour (`assets/bar.js`), the language (`cinema-lang`) and the project list (`assets/progetti.js`).
 
 **Key Characteristics:**
-- Flat near-black ground, no texture, no gradients, no shadows.
-- A bento grid drawn as a contact sheet: `gap: 1px` over the rule colour, square cells, no radius.
-- Cell size says how much an app feeds the others: Breakdown and Supervisor 2×2, Shot List two columns, Production Report the full-width band.
-- System sans for names and sentences; BC only for the wordmark; monospace only for frame numbers.
+- Warm near-black ground; surfaces one step lighter; no gradients or glass.
+- The ribbon: a 6px band of the ten app colours in shoot order, at the top of the presentation, the Cinema app and the OG images.
+- Rounded cards (16px) with the app colour as a 4px top or left border.
+- BC (condensed, uppercase) for display, section heads and card titles; system sans for names and prose; monospace for status lines.
+- Yellow is the action colour: primary buttons, the active tab icon, "In uso", status highlights.
 
 ## Colors
 
-- **Case** (#0c0c0d): page and cell ground, `theme-color`.
-- **Ink** (#ecebe8): names, headings, bold facts; also the focus outline and text selection.
-- **Mute** (#9b978f): job lines, prose, labels, frame numbers (about 7:1 on Case).
-- **Rule** (#262524): the sheet's hairlines, section dividers, chip outlines.
-- **App colours** (white #efebe2, yellow #f2c230, red #e8513a, blue #5aa6e8, green #7ccf6a, orange #f08a3a, violet #a98be8, pink #ee7fb0, teal #4fc4b8, grey #b9b4aa): one per app, kept the same in its icon, chip dot, hover tint, OG image and the app's own accent.
+- **Case** (#100f0e): page ground, tab bar, `theme-color`.
+- **Raise** (#1b1a18) and **Raise 2** (#24221f): cards, menus; Raise 2 for hover and open menus.
+- **Ink** (#f3efe6): headings, names, focus outlines.
+- **Mute** (#a39e94): prose, job lines, inactive tabs, meta.
+- **Rule** (#2e2c28): card borders, dividers, the tab bar's top line.
+- **On-colour** (#14110d): text on yellow.
+- **App colours** (white, teal, green, violet, yellow, blue, orange, pink, red, grey): one per app, kept the same in its icon, card border, ribbon segment, OG image and the app's own accent.
 
-**The Colour Belongs to the App Rule.** App colours appear only as an icon, a frame number, a cell tint (a 10–22% mix into Case), a dot or the hover arrow. Never as a solid fill, a heading colour or a section accent.
+**The Colour Belongs to the App Rule.** An app colour appears as its icon, a 4px card border, a ribbon segment or a short status line. Never as a large fill or a body text colour. Yellow is the one exception: it is also the shared action colour.
 
 ## Typography
 
-- **Display** (BC 700, clamp(64px, 13vw, 132px), uppercase): the "CINEMA" wordmark only.
-- **Headline** (sans 600, 19px; 17px under 700px): app names in cells. Big cells clamp(28px, 3.2vw, 38px); the full-width band 22px.
-- **Title** (sans 600, clamp(20px, 2.2vw, 24px)): section heads; 16px for sub-heads.
-- **Body** (sans 400, 17px, 1.5): prose, max 52ch; the lead under the wordmark in Mute with one phrase in Ink 600.
-- **Small** (sans 400, 14.5px, 1.4): job lines; 13.5px for the link row ("Passa i dati a", "Riceve da" in Mute, app names in Ink, comma separated).
-- **Frame number** (mono 500, 12px, 0.06em, tabular, in the app colour): top right of each cell.
+- **Display** (BC 700, clamp(48px, 9vw, 96px), uppercase): page titles ("APP", "PROGETTI", the project title on the Progetto tab, the presentation's h1).
+- **Section** (BC 700, clamp(40px, 7vw, 76px)): presentation section heads; phase heads in the app use BC at clamp(30px, 4vw, 40px).
+- **Card title** (BC 700, 26px): project titles in cards and the "In uso" link.
+- **Name** (sans 600, 17px): app names in app cards.
+- **Body** (sans 400, 17px, 1.5): prose, max about 52ch.
+- **Small** (sans 400, 14px): job lines under app names, project meta.
+- **Status** (mono 500, 13px, 0.04em, uppercase): "Riprese tra 6 giorni", "Giorno 2 di 3", app status on the Progetto tab, counts.
 
 ## Layout
 
-A single column, `max-width: 1080px`, side padding `max(18px, env(safe-area-inset-left))`. Language select top right, wordmark, lead, then the sheet: four columns, cells at least 172px tall, outer 1px border. Under 700px: two columns, cells at least 150px; big cells, Marker and the Production Report band take the full width. Below the sheet, after a hairline, a two-up section (data chain; on-device facts), then the install steps with drawn phones, then the footer.
+Single column, `max-width: 960px` in the app, side padding `max(18px, env(safe-area-inset-left))`. Cards sit in an auto-fill grid (`minmax(min(100%, 280–300px), 1fr)`, 12px gap). Every tap target is at least 44px. The app reserves `104px + safe-area` at the bottom for the tab bar. Checked at 320, 375, 414 and 768px: no horizontal scroll, `overflow-x: clip` on html and body.
 
 ## Logo
-A clapperboard on the near-black rounded square: two sticks in Ink with dark diagonal stripes, the top one open at -13deg, over a slate whose body is a small bento of four app colours (red, yellow, blue, green). Files: `assets/favicon.svg` and `assets/logo.svg` (512, with ground), `assets/logo-mark.svg` (no ground, for dark backgrounds), `assets/apple-touch-icon.png` (180, square, iOS rounds it), `assets/favicon-32.png`.
+A clapperboard on the near-black rounded square: two sticks in Ink with dark diagonal stripes, the top one open at -13deg, over a slate whose body is a small bento of four app colours (red, yellow, blue, green). Files: `assets/favicon.svg` and `assets/logo.svg` (512, with ground), `assets/logo-mark.svg` (no ground, for dark backgrounds), `assets/apple-touch-icon.png` (180), `assets/favicon-32.png`.
 
 ## Pages
-- **Presentation** (`index.html`): wordmark, lead, the primary "Apri l'app" button (Ink fill, Case text, 48px, arrow that shifts 3px on hover), the contact sheet, data chain, install steps.
-- **App home** (`app/`): a bar with "‹ CINEMA" back to the presentation and the language select; "Progetti" (h1) with the shared project list as hairline cells (title, production and dates in Mute, icons of the apps that hold the project, Edit and Delete as quiet text links), an inline form (no modal) for new or edited projects, and "Trovati nelle app" for titles found in the apps; then "Strumenti", all ten tools as equal tinted cells.
+
+### Presentation (`index.html`)
+Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in yellow), h1 "Meno fogli. Più cinema.", lead and the yellow "Apri l'app" button. Then, in order: the before/after comparison ("Di solito" / "Con Cinema App"), the day without copying things over, export formats, one app per department, "Le dieci app" (cards with icon, name, job line in the app colour and description), the on-device facts, install steps with drawn phones, the closing call to action and the credits.
+
+### Cinema app (`app/`)
+- **Top bar**: logo and "CINEMA" on the left; a "⋯" menu on the right with the language, "Presentazione di Cinema" (link to `../`) and "Created by Mario Mele / Noor.studio".
+- **Tab bar** (fixed at the bottom): **App · Progetti · Progetto**. Icon plus label; the active tab has Ink text and a yellow icon. The app always opens on App; the hash (`#app`, `#progetti`, `#progetto`) chooses the tab.
+- **App** (start): h1 "APP", a short intro (ten apps, one per department; a project links them; offline, data on the phone). Then one link card: the project in use ("In uso" + title, goes to Progetto) or, with none, "Nessun progetto aperto" leading to Progetti. Then the ten apps by phase (Preparazione, Set, Post) as app cards with name and job line. They open with no project.
+- **Progetti**: h1 "PROGETTI", the yellow "+ Nuovo progetto" and, while the example does not exist, "Progetto d'esempio". A one-line banner for titles found in the apps, then project cards: the project in use first, then by start date. Projects whose shoot has ended fold into "Conclusi (n)". New and edited projects use an inline form, never a modal. Tapping a card makes it the project in use and opens Progetto.
+- **Progetto**: the project in use. Title in Display, meta line (production, dates, status in yellow), one "do this now" card (Script Supervisor on a shoot day, otherwise the first app not yet opened, Call Sheet before the shoot, Production Report after it), then the apps by phase with their real status read from each app's data. Without a project in use: an empty state with a button to Progetti.
+
+### The ten apps
+Each app keeps its own screens. Its "‹ CINEMA" back control returns to `../app/` (the App tab).
 
 ## Components
 
-### Frame Cell (primary action)
-Top row: app icon (40px, 10px radius; 56px in big cells), frame number pushed right, a 16px arrow in the app colour that fades and slides in on hover/focus. The top row takes the free space so the name and job sit at the bottom of the cell. Apps that pass data on add a row under a hairline naming where it goes. At rest the cell is tinted 10% toward the app colour (14% on big cells); hover raises it to 18–22% (0.2s ease-out); keyboard focus draws a 2px Ink outline inset. Reduced motion removes the transitions.
+### App Card
+Raise card, 16px radius, Rule border with a 4px left border in the app colour, 44px icon (10px radius), name in sans 600 and a job line or status under it, chevron on the right. Hover: Raise 2. Press: 1px down. Focus: 2px outline in the app colour. On the Progetto tab, an app not opened yet for the project has a Rule left border and a dimmed icon.
 
-### Data-Chain Chip
-App short name in sans 500 14px, 1px Rule outline, square, with a 7px dot in the app colour. DaVinci Resolve, outside the set, has a dashed outline and no dot. Joined by stroked SVG arrows or a plus.
+### Project Card
+Raise card with a 4px top border (yellow for the project in use, Rule otherwise). It shows:
+- the title in BC 26px, then "In uso" in mono 11px yellow on the project in use;
+- the status line (mono, yellow) and the production in Mute;
+- a strip of ten 6px segments, lit in the colour of each app that holds the project;
+- the count "n/10" and a chevron.
 
-### Install Steps
-Drawn phones in neutral greys; the spot to tap is an Ink pill with a soft pulsing ring. Step numbers are 22px circles with a 1px Mute ring.
+The whole card picks the project. Modifica and Elimina live in a "⋯" menu (44px round trigger, top right), which closes when you tap outside it or press Esc.
 
-### App Back Button (shared across the apps)
-On each app's home screen, a 24px SVG chevron (`M15 5l-7 7 7 7`, 2.4 stroke) and the word CINEMA in BC caps, linking to `../`. Each app styles the surrounding bar in its own theme.
+### Primary Button
+Yellow pill, On-colour text, 600 weight, at least 44px tall. Secondary buttons are pills with a Rule outline. Only one primary per view.
+
+### Tab Bar
+Fixed to the bottom, Case ground, 1px Rule top line, safe-area padding. Three equal tabs, 54px tall, 24px stroked SVG icons, labels in 12.5px sans 600 on one line.
+
+### App Header (the ten apps, `assets/bar.js`)
+- **Above 700px**: unchanged. The back control, the title, the screen's buttons and the language select sit in one wrapping row.
+- **At 700px and below**, row 1 holds "‹ CINEMA" (or "‹" inside a project), the title (one line, cut with "…"), Undo if the screen has it, and a round 44px "⋯" menu.
+- **Row 2 (phone)**: the screen's primary action (`.pri`), full width. Call Sheet's version select also takes its own full-width row.
+- **The "⋯" menu (phone)** holds the secondary actions of the current screen (Esempio, Importa, Backup, Esporta, Stampa, Impostazioni…) and the language.
+- **How it works**: the script moves the existing elements into the menu rather than copying them, so ids and the apps' click handlers keep working; each moved group keeps its `data-on` screen filter.
+- **Exceptions**: Call Sheet's sheet toolbar keeps its own fixed bottom bar. Script Supervisor keeps its own header.
+
+### App Back Button
+A 22–24px SVG chevron (`M15 5l-7 7 7 7`, 2.4 stroke) and "CINEMA" in BC caps with `assets/logo-mark.svg`. On an app's home screen it goes to `../app/`; inside a project it goes back to the app's home.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** give a new app the next frame number (A011) and one app colour, used only per the colour rule.
-- **Do** keep the sheet in shoot order and size cells by how much the app feeds the others.
-- **Do** keep hairlines at 1px and cells square-cornered.
-- **Do** draw icons and arrows as inline stroked SVG.
+- **Do** give a new app one app colour and its place in shoot order, in `assets/apps.js` (name, colour, icon, job and description in seven languages).
+- **Do** keep every new UI string in all seven languages (it, en, es, fr, de, pt, zh).
+- **Do** bump `V` in an app's `sw.js` whenever its files change, and list new shared files in its cache.
+- **Do** keep tap targets at 44px and check at 320–768px.
+- **Do** use invented example data only; the demo project is "Esempio · I pomodori della nonna".
 
 ### Don't:
-- **Don't** fill cells with solid app colour, round them, or give them shadows, glows or glass.
+- **Don't** fill cards with solid app colour, or add glows, glass or gradients.
 - **Don't** add eyebrows or kickers above headings.
-- **Don't** use BC for anything but the wordmark (and the apps' back button).
+- **Don't** italicise headings; carry emphasis with weight or yellow.
+- **Don't** open the Cinema app inside a project: it starts on the App tab.
+- **Don't** invent metrics or claims in copy.
