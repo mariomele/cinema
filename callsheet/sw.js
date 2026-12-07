@@ -1,5 +1,5 @@
 // offline: tiene in cache i file dell'app; prima la rete, la cache quando manca
-const V = 'callsheet-v24';
+const V = 'callsheet-v25';
 const ASSETS = ['../assets/logo-mark.svg', '../assets/bar.js', './', './index.html', './app.js', './i18n.js', './style.css', './sheet.css', './icon.svg', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', '../assets/bc-600.woff2', '../assets/bc-700.woff2', '../assets/export.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'}))) /* salta la cache HTTP: ogni versione nuova prende i file nuovi */).then(() => self.skipWaiting())); });

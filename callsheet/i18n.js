@@ -366,6 +366,24 @@ const R = [
 ["Nessuna giornata con la data", "No day has a date", "Ninguna jornada tiene fecha", "Aucune journée n'a de date", "没有带日期的拍摄日"],
 ["Inizio riprese", "Shooting starts", "Inicio del rodaje", "Début du tournage", "开拍时间"],
 ["Scene {0}", "Scenes {0}", "Escenas {0}", "Séquences {0}", "第 {0} 场"],
+// emergenza e sicurezza
+["Emergenza e sicurezza", "Emergency & safety", "Emergencias y seguridad", "Urgences et sécurité", "紧急与安全"],
+["Numero di emergenza", "Emergency number", "Número de emergencias", "Numéro d'urgence", "急救电话"],
+["Polizia (facoltativo)", "Police (optional)", "Policía (opcional)", "Police (facultatif)", "警察（可选）"],
+["Vigili del fuoco (facoltativo)", "Fire brigade (optional)", "Bomberos (opcional)", "Pompiers (facultatif)", "消防（可选）"],
+["Ospedale più vicino (pronto soccorso)", "Nearest hospital (A&E / ER)", "Hospital más cercano (urgencias)", "Hôpital le plus proche (urgences)", "最近的医院（急诊）"],
+["Indirizzo dell'ospedale", "Hospital address", "Dirección del hospital", "Adresse de l'hôpital", "医院地址"],
+["Telefono dell'ospedale", "Hospital phone", "Teléfono del hospital", "Téléphone de l'hôpital", "医院电话"],
+["Referente sicurezza sul set", "On-set safety contact", "Responsable de seguridad en el set", "Référent sécurité sur le plateau", "片场安全负责人"],
+["Primo soccorso: addetto e cassetta (dove si trova)", "First aid: person in charge and kit (where it is)", "Primeros auxilios: encargado y botiquín (dónde está)", "Premiers secours : secouriste et trousse (où elle se trouve)", "急救：急救员和急救箱（位置）"],
+["Emergenza", "Emergency", "Emergencias", "Urgences", "紧急电话"],
+["Polizia", "Police", "Policía", "Police", "警察"],
+["Vigili del fuoco", "Fire brigade", "Bomberos", "Pompiers", "消防"],
+["Ospedale più vicino", "Nearest hospital", "Hospital más cercano", "Hôpital le plus proche", "最近的医院"],
+["Sicurezza sul set", "On-set safety", "Seguridad en el set", "Sécurité plateau", "片场安全"],
+["Primo soccorso", "First aid", "Primeros auxilios", "Premiers secours", "急救"],
+["Pronto soccorso", "Emergency department", "Urgencias", "Urgences", "急诊"],
+["Cassetta di pronto soccorso nel furgone di produzione", "First aid kit in the production van", "Botiquín en la furgoneta de producción", "Trousse de secours dans le camion de production", "急救箱在制片车里"],
 ];
 const L = {en:{}, es:{}, fr:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'zh'].forEach((k, i) => { if (t[i] && (t[i] !== it || /\{\d\}/.test(it))) L[k][it] = t[i]; });
@@ -381,3 +399,6 @@ Object.assign(self.L10N.pt, {"Esporta":"Exportar","PDF, Excel, Word, CSV, Markdo
 // calendario
 Object.assign(self.L10N.de, {"Calendario (.ics)":"Kalender (.ics)","Le giornate del foglio nel calendario del telefono":"Die Drehtage der Dispo im Kalender des Telefons","Nessuna giornata con la data":"Kein Drehtag hat ein Datum","Inizio riprese":"Drehbeginn","Scene {0}":"Szenen {0}"});
 Object.assign(self.L10N.pt, {"Calendario (.ics)":"Calendário (.ics)","Le giornate del foglio nel calendario del telefono":"Os dias da folha no calendário do telefone","Nessuna giornata con la data":"Nenhum dia tem data","Inizio riprese":"Início da filmagem","Scene {0}":"Cenas {0}"});
+// emergenza e sicurezza
+Object.assign(self.L10N.de, {"Emergenza e sicurezza":"Notfall & Sicherheit","Numero di emergenza":"Notrufnummer","Polizia (facoltativo)":"Polizei (optional)","Vigili del fuoco (facoltativo)":"Feuerwehr (optional)","Ospedale più vicino (pronto soccorso)":"Nächstes Krankenhaus (Notaufnahme)","Indirizzo dell'ospedale":"Adresse des Krankenhauses","Telefono dell'ospedale":"Telefon des Krankenhauses","Referente sicurezza sul set":"Sicherheitsverantwortliche/r am Set","Primo soccorso: addetto e cassetta (dove si trova)":"Erste Hilfe: Ersthelfer/in und Verbandkasten (wo er ist)","Emergenza":"Notruf","Polizia":"Polizei","Vigili del fuoco":"Feuerwehr","Ospedale più vicino":"Nächstes Krankenhaus","Sicurezza sul set":"Sicherheit am Set","Primo soccorso":"Erste Hilfe","Pronto soccorso":"Notaufnahme","Cassetta di pronto soccorso nel furgone di produzione":"Verbandkasten im Produktionswagen"});
+Object.assign(self.L10N.pt, {"Emergenza e sicurezza":"Emergência e segurança","Numero di emergenza":"Número de emergência","Polizia (facoltativo)":"Polícia (opcional)","Vigili del fuoco (facoltativo)":"Bombeiros (opcional)","Ospedale più vicino (pronto soccorso)":"Hospital mais próximo (urgências)","Indirizzo dell'ospedale":"Morada do hospital","Telefono dell'ospedale":"Telefone do hospital","Referente sicurezza sul set":"Responsável de segurança no set","Primo soccorso: addetto e cassetta (dove si trova)":"Primeiros socorros: responsável e kit (onde está)","Emergenza":"Emergência","Polizia":"Polícia","Vigili del fuoco":"Bombeiros","Ospedale più vicino":"Hospital mais próximo","Sicurezza sul set":"Segurança no set","Primo soccorso":"Primeiros socorros","Pronto soccorso":"Urgências","Cassetta di pronto soccorso nel furgone di produzione":"Kit de primeiros socorros na carrinha de produção"});

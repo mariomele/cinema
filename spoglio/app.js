@@ -109,6 +109,42 @@ function fdxToText(xml) {
     return ty === 'Character' ? '\n' + t.toUpperCase() : /Dialogue|Parenthetical/.test(ty) ? t : '\n' + t;
   }).join('\n');
 }
+// PDF → testo impaginato come il copione: le righe si ricompongono dalla y dei pezzi di testo, il rientro dalla x (in caratteri Courier),
+// una riga vuota dove fra due righe c'è più spazio del normale. Via numeri di pagina, CONTINUED/(MORE) e simili di testate e piedi.
+// pages = [[{str, x, y, w, h}]] come li dà pdf.js (y dal basso)
+const PDF_NOISE = /^(?:\(?(?:CONTINUED|CONTINUES|CONTINUA|SEGUE|MORE|CONT'D|CONT\.)\)?:?(?:\s*\(\d+\))?|(?:PAG(?:E|INA|\.)?\s*)?[-–]?\s*\d{1,4}[A-Z]?\s*[-–]?(?:\s*\/\s*\d+)?\.?)$/i;
+const median = a => { a = a.filter(v => v > 0).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; };
+function pdfText(pages) {
+  const all = pages.flat().filter(i => i.str.trim());
+  if (all.reduce((n, i) => n + i.str.trim().length, 0) < 20 * pages.length) throw new Error('notext'); // una scansione: nessun testo da leggere (niente OCR)
+  const cw = median(all.filter(i => i.str.length > 3).map(i => i.w / i.str.length)) || 7.2, fh = median(all.map(i => i.h)) || 12;
+  const pls = pages.map(items => {
+    const ls = [];
+    items.filter(i => i.str.trim()).sort((a, b) => b.y - a.y || a.x - b.x).forEach(i => {
+      const l = ls.at(-1);
+      if (l && Math.abs(l.y - i.y) < fh * 0.4) l.it.push(i); else ls.push({y:i.y, it:[i]});
+    });
+    return ls.map(l => {
+      l.it.sort((a, b) => a.x - b.x); let s = '', end = null;
+      for (const i of l.it) { const gap = end == null ? 0 : i.x - end; s += (gap > cw * 0.3 ? ' '.repeat(Math.max(1, Math.round(gap / cw))) : '') + i.str; end = i.x + i.w; }
+      return {y:l.y, x:l.it[0].x, s:s.replace(/\s+$/, '')};
+    }).filter(l => !PDF_NOISE.test(l.s.trim().replace(/^\d+[A-Z]?\s+(?=\D)|(?<=\D)\s+\d+[A-Z]?$/g, ''))); // anche «12 CONTINUED: 12»
+  });
+  const left = Math.min(...pls.flat().map(l => l.x));
+  return pls.map(ls => ls.map((l, k) => (k && ls[k - 1].y - l.y > fh * 1.6 ? '\n' : '') + ' '.repeat(Math.max(0, Math.round((l.x - left) / cw))) + l.s).join('\n')).join('\n\n');
+}
+// pdf.js si carica solo qui, al primo PDF (poi resta nella cache del service worker per l'uso offline)
+async function pdfToText(file) {
+  const pdfjs = await import('./vendor/pdfjs/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', location.href).href;
+  const task = pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}), pages = [];
+  try {
+    const doc = await task.promise;
+    for (let n = 1; n <= doc.numPages; n++) pages.push((await (await doc.getPage(n)).getTextContent()).items.filter(i => i.str != null)
+      .map(i => ({str:i.str, x:i.transform[4], y:i.transform[5], w:i.width, h:Math.hypot(i.transform[2], i.transform[3]) || i.height})));
+  } finally { task.destroy(); }
+  return pdfText(pages);
+}
 
 // ---------- stato ----------
 let S;
@@ -239,23 +275,28 @@ function renameEl(k, from, to) {
 }
 
 // ---------- piano di lavorazione ----------
+// attori non disponibili: p.cast[n].off = [{from, to}] in AAAA-MM-GG. Una scena con un loro personaggio in quella data è un avviso, mai un blocco
+const offOn = (p, n, date) => isoDay(date) && (p.cast[n]?.off || []).some(r => isoDay(r.from) && date >= r.from && date <= (r.to > r.from ? r.to : r.from));
+const clash = (p, d, s) => d ? s.el.cast.filter(n => offOn(p, n, d.date)) : [];
+const offTxt = (p, n) => (p.cast[n]?.off || []).filter(r => isoDay(r.from)).map(r => [r.from, r.to > r.from ? r.to : ''].filter(Boolean).map(x => dateFmt(x, {day:'numeric', month:'short'})).join('–')).join(', ');
 function dayStats(p, d) {
   const B = byId(p), sc = d.ids.map(i => B[i]).filter(Boolean), start = mins(d.start || p.start);
   const total = sc.reduce((a, s) => a + est(p, s), 0);
   return {sc, start, end:start + total, total, pages:sc.reduce((a, s) => a + s.pg, 0), cast:castIds(p, sc.flatMap(s => s.el.cast))};
 }
-const strip = (p, s, t) => `<div class="strip k-${kind(s)}" data-id="${s.id}" data-a="scene"><span class="hd" title="Trascina" aria-hidden="true">⠿</span><span class="t">${t || ''}</span><b class="n notr">${esc(s.num)}</b><span class="ie">${esc(s.ie)}</span>
-  <span class="st notr">${esc(s.set)}${s.desc ? `<small>${esc(s.desc)}</small>` : ''}</span><span class="dn">${esc(s.dn)}</span><span class="pg">${fmtE(s.pg)}</span><span class="cs" title="Cast">${esc(castIds(p, s.el.cast))}</span>
-  <button class="mv" data-a="strip" data-id="${s.id}" aria-label="Sposta la scena ${esc(s.num)}">⋯</button></div>`;
+const strip = (p, s, t, d) => { const cx = clash(p, d, s); return `<div class="strip k-${kind(s)}${cx.length ? ' cx' : ''}" data-id="${s.id}" data-a="scene"><span class="hd" title="Trascina" aria-hidden="true">⠿</span><span class="t">${t || ''}</span><b class="n notr">${esc(s.num)}</b><span class="ie">${esc(s.ie)}</span>
+  <span class="st notr">${esc(s.set)}${s.desc ? `<small>${esc(s.desc)}</small>` : ''}</span><span class="dn">${esc(s.dn)}</span><span class="pg">${fmtE(s.pg)}</span><span class="cs" title="${cx.length ? `Non disponibile in questa data: ${esc(castIds(p, cx))}` : 'Cast'}">${cx.length ? '⚠ ' : ''}${esc(castIds(p, s.el.cast))}</span>
+  <button class="mv" data-a="strip" data-id="${s.id}" aria-label="Sposta la scena ${esc(s.num)}">⋯</button></div>`; };
 function renderBoard() {
   const p = P(), B = byId(p);
   const days = p.days.map((d, i) => {
     const x = dayStats(p, d); let t = x.start;
-    const long = x.total > 10 * 60;
+    const long = x.total > 10 * 60, cx = [...new Set(x.sc.flatMap(s => clash(p, d, s)))].sort((a, b) => cid(p, a) - cid(p, b));
     return `<section class="day" data-day="${d.id}"><header class="dhd"><div><h3>Giorno ${i + 1} <small>${esc(dateFmt(d.date))}</small></h3>
-      <p><span>${x.sc.length} scene</span> · <span>${fmtE(x.pages)} pag.</span> · <span class="${long ? 'warn' : ''}" title="${long ? 'Più di 10 ore stimate' : ''}">${hhmm(x.start)}–${hhmm(x.end)} (${dur(x.total)})</span>${x.cast ? ` · <span>cast ${esc(x.cast)}</span>` : ''}${d.note ? ` · <span class="notr">${esc(d.note)}</span>` : ''}</p></div>
+      <p><span>${x.sc.length} scene</span> · <span>${fmtE(x.pages)} pag.</span> · <span class="${long ? 'warn' : ''}" title="${long ? 'Più di 10 ore stimate' : ''}">${hhmm(x.start)}–${hhmm(x.end)} (${dur(x.total)})</span>${x.cast ? ` · <span>cast ${esc(x.cast)}</span>` : ''}${d.note ? ` · <span class="notr">${esc(d.note)}</span>` : ''}</p>
+      ${cx.length ? `<p class="cxw" role="note"><b aria-hidden="true">⚠</b> <span>Non disponibile in questa data</span>: <span class="notr">${cx.map(n => esc(`${cid(p, n)} ${n}${p.cast[n].actor ? ` (${p.cast[n].actor})` : ''}`)).join(', ')}</span></p>` : ''}</div>
       <div class="row"><button data-a="dayedit" data-day="${d.id}">Modifica</button><button data-a="daycs" data-day="${d.id}" title="Crea il foglio di convocazione di questa giornata">Call Sheet</button></div></header>
-      <div class="slist" data-day="${d.id}">${x.sc.map(s => { const h = strip(p, s, hhmm(t)); t += est(p, s); return h; }).join('') || '<p class="drop">Trascina qui le scene</p>'}</div></section>`;
+      <div class="slist" data-day="${d.id}">${x.sc.map(s => { const h = strip(p, s, hhmm(t), d); t += est(p, s); return h; }).join('') || '<p class="drop">Trascina qui le scene</p>'}</div></section>`;
   }).join('');
   const pool = p.pool.map(i => B[i]).filter(Boolean);
   $('#board').innerHTML = (p.days.length ? days : '<div class="empty"><p>Nessuna giornata. Aggiungine una e trascina le scene dentro.</p></div>') +
@@ -315,6 +356,16 @@ function dayDlg(id) {
     <div class="dbtns"><button data-a="daydel" data-day="${id}" class="dl">Elimina giornata</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`);
 }
 
+let curCast = null;
+function offDlg(n) {
+  const p = P(), c = p.cast[n]; curCast = n; c.off ||= [];
+  dialog(`<div class="dh"><h2>Non disponibile</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <p class="hint notr">${esc(`${c.id} ${n}${c.actor ? ` · ${c.actor}` : ''}`)}</p>
+    <p class="hint">Giorni in cui l'attore non può girare. Nel piano le giornate con le sue scene in quelle date si segnano con ⚠, ma puoi spostarle lo stesso.</p>
+    ${c.off.map((r, i) => `<div class="g3 offr"><label>Dal<input type="date" data-of="from" data-i="${i}" value="${esc(r.from)}"></label><label>Al<input type="date" data-of="to" data-i="${i}" value="${esc(r.to)}"></label><button data-a="offdel" data-i="${i}" class="x" aria-label="Togli il periodo">✕</button></div>`).join('')}
+    <div class="dbtns"><button data-a="offadd">+ Periodo</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`);
+}
+
 // ---------- report: day out of days e liste degli elementi ----------
 function renderReport() {
   const p = P(), B = byId(p), dayOf = {};
@@ -336,10 +387,11 @@ function renderReport() {
   };
   $('#rep').innerHTML = `<div class="stats">${stat(p.scenes.length, 'scene')}${stat(fmtE(pages), 'pagine')}${stat(p.days.length, 'giornate')}${stat(`${planned}/${p.scenes.length}`, 'scene in piano')}${stat(p.days.length ? fmtE(Math.round(pages / p.days.length)) : '—', 'pagine al giorno')}${stat(cast.length, 'personaggi')}</div>
     <h3><i style="--c:${CATS[0][2]}"></i>Cast · day out of days</h3>
-    <p class="hint">SW primo giorno di lavoro · W lavoro · WF ultimo giorno · SWF un giorno solo · H in attesa fra due giornate (da pagare o tenere a disposizione). Rinomina un personaggio per unirlo a un altro.</p>
-    ${cast.length ? `<div class="tw"><table class="dood"><thead><tr><th>#</th><th>Personaggio</th><th>Attore / attrice</th><th>Telefono</th><th>Scene</th>${p.days.map((d, i) => `<th title="${esc(dateFmt(d.date))}">${i + 1}</th>`).join('')}<th>Giorni</th></tr></thead><tbody>${cast.map(n => {
+    <p class="hint"><span>SW primo giorno di lavoro · W lavoro · WF ultimo giorno · SWF un giorno solo · H in attesa fra due giornate (da pagare o tenere a disposizione). Rinomina un personaggio per unirlo a un altro.</span> <span>⚠ attore non disponibile in una giornata in cui lavora.</span></p>
+    ${cast.length ? `<div class="tw"><table class="dood"><thead><tr><th>#</th><th>Personaggio</th><th>Attore / attrice</th><th>Telefono</th><th>Non disponibile</th><th>Scene</th>${p.days.map((d, i) => `<th title="${esc(dateFmt(d.date))}">${i + 1}</th>`).join('')}<th>Giorni</th></tr></thead><tbody>${cast.map(n => {
       const w = work(n), c = p.cast[n];
-      return `<tr><td><b>${c.id}</b></td><td><input class="notr" data-ren="cast" data-old="${esc(n)}" value="${esc(n)}" aria-label="Personaggio"></td><td><input class="notr" data-cf="actor" data-n="${esc(n)}" value="${esc(c.actor)}" placeholder="Nome e cognome"></td><td><input class="notr" data-cf="tel" data-n="${esc(n)}" value="${esc(c.tel)}" inputmode="tel" placeholder="Telefono"></td><td>${cnt[n]}</td>${p.days.map((d, i) => { const x = code(w, i); return `<td class="c-${x}">${x}</td>`; }).join('')}<td><b>${w.size}</b></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="hint">Nessun personaggio: aggiungili nella scheda delle scene.</p>'}
+      return `<tr><td><b>${c.id}</b></td><td><input class="notr" data-ren="cast" data-old="${esc(n)}" value="${esc(n)}" aria-label="Personaggio"></td><td><input class="notr" data-cf="actor" data-n="${esc(n)}" value="${esc(c.actor)}" placeholder="Nome e cognome"></td><td><input class="notr" data-cf="tel" data-n="${esc(n)}" value="${esc(c.tel)}" inputmode="tel" placeholder="Telefono"></td><td><button class="offb" data-a="offdlg" data-n="${esc(n)}">${c.off?.length ? `<span class="notr">${esc(offTxt(p, n))}</span>` : '+ Date'}</button></td><td>${cnt[n]}</td>${p.days.map((d, i) => { const x = code(w, i), na = offOn(p, n, d.date);
+        return `<td class="c-${x}${na ? (x.includes('W') ? ' cx' : ' na') : ''}"${na ? ' title="Non disponibile"' : ''}>${na && x.includes('W') ? '⚠' : ''}${x}</td>`; }).join('')}<td><b>${w.size}</b></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="hint">Nessun personaggio: aggiungili nella scheda delle scene.</p>'}
     ${p.scenes.length ? `<h3><i style="--c:#9aa0a6"></i>Set e location <small>${Object.keys(sets).length}</small></h3><div class="tw"><table><thead><tr><th>Location / set</th><th>Scene</th><th>Pagine</th><th>Giornate</th></tr></thead><tbody>${Object.entries(sets).sort((a, b) => natCmp(a[0], b[0])).map(([k, sc]) => `<tr><td class="notr">${esc(k)}</td><td class="notr">${esc(scNums(sc))}</td><td>${fmtE(sc.reduce((a, s) => a + s.pg, 0))}</td><td>${esc(dayNums(sc)) || '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${CATS.slice(1).map(c => elTable(...c)).join('')}`;
 }
@@ -359,8 +411,8 @@ function tables(p = P()) {
     {name:tr('Piano'), rows:[[tr('Giorno'), tr('Data'), tr('Inizio riprese'), tr('Fine riprese'), tr('Scene'), tr('Pagine'), tr('Cast'), tr('Nota della giornata')],
       ...p.days.map((d, i) => { const x = dayStats(p, d); return [i + 1, d.date || '', hhmm(x.start), hhmm(x.end), nums(x.sc), pages(x.sc), x.cast, d.note || '']; }),
       ...(pool.length ? [[tr('Da programmare'), '', '', '', nums(pool), pages(pool), castIds(p, pool.flatMap(s => s.el.cast)), '']] : [])]},
-    {name:tr('Cast'), rows:[['#', tr('Personaggio'), tr('Attore / attrice'), tr('Telefono'), tr('Scene'), tr('Giornate')],
-      ...Object.keys(cnt).sort((a, b) => cid(p, a) - cid(p, b)).map(n => [cid(p, n), n, p.cast[n]?.actor || '', p.cast[n]?.tel || '', cnt[n], days(p.scenes.filter(s => s.el.cast.includes(n)))])]},
+    {name:tr('Cast'), rows:[['#', tr('Personaggio'), tr('Attore / attrice'), tr('Telefono'), tr('Scene'), tr('Giornate'), tr('Non disponibile')],
+      ...Object.keys(cnt).sort((a, b) => cid(p, a) - cid(p, b)).map(n => [cid(p, n), n, p.cast[n]?.actor || '', p.cast[n]?.tel || '', cnt[n], days(p.scenes.filter(s => s.el.cast.includes(n))), offTxt(p, n)])]},
     {name:tr('Set e location'), rows:[[tr('Location / set'), tr('Scene'), tr('Pagine'), tr('Giornate')],
       ...Object.entries(sets).sort((a, b) => natCmp(a[0], b[0])).map(([k, sc]) => [k, nums(sc), pages(sc), days(sc)])]},
   ];
@@ -477,7 +529,8 @@ function example() {
   const t = new Date(); t.setDate(t.getDate() + 7);
   const d1 = t.toLocaleDateString('sv'); t.setDate(t.getDate() + 1); const d2 = t.toLocaleDateString('sv');
   p.days = [{id:uid(), date:d1, start:'08:00', note:'', ids:['1', '3', '6'].map(n => s(n).id)}, {id:uid(), date:d2, start:'06:00', note:'Alba alle 06:40: pronti in campo alle 06:15', ids:['4', '2'].map(n => s(n).id)}];
-  return fixP(p);
+  fixP(p); p.cast['PAPÀ'].off = [{from:d2, to:d2}]; // Papà non c'è il giorno 2: la scena 5 (da programmare) lì darebbe l'avviso
+  return p;
 }
 function newProject(title, text) {
   const t = new Date(); t.setDate(t.getDate() + 1);
@@ -491,8 +544,8 @@ let drawing = false; // mentre il dialogo si ridisegna, il campo che perde il fu
 function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; drawing = true; try { g.innerHTML = `<div class="db">${html}</div>`; } finally { drawing = false; } if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } } // sul telefono la tastiera si apre solo dove serve
 $('#dlg').addEventListener('close', () => { if (curScene) { curScene = null; tidy(P()); save(); } if (document.body.dataset.screen === 'proj') render(); });
 const scriptBox = (n, af) => `<label>Copione<textarea id="scr" rows="9" class="mono"${af ? ' autofocus' : ''} placeholder="1. INT. CUCINA - GIORNO&#10;&#10;La nonna mescola il sugo.&#10;&#10;NONNA ROSA&#10;Hai lavato le mani?"></textarea></label>
-  <div class="dbtns start"><label class="btn">Carica file (.txt, .fountain, .fdx)<input type="file" id="scrf" accept=".txt,.fountain,.fdx,text/plain" hidden></label></div>
-  <p class="hint">Da un PDF: seleziona tutto il testo, copialo e incollalo qui. Ogni intestazione INT./EST. diventa una scena; i nomi in maiuscolo sopra le battute diventano il cast.</p><p id="scrN" class="prog">${n}</p>`;
+  <div class="dbtns start"><label class="btn">Carica file (.pdf, .txt, .fountain, .fdx)<input type="file" id="scrf" accept=".pdf,.txt,.fountain,.fdx,application/pdf,text/plain" hidden></label></div>
+  <p class="hint">Ogni intestazione INT./EST. diventa una scena; i nomi in maiuscolo sopra le battute diventano il cast. Un PDF scansionato non ha testo da leggere: serve il PDF esportato dal programma di scrittura.</p><p id="scrN" class="prog">${n}</p>`;
 $('#dlg').addEventListener('input', e => {
   const el = e.target, s = scene();
   if (el.id === 'scr') { const n = parseScript(el.value).length; $('#scrN').textContent = tr(n ? `${n} scene riconosciute` : 'Nessuna scena riconosciuta finora'); return; }
@@ -508,12 +561,18 @@ $('#dlg').addEventListener('input', e => {
     save();
   }
   if (el.dataset.df) { snap(); const p = P(), d = p.days.find(x => x.id === $('#dlg [data-a=daydel]').dataset.day); d[el.dataset.df] = el.value; if (el.dataset.df === 'date') p.days.sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1); save(); }
+  if (el.dataset.of) { snap(); const r = P().cast[curCast].off[+el.dataset.i]; r[el.dataset.of] = el.value; if (el.dataset.of === 'from' && isoDay(r.from) && !(r.to >= r.from)) $(`#dlg [data-of=to][data-i="${el.dataset.i}"]`).value = r.to = r.from; save(); }
   if (el.dataset.pf) { snap(); const p = P(); p[el.dataset.pf] = el.dataset.pf === 'mpp' ? Math.max(5, +el.value || 60) : el.value; save(); $('#ttl').textContent = p.title; }
 });
 $('#dlg').addEventListener('change', e => {
   const el = e.target;
   if (!drawing && el.closest('.chips') && el.value.trim()) addEl(el.closest('.cat').dataset.cat, el.value);
-  if (el.id === 'scrf' && el.files[0]) { const f = el.files[0]; f.text().then(t => { $('#scr').value = /\.fdx$/i.test(f.name) ? fdxToText(t) : t; $('#scr').dispatchEvent(new Event('input', {bubbles:true})); }); }
+  if (el.id === 'scrf' && el.files[0]) {
+    const f = el.files[0], pdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; el.value = '';
+    if (pdf) $('#scrN').textContent = tr('Lettura del PDF…');
+    (pdf ? pdfToText(f) : f.text().then(t => /\.fdx$/i.test(f.name) ? fdxToText(t) : t)).then(t => { $('#scr').value = t; $('#scr').dispatchEvent(new Event('input', {bubbles:true})); })
+      .catch(err => { const m = tr(err?.message === 'notext' ? 'Questo PDF non ha testo (è una scansione): esporta il PDF dal programma di scrittura o incolla il testo.' : 'PDF non leggibile: prova a esportarlo di nuovo o incolla il testo.'); $('#scrN').textContent = m; toast(m); });
+  }
 });
 $('#dlg').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.tagName === 'TEXTAREA' || e.isComposing) return;
@@ -561,6 +620,9 @@ const A = {
   mvstep: b => { mut(p => { const l = listOf(p, where(p, b.dataset.id)), i = l.indexOf(b.dataset.id), j = i + +b.dataset.d; if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; }); stripDlg(b.dataset.id); },
   addday: () => mut(p => { const last = p.days.at(-1)?.date, t = last ? new Date(last + 'T12:00') : new Date(); t.setDate(t.getDate() + 1); p.days.push({id:uid(), date:t.toLocaleDateString('sv'), start:p.start, note:'', ids:[]}); }),
   dayedit: b => dayDlg(b.dataset.day),
+  offdlg: b => offDlg(b.dataset.n),
+  offadd: () => { const p = P(), d = p.days.find(x => isoDay(x.date))?.date || new Date().toLocaleDateString('sv'); snap(); p.cast[curCast].off.push({from:d, to:d}); save(); offDlg(curCast); $(`#dlg [data-of=from][data-i="${p.cast[curCast].off.length - 1}"]`)?.focus(); },
+  offdel: b => { snap(); P().cast[curCast].off.splice(+b.dataset.i, 1); save(); offDlg(curCast); },
   daydel: b => { $('#dlg').close(); mut(p => { const d = p.days.find(x => x.id === b.dataset.day); p.pool.push(...d.ids); p.days = p.days.filter(x => x !== d); }); toast(tr('Giornata eliminata: le sue scene sono tornate da programmare')); },
   daycs: b => callSheetFrom(P(), [b.dataset.day]),
   allcs: () => { const p = P(); if (!p.days.length) return toast(tr('Aggiungi prima una giornata')); callSheetFrom(p, p.days.map(d => d.id)); },
@@ -627,5 +689,9 @@ console.assert((() => { const sc = parseScript(SAMPLE); return sc.length === 6 &
 console.assert(fmtE(11) === '1 3/8' && fmtE(8) === '1' && fmtE(3) === '3/8' && parseE('1 3/8') === 11 && parseE('3/8') === 3 && parseE('1.5') === 12 && parseE('2') === 16, 'spoglio eighths self-check failed');
 console.assert((() => { const p = example(); return p.pool.length === 1 && p.cast['NONNA ROSA'].id === 1 && dayStats(p, p.days[0]).sc.length === 3 && kind(p.scenes[3]) === 'em'; })(), 'spoglio example self-check failed');
 console.assert(parseScript('SCENA 12A. INT./EST. AUTO – NOTTE\nGUIDO (CONT\'D)\nAndiamo.')[0]?.num === '12A' && parseScript('INT. CAR - NIGHT\n\nJOHN (V.O.)\nGo.')[0].el.cast[0] === 'JOHN', 'spoglio heading self-check failed');
+// indisponibilità: nel piano d'esempio nessun avviso; la scena 5 (Papà) nel giorno 2 sì. PDF: righe, rientri, righe vuote, via numeri di pagina e CONTINUED
+console.assert((() => { const p = example(), [a, b] = p.days, s5 = p.scenes.find(s => s.num === '5'); return p.days.every(d => d.ids.every(i => !clash(p, d, byId(p)[i]).length)) && clash(p, b, s5).join() === 'PAPÀ' && !clash(p, a, s5).length && !offOn(p, 'PAPÀ', ''); })(), 'spoglio availability self-check failed');
+console.assert((() => { const it = (str, x, y) => ({str, x, y, w:str.length * 7.2, h:12}), t = pdfText([[it('2.', 504, 756), it('CONTINUED:', 108, 732), it('1 INT. CASA - NOTTE', 108, 708), it('Piove.', 108, 684), it('ADA', 252, 660), it('Chi', 180, 648), it('è?', 209, 648), it('(MORE)', 252, 600)]]);
+  return t === '1 INT. CASA - NOTTE\n\nPiove.\n\n                    ADA\n          Chi è?' && parseScript(t)[0].el.cast.join() === 'ADA'; })(), 'spoglio pdf self-check failed');
 // export: l'esempio dà 6 scene, 2 giornate più quelle da programmare, 3 personaggi; un progetto vuoto non si rompe
 console.assert((() => { const t = tables(example()), e = tables(fixP({})); return t[0].rows.length === 7 && t[0].rows.every(r => r.length === t[0].rows[0].length) && t[1].rows.length === 4 && t[1].rows[1][4] === '1, 3, 6' && t[2].rows.length === 4 && t[2].rows[1][0] === 1 && e.every(x => x.rows.length === 1); })(), 'spoglio export self-check failed');

@@ -124,6 +124,21 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .cl .otr{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--mute)}
 .cl .otr input{width:96px;min-height:40px;margin:0;text-align:right}
 .cl .otr b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ricevute: chip sulla riga del consuntivo, elenco nel dialogo */
+.rcb{display:flex;margin-top:6px;min-height:44px;padding:6px 14px;border-radius:999px;font-size:13px;color:var(--mute);gap:4px}
+.rcb.on{color:var(--ink);border-color:var(--a)}
+.rcl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rc{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;grid-template-areas:"t f x";gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px}
+.rth{grid-area:t;width:72px;height:72px;padding:0;border-radius:10px;overflow:hidden;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-weight:700;text-decoration:none}
+.rth img{display:block;width:100%;height:100%;object-fit:cover}
+.rth .miss,.rcbig.miss{visibility:hidden}
+.rcf{grid-area:f;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.rcf label{margin:0}.rcf .w{grid-column:1/-1}
+.rcf input{min-height:44px}
+.rc .del{grid-area:x;width:44px;min-height:44px}
+.rcs{font-weight:700;margin:12px 0 0}
+.rcbig{display:block;max-width:100%;max-height:75vh;margin:12px auto 0;border-radius:10px}
+.rcd button,.rcd .btn{min-height:44px}.dbtns label.btn{margin:0;color:var(--ink);font-size:14px}
+@media (max-width:480px){.rc{grid-template-areas:"t . x" "f f f"}}
 .pv{padding:8px 2px;border-bottom:1px solid var(--line)}
 .pv small{color:var(--mute);margin-left:6px}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
@@ -216,6 +231,7 @@ dialog h2{font:700 28px/1 BC,"Arial Narrow",sans-serif;margin:0}
   .stat{border-color:#ccc;padding:6px}
   .stat b{font-size:18px}
   .dtot{border-color:#111}
+  .rcb{display:block;min-height:0;margin:2px 0 0;padding:0;border:0;background:none;font-size:11px;color:#555}
 }
 /* pulsante in alto a sinistra: nella home riporta alla pagina Cinema, altrove torna indietro */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -8,6 +8,37 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const natCmp = (a, b) => String(a).localeCompare(String(b), undefined, {numeric:true});
 const num = (v, d = 0) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : d; };
+const today = () => new Date().toLocaleDateString('sv');
+
+// ---------- ricevute e fatture: file in IndexedDB (il localStorage è troppo piccolo), foto ridotte a 1600 px JPEG, PDF così come sono ----------
+// la riga tiene l.rc = [{id, f:id del file o null, pdf, amt, date, note}]; i file si leggono con l'id, come le foto di Location
+const idb = new Promise((ok, ko) => { const r = indexedDB.open('budget', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const fst = (mode, fn) => idb.then(db => new Promise((ok, ko) => { const t = db.transaction('files', mode), r = fn(t.objectStore('files')); t.oncomplete = () => ok(r.result); t.onerror = () => ko(t.error); }));
+const fPut = (id, b) => fst('readwrite', s => s.put(b, id)), fGet = id => fst('readonly', s => s.get(id));
+const URLS = {};
+const fDel = id => { URL.revokeObjectURL(URLS[id] || ''); delete URLS[id]; return fst('readwrite', s => s.delete(id)).catch(() => {}); };
+async function fillRc(root) {
+  for (const el of $$('[data-rf]', root)) {
+    const id = el.dataset.rf;
+    if (!(id in URLS)) { const b = await fGet(id).catch(() => null); URLS[id] = b ? URL.createObjectURL(b) : ''; }
+    if (URLS[id]) el[el.tagName === 'IMG' ? 'src' : 'href'] = URLS[id]; else el.classList.add('miss');
+  }
+}
+async function shrink(file) {
+  const bm = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bm.width, bm.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+  c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close?.();
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+}
+const toData = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+const rcFiles = ls => ls.flatMap(l => (l.rc || []).map(r => r.f).filter(Boolean));
+const rcSum = l => Math.round(sum((l.rc || []).map(r => num(r.amt))) * 100) / 100;
+const rcAmt = l => (l.rc || []).some(r => r.amt != null);
+// lo speso segue la somma delle ricevute finché non lo scrivi a mano (rs, come «ar» per Production Report); le ricevute prendono il posto dello speso stimato dal rapporto
+function rcSync(l) {
+  if (l.act != null && !l.ar && !l.rs) return; // scritto a mano: non si tocca
+  if (rcAmt(l)) { l.act = rcSum(l); l.rs = 1; delete l.ar; } else if (l.rs) { l.act = null; delete l.rs; }
+}
 
 // ---------- lingue: l'interfaccia è scritta in italiano; i18n.js traduce ogni testo (o modello con {0}…), come in Call Sheet ----------
 const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
@@ -163,7 +194,9 @@ function fixP(p) {
   p.cats = (Array.isArray(p.cats) ? p.cats : []).map(c => ({...c, id:c.id || uid(), code:num(c.code), g:GROUPS.some(([g]) => g === c.g) ? c.g : 'oth', name:String(c.name ?? ''),
     lines:(Array.isArray(c.lines) ? c.lines : []).map(l => ({...l, id:l.id || uid(), desc:String(l.desc ?? ''), qty:num(l.qty), unit:UNITS.some(([u]) => u === l.unit) ? l.unit : 'forf',
       rate:num(l.rate), mult:num(l.mult, 1), act:l.act == null || l.act === '' ? null : num(l.act),
-      pay:PAYS.some(([k]) => k === l.pay) ? l.pay : l.fr ? 'dip' : 'fat', fr:undefined}))}));
+      pay:PAYS.some(([k]) => k === l.pay) ? l.pay : l.fr ? 'dip' : 'fat', fr:undefined,
+      rc:Array.isArray(l.rc) && l.rc.length ? l.rc.filter(r => r && typeof r === 'object').map(r => ({id:String(r.id || uid()), f:typeof r.f === 'string' && r.f ? r.f : null, pdf:!!r.pdf,
+        amt:r.amt == null || r.amt === '' ? null : num(r.amt), date:/^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : '', note:String(r.note ?? '')})) : undefined}))}));
   sortCats(p); return p;
 }
 const sortCats = p => p.cats.sort((a, b) => GROUPS.findIndex(([g]) => g === a.g) - GROUPS.findIndex(([g]) => g === b.g) || a.code - b.code);
@@ -173,8 +206,10 @@ function save() {
   if (P()) P().upd = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica un backup e togli i progetti vecchi.')); }
 }
-// annulla: istantanee del progetto aperto
+// annulla: istantanee del progetto aperto. Aggiungere o togliere un file di ricevuta svuota la storia (come le foto in Location),
+// così un'istantanea non può mai citare un file già eliminato
 const hist = []; let lastSnap = 0;
+const noUndo = () => { hist.length = 0; $('#undo').disabled = true; };
 function snap() { const t = Date.now(); if (t - lastSnap > 800) { hist.push(JSON.stringify(P())); if (hist.length > 60) hist.shift(); } lastSnap = t; $('#undo').disabled = false; }
 function undo() {
   if (!hist.length) return;
@@ -294,11 +329,53 @@ function renderCons() {
       return `<h3 class="gt3"><span>${gn}</span></h3>` + cs.map(c => { const t = T.cat[c.id]; return `<details class="cat" data-c="${c.id}"${isOpen(c.id) ? ' open' : ''}>
         <summary class="cs"><span class="cd">${c.code}</span><span class="nm notr">${esc(c.name)}</span><span class="n">${money(t.e)}</span><span class="n" data-o="ca:${c.id}">${money(t.a)}</span><b class="n ${t.spent ? vcls(t.e, t.a) : ''}" data-o="cv:${c.id}">${t.spent ? smoney(t.e - t.a) : '—'}</b></summary>
         <div class="cbody"><div class="ch" aria-hidden="true"><span>Descrizione</span><span>Preventivo</span><span>Speso</span><span>Scostamento</span></div>
-        ${c.lines.map(l => `<div class="cl" data-l="${l.id}"><span class="d"><span class="notr">${esc(l.desc) || '—'}</span>${l.rd != null ? `<small>${parts(realDays(l.rd), l.ot ? `<span class="notr">${hrs(l.ot)}</span> h di straordinario` : '')}</small>` : ''}${l.ot ? `<label class="otr"><span>€/h straordinario</span><input type="number" inputmode="decimal" step="any" min="0" data-k="otr" value="${l.otr ?? ''}" placeholder="—"><b data-o="lo:${l.id}">${money(otCost(l, p))}</b></label>` : ''}</span><span class="e">${money(cost(l, p))}</span>
+        ${c.lines.map(l => `<div class="cl" data-l="${l.id}"><span class="d"><span class="notr">${esc(l.desc) || '—'}</span>${l.rd != null ? `<small>${parts(realDays(l.rd), l.ot ? `<span class="notr">${hrs(l.ot)}</span> h di straordinario` : '')}</small>` : ''}${l.ot ? `<label class="otr"><span>€/h straordinario</span><input type="number" inputmode="decimal" step="any" min="0" data-k="otr" value="${l.otr ?? ''}" placeholder="—"><b data-o="lo:${l.id}">${money(otCost(l, p))}</b></label>` : ''}${rcChip(l)}</span><span class="e">${money(cost(l, p))}</span>
           <input class="a" type="number" inputmode="decimal" step="any" data-k="act" value="${l.act ?? ''}" placeholder="—" aria-label="Speso">
           <b class="v ${l.act != null ? vcls(cost(l, p), acost(l, p)) : ''}" data-o="lv:${l.id}">${l.act != null ? smoney(cost(l, p) - acost(l, p)) : '—'}</b></div>`).join('')}</div></details>`; }).join('');
     }).join('');
 }
+
+// ricevute della riga: il chip apre il dialogo con miniature, importo, data, nota
+const rcN = n => n === 1 ? '1 ricevuta' : `${n} ricevute`;
+const rcChip = l => { const n = (l.rc || []).length;
+  return `<button class="rcb${n ? ' on' : ' np'}" data-a="rc" data-l="${l.id}" title="Ricevute e fatture">${n ? parts(rcN(n), rcAmt(l) ? money(rcSum(l)) : '') : '<span>+ Ricevuta</span>'}</button>`; };
+const rcFoot = l => { const off = rcAmt(l) && !l.rs && Math.abs(num(l.act) - rcSum(l)) > 0.005;
+  return (l.rc || []).length ? `<p class="rcs">${parts(`Somma ${money(rcSum(l))}`, l.rs ? 'lo speso segue le ricevute' : '')}</p>${off ? `<div class="dbtns start"><button data-a="rcuse" data-l="${l.id}">Usa la somma come speso</button></div>` : ''}`
+    : '<p class="hint">Nessuna ricevuta. Scatta una foto o scegli un\'immagine o un PDF.</p>'; };
+function rcDlg(id) {
+  const [l] = findLine(P(), id); if (!l) return;
+  dialog(`<div class="dh"><h2>Ricevute e fatture</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <p class="notr">${esc(l.desc) || '—'}</p>
+    <div class="rcl" data-l="${l.id}">${(l.rc || []).map(r => `<div class="rc" data-r="${r.id}">
+      ${!r.f ? '<span class="rth">—</span>' : r.pdf ? `<a class="rth" data-rf="${r.f}" target="_blank" rel="noopener">PDF</a>` : `<button class="rth" data-a="rcview" data-f="${r.f}" aria-label="Vedi la ricevuta"><img data-rf="${r.f}" alt=""></button>`}
+      <div class="rcf"><label>Importo<input type="number" inputmode="decimal" step="any" data-rk="amt" value="${r.amt ?? ''}" placeholder="—"></label>
+        <label>Data<input type="date" data-rk="date" value="${esc(r.date)}"></label>
+        <label class="w">Fornitore o nota<input class="notr" data-rk="note" value="${esc(r.note)}"></label></div>
+      <button class="del" data-a="rcdel" data-r="${r.id}" aria-label="Elimina la ricevuta">✕</button></div>`).join('')}</div>
+    <div id="rcfoot">${rcFoot(l)}</div>
+    <p class="hint">Importi IVA esclusa, come lo speso. Finché non scrivi lo speso a mano, lo speso della riga è la somma delle ricevute.</p>
+    <div class="dbtns"><label class="btn">Scatta foto<input type="file" accept="image/*" capture="environment" data-rcadd="${l.id}" hidden></label><label class="btn">Scegli file<input type="file" accept="image/*,application/pdf" multiple data-rcadd="${l.id}" hidden></label>
+      <button data-a="rcnew" data-l="${l.id}">+ Solo importo</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`, 'rcd');
+  fillRc($('#dlg'));
+}
+const rcOf = el => { const [l] = findLine(P(), el.closest('[data-l]')?.dataset.l); return [l, l?.rc?.find(x => x.id === el.closest('[data-r]')?.dataset.r)]; };
+$('#dlg').addEventListener('input', e => {
+  const el = e.target, k = el.dataset.rk; if (!k) return;
+  const [l, r] = rcOf(el); if (!r) return;
+  snap(); r[k] = k === 'amt' ? (el.value === '' ? null : num(el.value)) : el.value; rcSync(l); save(); $('#rcfoot').innerHTML = rcFoot(l);
+});
+$('#dlg').addEventListener('change', async e => {
+  const id = e.target.dataset.rcadd; if (!id) return;
+  const fs = [...e.target.files], [l] = findLine(P(), id); e.target.value = ''; if (!fs.length || !l) return;
+  toast(tr('Salvo i file…'));
+  for (const f of fs) {
+    try {
+      const pdf = f.type === 'application/pdf'; if (!pdf && !f.type.startsWith('image/')) throw 0;
+      const fid = uid(); await fPut(fid, pdf ? f : await shrink(f)); (l.rc ||= []).push({id:uid(), f:fid, pdf, amt:null, date:today(), note:''});
+    } catch (err) { toast(tr('Questo file non si legge: prova un JPEG, un PNG o un PDF.')); }
+  }
+  noUndo(); save(); rcDlg(id);
+});
 
 // aggiorna solo i numeri mentre si scrive, così il campo non perde il fuoco
 function paint() {
@@ -332,7 +409,7 @@ function onEdit(e) {
     if (k === 'desc' || k === 'unit' || k === 'pay') l[k] = el.value;
     else if (k === 'act') l.act = el.value === '' ? null : num(el.value);
     else l[k] = k === 'mult' ? num(el.value, el.value === '' ? 1 : 0) : num(el.value);
-    if (k === 'act') delete l.ar; // speso scritto a mano: Production Report non lo riscrive più
+    if (k === 'act') { delete l.ar; delete l.rs; } // speso scritto a mano: né Production Report né le ricevute lo riscrivono più
     if (k === 'otr' && l.ar && l.rd != null && num(l.rate)) { l.act = repAct(l, p); const a = row.querySelector('[data-k="act"]'); if (a) a.value = l.act; } // speso arrivato dal rapporto: si aggiorna con gli straordinari
     if (['qty', 'unit', 'desc'].includes(k)) l.ed = true; // il Breakdown non riscrive più quantità e nome di questa riga
     save(); paint(); return;
@@ -428,12 +505,17 @@ function repSee(id) {
 // ---------- esporta: le tabelle per ../assets/export.js (numeri come numeri, il formato lo fa il modulo) ----------
 const cents = v => Math.round(v * 100) / 100;
 function lineRows(p) {
-  const T = totals(p), rows = [['Gruppo', 'Conto', 'Categoria', 'Descrizione', 'Quantità', 'Unità', 'Tariffa', 'Persone', 'Pagamento', 'Netto a pagare', 'Lordo', 'Contributi', 'Preventivo', 'Speso', 'Scostamento'].map(tr)];
-  p.cats.forEach(c => c.lines.forEach(l => rows.push([tr(grpName(c.g)), c.code, c.name, l.desc, l.qty, tr(UNITS.find(u => u[0] === l.unit)[1]), l.rate, l.mult, tr(PAYS.find(x => x[0] === l.pay)[1]), lnet(l, p) == null ? '' : cents(lnet(l, p)), cents(est(l, p)), cents(est(l, p) * frRate(l, p)), cents(cost(l, p)), l.act != null ? cents(acost(l, p)) : '', l.act != null ? cents(cost(l, p) - acost(l, p)) : ''])));
+  const T = totals(p), rows = [['Gruppo', 'Conto', 'Categoria', 'Descrizione', 'Quantità', 'Unità', 'Tariffa', 'Persone', 'Pagamento', 'Netto a pagare', 'Lordo', 'Contributi', 'Preventivo', 'Speso', 'Scostamento', 'Ricevute', 'Somma ricevute'].map(tr)];
+  p.cats.forEach(c => c.lines.forEach(l => rows.push([tr(grpName(c.g)), c.code, c.name, l.desc, l.qty, tr(UNITS.find(u => u[0] === l.unit)[1]), l.rate, l.mult, tr(PAYS.find(x => x[0] === l.pay)[1]), lnet(l, p) == null ? '' : cents(lnet(l, p)), cents(est(l, p)), cents(est(l, p) * frRate(l, p)), cents(cost(l, p)), l.act != null ? cents(acost(l, p)) : '', l.act != null ? cents(cost(l, p) - acost(l, p)) : '', (l.rc || []).length || '', rcAmt(l) ? rcSum(l) : ''])));
   const L = (lbl, v, a = '') => ['', '', '', lbl, '', '', '', '', '', '', '', '', v, a];
   rows.push([], ['', '', '', tr('Subtotale'), '', '', '', '', '', cents(T.netPay), cents(T.gross), cents(T.fr), cents(T.sub), cents(T.subA)],
     L(tr(`Imprevisti ${p.cont}%`), cents(T.cont)), L(tr('Totale generale'), cents(T.tot), cents(T.totA)), ...extraRows(p, T, r => L(r[0], r[1])), ['', '', '', tr('Valuta'), p.cur]);
   return rows;
+}
+// ricevute: una riga per ricevuta, solo quando ci sono
+function rcRows(p) {
+  const rows = []; p.cats.forEach(c => c.lines.forEach(l => (l.rc || []).forEach(r => rows.push([c.code, c.name, l.desc, r.date, r.amt ?? '', r.note, r.f ? (r.pdf ? 'PDF' : tr('Foto')) : '']))));
+  return rows.length ? {name:tr('Ricevute'), rows:[['Conto', 'Categoria', 'Descrizione', 'Data', 'Importo', 'Fornitore o nota', 'File'].map(tr), ...rows]} : null;
 }
 // markup, netto e ritenute, solo quando ci sono
 const extraRows = (p, T, f) => [p.mk && [tr(`Markup agenzia ${p.mk}%`), cents(T.mk)], p.mk && [tr('Totale al cliente'), cents(T.price)],
@@ -457,7 +539,7 @@ function topRows(p) {
 function exportP() {
   const p = P();
   CinemaExport.open({name:`Budget_${p.title}`, title:`Budget · ${p.title}`, pdf:A.print,
-    tables:() => [{name:tr('Dettaglio'), rows:lineRows(p)}, {name:tr('Top sheet'), rows:topRows(p)}, splitRows(p)].filter(Boolean),
+    tables:() => [{name:tr('Dettaglio'), rows:lineRows(p)}, {name:tr('Top sheet'), rows:topRows(p)}, splitRows(p), rcRows(p)].filter(Boolean),
     extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson()}]});
 }
 
@@ -516,10 +598,12 @@ const A = {
     <p class="hint">Il progetto parte con i conti standard di un film. Le giornate di ripresa e il cast si prendono poi da Breakdown.</p>
     <div class="dbtns"><button data-a="close">Annulla</button><button class="pri" data-a="create">Crea</button></div>`),
   create: () => { const t = $('#np_t').value, c = $('#np_c').value; $('#dlg').close(); newProject(t, c); },
-  pdup: b => { const c = structuredClone(S.projects[b.dataset.id]); c.id = uid(); c.title += ' ' + tr('(copia)'); c.upd = Date.now(); S.projects[c.id] = c; save(); renderHome(); },
-  pdel: b => { const p = S.projects[b.dataset.id]; if (!confirm(tr(`Eliminare «${p.title}»? Non si può annullare.`))) return; delete S.projects[p.id]; if (S.cur === p.id) S.cur = null; save(); renderHome(); },
-  pjson: b => { const p = b?.dataset.id ? S.projects[b.dataset.id] : P(); download(`Budget_${p.title.replace(/[^\w]+/g, '_')}.json`, {app:'budget', project:p}); },
-  backup: () => download(`Budget_backup_${new Date().toLocaleDateString('sv')}.json`, {app:'budget', projects:S.projects}),
+  pdup: async b => { const c = structuredClone(S.projects[b.dataset.id]); c.id = uid();
+    for (const r of c.cats.flatMap(x => x.lines).flatMap(l => l.rc || [])) if (r.f) { const old = r.f; r.f = uid(); await fGet(old).then(x => x && fPut(r.f, x)).catch(() => {}); } // la copia ha i suoi file
+    c.title += ' ' + tr('(copia)'); c.upd = Date.now(); S.projects[c.id] = c; save(); renderHome(); },
+  pdel: b => { const p = S.projects[b.dataset.id]; if (!confirm(tr(`Eliminare «${p.title}»? Non si può annullare.`))) return; rcFiles(p.cats.flatMap(c => c.lines)).forEach(fDel); delete S.projects[p.id]; if (S.cur === p.id) S.cur = null; save(); renderHome(); },
+  pjson: async b => { const p = b?.dataset.id ? S.projects[b.dataset.id] : P(); download(`Budget_${p.title.replace(/[^\w]+/g, '_')}.json`, {app:'budget', project:await withFiles(p)}); },
+  backup: async () => download(`Budget_backup_${new Date().toLocaleDateString('sv')}.json`, {app:'budget', projects:Object.fromEntries(await Promise.all(Object.entries(S.projects).map(async ([k, p]) => [k, await withFiles(p)])))}),
   imp: () => $('#impf').click(),
   settings: () => { const p = P(); dialog(`<div class="dh"><h2>Impostazioni</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Titolo<input data-pf="title" class="notr" value="${esc(p.title)}"></label>
@@ -570,8 +654,17 @@ const A = {
     toast(tr(`Speso da Production Report: ${r.act} righe`));
   },
   ladd: b => { mut(p => p.cats.find(c => c.id === b.dataset.c).lines.push(line('', 'gg', 1, false, {ed:true}))); $$(`details[data-c="${b.dataset.c}"] .ln .d`).at(-1)?.focus(); },
-  ldel: b => mut(p => { const [l, c] = findLine(p, b.dataset.l); c.lines.splice(c.lines.indexOf(l), 1); }),
-  catdel: b => { const c = P().cats.find(x => x.id === b.dataset.c); if (c.lines.length && !confirm(tr(`Eliminare la categoria «${c.name}» e le sue ${c.lines.length} righe?`))) return; mut(p => { p.cats = p.cats.filter(x => x !== c); }); },
+  ldel: b => { const [l] = findLine(P(), b.dataset.l), n = (l.rc || []).length, fl = rcFiles([l]); if (n && !confirm(tr(`Eliminare la riga? Si eliminano anche le ricevute: ${n}.`))) return;
+    mut(p => { const [x, c] = findLine(p, l.id); c.lines.splice(c.lines.indexOf(x), 1); }); if (fl.length) { noUndo(); fl.forEach(fDel); } },
+  catdel: b => { const c = P().cats.find(x => x.id === b.dataset.c), fl = rcFiles(c.lines); if (c.lines.length && !confirm(tr(`Eliminare la categoria «${c.name}» e le sue ${c.lines.length} righe?`))) return; mut(p => { p.cats = p.cats.filter(x => x !== c); }); if (fl.length) { noUndo(); fl.forEach(fDel); } },
+  rc: b => rcDlg(b.dataset.l),
+  rcview: b => { const id = b.closest('[data-l]').dataset.l; dialog(`<div class="dh"><h2>Ricevuta</h2><button class="x" data-a="rc" data-l="${id}" aria-label="Indietro">✕</button></div><img class="rcbig" data-rf="${esc(b.dataset.f)}" alt="">`, 'rcd'); fillRc($('#dlg')); },
+  rcnew: b => { const [l] = findLine(P(), b.dataset.l); snap(); (l.rc ||= []).push({id:uid(), f:null, pdf:false, amt:null, date:today(), note:''}); save(); rcDlg(l.id); $$('#dlg .rc [data-rk="amt"]').at(-1)?.focus(); },
+  rcdel: b => {
+    const [l, r] = rcOf(b); if (!r || !confirm(tr('Eliminare la ricevuta?'))) return;
+    if (!r.f) snap(); l.rc.splice(l.rc.indexOf(r), 1); if (!l.rc.length) delete l.rc; rcSync(l); save(); if (r.f) { noUndo(); fDel(r.f); } rcDlg(l.id);
+  },
+  rcuse: b => { const [l] = findLine(P(), b.dataset.l); snap(); l.act = rcSum(l); l.rs = 1; delete l.ar; save(); rcDlg(l.id); },
   addcat: () => dialog(`<div class="dh"><h2>Nuova categoria</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Nome<input id="nc_n" class="notr" autofocus placeholder="Per esempio: Effetti visivi"></label>
     <label>Gruppo<select id="nc_g">${GROUPS.map(([g, n]) => `<option value="${g}">${n}</option>`).join('')}</select></label>
@@ -587,6 +680,8 @@ const A = {
   undo, print: () => window.print(),
   lang: () => switchLang($('#lang').value)
 };
+// JSON del progetto: i file delle ricevute viaggiano dentro come data URL, come le foto di Location
+const withFiles = async p => { const c = structuredClone(p); for (const l of c.cats.flatMap(x => x.lines)) for (const r of l.rc || []) if (r.f) { const b = await fGet(r.f).catch(() => null); if (b) r.data = await toData(b); } return c; };
 function download(name, obj) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && A[a.dataset.a]) A[a.dataset.a](a, e); });
 $('#lang').addEventListener('change', A.lang);
@@ -598,7 +693,14 @@ $('#impf').addEventListener('change', async e => {
     if (d.app !== 'budget' || !(d.projects || d.project)) throw 0;
     const list = d.projects ? Object.values(d.projects) : [d.project];
     list.forEach(p => { if (!p || !Array.isArray(p.cats)) throw 0; });
-    list.forEach(p => { if (d.project) p.id = uid(); p = fixP(p); S.projects[p.id] = p; });
+    for (let p of list) {
+      if (d.project) p.id = uid();
+      for (const r of p.cats.flatMap(c => Array.isArray(c?.lines) ? c.lines : []).flatMap(l => Array.isArray(l?.rc) ? l.rc : [])) { // id nuovi: due copie non condividono i file
+        if (r && typeof r.data === 'string' && /^data:(image\/[\w.+-]+|application\/pdf);base64,/.test(r.data)) { r.f = uid(); r.pdf = r.data.startsWith('data:application/pdf'); await fPut(r.f, await (await fetch(r.data)).blob()); }
+        if (r) delete r.data;
+      }
+      p = fixP(p); S.projects[p.id] = p;
+    }
     save(); renderHome(); toast(tr(`${list.length} progetti importati`));
   } catch (err) { alert(tr('File non valido: serve un JSON scaricato da Budget.')); }
 });
@@ -659,3 +761,8 @@ console.assert((() => {
   return act0 === 1500 && cam[0].act === 1500 && cam[0].rd === 3 && cam[0].ot === 1 && cam[1].act === 777 && cam[2].act == null && cast[0].act === 2000 && cast[0].rd === 2 && cast[0].ot === 1
     && r.act === 2 && r.kept === 1 && r2.act === 2 && p.rep.days === 3
     && (cam[0].otr = 50, fillRep(p, rp, 10), cam[0].act === 1550) && otCost(cast[0], p) === 0; })(), 'budget production report self-check failed');
+// self-check delle ricevute: lo speso segue la somma finché non è scritto a mano, prende il posto di quello da Production Report, senza importi torna vuoto
+console.assert((() => {
+  const l = {act:null, rc:[{amt:10}, {amt:2.5}, {amt:null}]}, h = {act:99, rc:[{amt:1}]}, r = {act:50, ar:1, rc:[{amt:7}]};
+  rcSync(l); const a = l.act === 12.5 && l.rs === 1; rcSync(h); rcSync(r); l.rc = [{amt:null}]; rcSync(l);
+  return a && h.act === 99 && !h.rs && r.act === 7 && r.rs === 1 && !r.ar && l.act === null && !l.rs; })(), 'budget receipts self-check failed');

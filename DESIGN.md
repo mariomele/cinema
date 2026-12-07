@@ -164,6 +164,12 @@ Data passes between apps by import buttons, never by copying by hand:
 - Production Report → Budget (real days into the actuals; overtime stays in hours).
 - Call Sheet and Breakdown export a calendar file (.ics).
 
+Other shared rules:
+- **Safety on the Call Sheet:** the "Emergenza e sicurezza" box (emergency number, nearest hospital with map link, on-set safety contact, first aid) sits on page 1 right after "Dove", with a fixed red border so it stands out in print. This is the one place where red is used as a frame.
+- **Warnings, never blocks:** when data conflicts (an actor unavailable on a shooting day), the app shows an orange "⚠" line and a red edge on the strip; the move is always allowed.
+- **Files:** photos and receipts live in each app's IndexedDB, photos resized to about 1600px. Adding or deleting a file clears that app's undo history, so undo never points at a deleted file.
+- **Heavy libraries load only when needed** (pdf.js in Breakdown, vendored in `spoglio/vendor/`, loaded when a PDF is picked and cached by the service worker for offline use).
+
  Its "‹ CINEMA" back control returns to `../app/` (the App tab).
 
 ## Components

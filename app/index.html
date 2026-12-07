@@ -359,11 +359,12 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
   // [chiave in localStorage, raccolta]; il titolo è p.title (Call Sheet: p.meta.title). Script Supervisor tiene un array, le altre un oggetto per id
   const SRC = {spoglio: ['spoglio.v1', 'projects'], budget: ['budget.v1', 'projects'], location: ['location.v1', 'projects'], shotlist: ['shotlist.v1', 'projects'], callsheet: ['callsheet.v1', 'sheets'],
     supervisor: ['ciak.v1', 'projects'], camera: ['camera.v1', 'projects'], continuity: ['continuity.v1', 'projects'], marker: ['marker.v1', 'sessions'], report: ['report.v1', 'projects']};
-  // foto in IndexedDB: [database, store, id citati da un progetto]. Location salva Blob, Script Supervisor tiene lì anche l'audio (Blob)
+  // foto in IndexedDB: [database, store, id citati da un progetto]. Location e Budget salvano Blob (Budget: ricevute, foto o PDF), Script Supervisor tiene lì anche l'audio (Blob)
   const PH = {
     location: ['location', 'photos', p => p.locs.flatMap(l => (l.photos || []).map(f => f.id))],
     shotlist: ['shotlist', 'frames', p => p.scenes.flatMap(s => (s.shots || []).map(x => x.frame))],
     continuity: ['continuity-photos', 'p', p => Object.values(p.looks || {}).flatMap(l => (l.ph || []).map(x => x.id))],
+    budget: ['budget', 'files', p => p.cats.flatMap(c => c.lines.flatMap(l => (l.rc || []).map(r => r.f)))],
     supervisor: ['ciak-photos', 'p', p => [...(p.takes || []), ...(p.trash || []), ...(p.scenes || [])].flatMap(x => [...(x.photos || []), ...(x.audio || []).map(m => m.id)]).concat((p.slate?.audio || []).map(m => m.id))],
   };
   const FMT = 'cinema-project', BAD_KEY = new Set(['__proto__', 'constructor', 'prototype']);
@@ -373,7 +374,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
   const phIds = (id, p) => { try { return [...new Set(PH[id][2](p))].filter(k => typeof k === 'string' && k && !BAD_KEY.has(k)); } catch (e) { return []; } };
   // le voci di un'app che appartengono al progetto, come [chiave, voce]
   const pick = (root, id, title) => { const c = root?.[SRC[id][1]]; return c && typeof c === 'object' ? Object.entries(c).filter(([, x]) => same(title)(x)) : []; };
-  // controlla un file importato (confine di fiducia): forma giusta, solo app note, voci col titolo del progetto, foto solo data:image/audio citate dalle voci.
+  // controlla un file importato (confine di fiducia): forma giusta, solo app note, voci col titolo del progetto, foto solo data:image/audio (e PDF delle ricevute di Budget) citate dalle voci.
   // Il contenuto non viene mai eseguito né messo in pagina senza esc. null = file da rifiutare; skip = app presenti ma in forma non valida
   function check(d) {
     if (!plain(d) || d.format !== FMT || d.v !== 1 || !plain(d.project) || typeof d.project.title !== 'string' || !d.project.title.trim() || !plain(d.apps)) return null;
@@ -382,7 +383,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
       if (!Object.hasOwn(SRC, id)) continue;
       if (!Array.isArray(list) || !list.length || !list.every(e => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string' && e[0] && !BAD_KEY.has(e[0]) && plain(e[1]) && same(title)(e[1]))) { skip.push(id); continue; }
       apps[id] = list;
-      if (PH[id] && plain(d.photos) && plain(d.photos[id])) { const want = new Set(list.flatMap(([, x]) => phIds(id, x))); photos[id] = Object.entries(d.photos[id]).filter(([k, u]) => want.has(k) && typeof u === 'string' && /^data:(image|audio)\/[\w.+-]+(;[\w.+-]+=[\w.+-]+)*;base64,/.test(u)); }
+      if (PH[id] && plain(d.photos) && plain(d.photos[id])) { const want = new Set(list.flatMap(([, x]) => phIds(id, x))); photos[id] = Object.entries(d.photos[id]).filter(([k, u]) => want.has(k) && typeof u === 'string' && /^data:((image|audio)\/[\w.+-]+|application\/pdf)(;[\w.+-]+=[\w.+-]+)*;base64,/.test(u)); }
     }
     return Object.keys(apps).length ? {project: {title, prod: s(d.project.prod), start: day(d.project.start), end: day(d.project.end)}, apps, photos, skip} : null;
   }
@@ -529,7 +530,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     if (!fits) out.push(t(45, MB(x.need), MB(x.room)));
     // prima le foto, poi i dati che le citano
     if (fits) for (const [id, l] of Object.entries(x.photos)) if (l.length) try {
-      const vals = []; for (const [k, u] of l) vals.push([k, id === 'location' || u.startsWith('data:audio/') ? await (await fetch(u)).blob() : u]);
+      const vals = []; for (const [k, u] of l) vals.push([k, id === 'location' || id === 'budget' || u.startsWith('data:audio/') ? await (await fetch(u)).blob() : u]);
       await idb(PH[id][0], PH[id][1], 'readwrite', s => vals.forEach(([k, v]) => s.put(v, k)));
     } catch (e) { lost += l.length; }
     const skip = [...x.skip];

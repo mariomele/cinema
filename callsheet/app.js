@@ -68,6 +68,9 @@ const ROLES = [['Regia','regia'],['Aiuto regia','regia'],['1st AD','produzione']
   ['Backstage','backstage'],['Fotografo di scena','backstage'],['Cast','cast'],['Agenzia','agenzia'],['Cliente','agenzia']];
 const SHOTS = {'':'—', CU:'CU · primo piano', ECU:'ECU · dettaglio', MCU:'MCU · primo piano largo', MS:'MS · piano americano', LS:'LS · campo lungo', WS:'WS · totale', OTS:'OTS · quinta', POV:'POV · soggettiva', INS:'Insert', MACRO:'Macro', PACK:'Packshot', DRONE:'Drone'};
 const KINDS = {work:'Lavoro (colore 1)', work2:'Lavoro (colore 2)', brk:'Pausa', wrap:'Wrap'};
+// emergenza e sicurezza, per foglio; numero di emergenza precompilato dalla lingua del foglio (112 in Europa; in Cina 120 è l'ambulanza)
+const SOS = {zh:'120'};
+const safe0 = lg => ({hosp:'', addr:'', tel:'', url:'', sos:SOS[lg] || '112', police:'', fire:'', who:'', role:'', phone:'', aid:''});
 
 let SL = 'it-IT', SD = null; // lingua del foglio in costruzione: locale delle date e dizionario delle etichette
 const T = s => trWith(SD, s);
@@ -98,7 +101,8 @@ function example() {
     set:{show:true, kicker:'Set · cliente · logistica', title:'Località (PR)', photo:'', caption:'Set principale',
       cards:[{title:'Luce & sole', text:'Alba ~07:00 · tramonto ~16:35.', dark:false}, {title:'Come arrivare', text:'**Consigliata:** strada per …', dark:false}],
       clientTitle:'Cliente · …', clientText:'Chi è il cliente.', links:[{label:'Sito ufficiale', sub:'', url:''}],
-      logCards:[{title:'Alloggio', text:'Hotel … · notti …', dark:false}], pins:[{letter:'H', label:'Alloggio', name:'Hotel …', url:''}]}
+      logCards:[{title:'Alloggio', text:'Hotel … · notti …', dark:false}], pins:[{letter:'H', label:'Alloggio', name:'Hotel …', url:''}]},
+    safety:{...safe0('it'), hosp:'Ospedale San Fiorenzo · Pronto soccorso', addr:'Via dei Tigli 12 · Località (PR)', tel:'+39 000 000 0000', who:'Laura Neri', role:'1st AD', phone:'+39 000 000 0001', aid:'Cassetta di pronto soccorso nel furgone di produzione'}
   };
 }
 
@@ -113,13 +117,14 @@ function blank() {
   Object.assign(d.story, {kicker:'', title:'', setting:'', beats:[], characters:[]});
   d.script.text = '';
   Object.assign(d.set, {kicker:'', title:'', caption:'', cards:[], clientTitle:'', clientText:'', links:[], logCards:[], pins:[]});
+  d.safety = safe0('it');
   Object.assign(x, {label:d.days[0].label, date:tomorrow(), tag:'', title:'', subtitle:'', callNote:'', shots:[], notes:[]});
   x.crew.forEach(c => c.who = '');
   d.days = [x];
   return d;
 }
 // testi d'esempio rimasti in un foglio: quelli che il nuovo progetto lascia vuoti, nella lingua del foglio
-const STRUCT = /^(label|kind|dept|role|call|from|to|date|start|end|letter|lang|accent2?|version|n|k|producer|header|time|scene|shot|type|url|photo|tel|email)$/;
+const STRUCT = /^(label|kind|dept|role|call|from|to|date|start|end|letter|lang|accent2?|version|n|k|producer|header|time|scene|shot|type|url|photo|tel|email|sos|police|fire|phone)$/;
 const leaves = (o, f, p = '') => { for (const [k, v] of Object.entries(o || {})) { const q = p ? p + '.' + k : k; v && typeof v === 'object' ? leaves(v, f, q) : f(q, k, v); } };
 const exCache = {};
 function exText(d) {
@@ -150,7 +155,10 @@ const PIN = [['letter','Lettera'], ['label','Etichetta'], ['name','Nome / indiri
 const SCHEMA = [
   ['Intestazione', [['meta.title','Titolo'], ['meta.kicker','Sopratitolo copertina'], ['meta.subtitle','Sottotitolo'], ['meta.producer','Logo produzione (il primo «.» prende il colore)'],
     ['meta.header','Testata delle pagine'], ['meta.footer','Piè di copertina'], ['meta.version','Versione','num'], ['meta.lang','Lingua del foglio','sel',Object.fromEntries(LANGS)], ['meta.accent','Colore 1','color'], ['meta.accent2','Colore 2','color']]],
-  ['Dove', [['where.city','Località'], ['where.pins','Punti','list',PIN,{letter:'C',label:'',name:'',url:''},'name']]],
+  ['Dove', [['where.city','Località'], ['where.pins','Punti','list',PIN,{letter:'C',label:'',name:'',url:''},'name'],
+    ['safety','Emergenza e sicurezza','sub'], ['safety.sos','Numero di emergenza','tel'], ['safety.police','Polizia (facoltativo)','tel'], ['safety.fire','Vigili del fuoco (facoltativo)','tel'],
+    ['safety.hosp','Ospedale più vicino (pronto soccorso)'], ['safety.addr',"Indirizzo dell'ospedale"], ['safety.tel',"Telefono dell'ospedale",'tel'], ['safety.url','Link Google Maps (vuoto = cerca il nome)'],
+    ['safety.who','Referente sicurezza sul set','person'], ['safety.role','Ruolo','role'], ['safety.phone','Telefono','tel'], ['safety.aid','Primo soccorso: addetto e cassetta (dove si trova)','area']]],
   ['Contatti', [['contacts','Contatti (in copertina)','list',[['role','Ruolo','role'],['name','Nome','person'],['tel','Telefono','tel'],['email','Email','email']],{role:'',name:'',tel:'',email:''},'name']]],
   ['In breve', [['brief','Righe','list',[['k','Chiave'],['v','Testo','area']],{k:'',v:''},'k']]],
   ['La scena', [['story.show','Mostra pagina','check'], ['story.kicker','Sopratitolo'], ['story.title','Titolo'], ['story.setting','Dove e come','area'],
@@ -180,6 +188,7 @@ if (!st || !st.sheets) { const id = Date.now().toString(36); st = {cur:id, sheet
 // completa i campi mancanti di fogli salvati con versioni precedenti dell'app
 function fix(d) {
   const ex = example();
+  d.safety ||= safe0(d.meta?.lang); // fogli salvati prima del blocco sicurezza: vuoto, non l'ospedale dell'esempio
   for (const k of Object.keys(ex)) d[k] = Array.isArray(ex[k]) ? (d[k] || []) : {...ex[k], ...(d[k] || {})};
   d.days.forEach(x => { for (const k of ['blocks', 'crew', 'shots', 'notes']) x[k] ||= []; });
   return d;
@@ -206,9 +215,24 @@ function cover(d) {
   return {dark:true, h:`<div class="hero"><p class="lbl kick">${esc(d.meta.kicker)}</p><h1>${esc(d.meta.title)}</h1><p class="sub">${esc(d.meta.subtitle)}</p>
   <div class="dcards">${d.days.map(x => `<div class="dc${x.hl ? ' hl' : ''}"><p class="lbl">${esc(x.label)}</p><p class="dd">${day(x.date,{weekday:'short',day:'numeric',month:'short'}).replace(',', '')}</p><p class="hh">${hours(x)}</p><p class="ds">${esc(x.tag)}</p></div>`).join('')}</div></div>
   <div class="sec"><p class="lbl">${T('Dove')}</p><h2>${esc(d.where.city)}</h2>${d.where.pins.map(p => pin(p, d.where.city)).join('')}</div>
+  ${sosBox(d.safety)}
   ${d.brief.length ? `<div class="sec"><p class="lbl">${T('In breve')}</p><div class="brief">${d.brief.map(b => `<div><b>${esc(b.k)}</b>${md(b.v)}</div>`).join('')}</div></div>` : ''}
   ${d.contacts?.length ? `<div class="sec"><p class="lbl">${T('Contatti')}</p><div class="brief">${d.contacts.map(c => `<div><b>${esc(c.role)}</b>${esc(c.name)}${contact(c) ? `<span class="ctc">${contact(c)}</span>` : ''}</div>`).join('')}</div></div>` : ''}
   <p class="ft">${esc(d.meta.footer)}</p>`};
+}
+
+// riquadro emergenza in copertina: campi vuoti nascosti, nessun riquadro se è tutto vuoto
+const telA = n => `<a href="tel:${tel(n)}">${esc(n)}</a>`;
+const sosRows = (s, L, plain = x => x) => [['Emergenza', s?.sos], ['Polizia', s?.police], ['Vigili del fuoco', s?.fire], ['Ospedale più vicino', [s?.hosp, s?.addr, s?.tel].filter(Boolean).join(' · ')],
+  ['Sicurezza sul set', [s?.who, s?.role, s?.phone].filter(Boolean).join(' · ')], ['Primo soccorso', plain(s?.aid || '')]].filter(([, v]) => String(v ?? '').trim()).map(([k, v]) => [L(k), String(v).trim()]);
+function sosBox(s = {}) {
+  if (!sosRows(s, x => x).length) return '';
+  const nums = [['Emergenza', s.sos], ['Polizia', s.police], ['Vigili del fuoco', s.fire]].filter(([, n]) => String(n || '').trim());
+  const r = (k, h) => `<div class="r"><span class="k">${T(k)}</span>${h}</div>`;
+  return `<div class="sec"><div class="sos"><p class="lbl">${T('Emergenza e sicurezza')}</p>${nums.length ? `<div class="nums">${nums.map(([k, n]) => `<a href="tel:${tel(n)}"><span>${T(k)}</span><b>${esc(n)}</b></a>`).join('')}</div>` : ''}
+  ${s.hosp || s.addr ? r('Ospedale più vicino', `<a class="hosp" href="${url(s.url) || esc(maps([s.hosp, s.addr].filter(Boolean).join(' ')))}"><b>${esc(s.hosp)}</b>${s.addr ? `<span>${esc(s.addr)}</span>` : ''}<span class="go">${T('Apri in Google Maps ↗')}</span></a>${s.tel ? telA(s.tel) : ''}`) : s.tel ? r('Ospedale più vicino', telA(s.tel)) : ''}
+  ${s.who || s.role || s.phone ? r('Sicurezza sul set', [esc(s.who), esc(s.role), s.phone && telA(s.phone)].filter(Boolean).join(' · ')) : ''}
+  ${s.aid ? r('Primo soccorso', md(s.aid)) : ''}</div></div>`;
 }
 
 function story(d) {
@@ -312,6 +336,7 @@ function field(f, base) {
     return `<fieldset class="list"><legend>${esc(label)}</legend>${items}<button class="add" data-act="add" data-p="${p}">+ Aggiungi</button>${p === 'set.pins' ? `<div class="dbtns start">${[['H', 'Alloggio'], ['R', 'Ristorante'], ['P', 'Parcheggio']].map(([l, t]) => `<button data-act="addpin" data-p="${p}" data-l="${l}" data-t="${t}">+ ${t}</button>`).join('')}</div>` : ''}${p.endsWith('.crew') ? `<div class="dbtns start"><button data-act="paste" data-p="${p}">Incolla un elenco</button><button data-act="shift" data-p="${p}">Sposta tutte le call</button></div>` : ''}</fieldset>`;
   }
   const id = 'f_' + p.replace(/\./g, '_');
+  if (t === 'sub') return `<h3 class="fsub">${esc(label)}</h3>`;
   if (t === 'check') return `<label class="ck"><input type="checkbox" data-p="${p}" ${v ? 'checked' : ''}> ${esc(label)}</label>`;
   const ph = hint(p) ? ` placeholder="${esc(hint(p))}"` : '', ex = isEx(D(), k, v) ? ' ex' : ''; // suggerimento grigio dall'esempio; «ex» = testo d'esempio rimasto
   if (t === 'script') return `<label for="${id}">${esc(label)}</label><textarea id="${id}" data-p="${p}" rows="16" class="mono${ex}"${ph}>${esc(v)}</textarea>`;
@@ -473,6 +498,7 @@ function tables(src = D()) {
     {name:tr('Dove'), rows:[[tr('Lettera'), tr('Etichetta'), tr('Nome / indirizzo'), tr('URL')], ...[...d.where.pins, ...d.set.pins].map(p => [p.letter, p.label, p.name, p.url])]},
     {name:tr('In breve'), rows:[[tr('Chiave'), tr('Testo')], ...d.brief.map(b => [b.k, plain(b.v)])]},
     {name:tr('Card'), rows:[[tr('Giorno'), tr('Titolo'), tr('Testo')], ...per('notes', n => [n.title, plain(n.text)]), ...[...d.set.cards, ...d.set.logCards].map(n => [tr('Set e logistica'), n.title, plain(n.text)])]},
+    {name:tr('Emergenza e sicurezza'), rows:[[tr('Chiave'), tr('Testo')], ...sosRows(d.safety, tr, plain)]},
   ];
 }
 // ---------- calendario .ics (RFC 5545): ore locali «fluttuanti» (l'app non salva un fuso), testo con escape, righe CRLF piegate a 75 byte ----------
@@ -603,12 +629,13 @@ const acts = {
   // un evento per giornata: call generale → fine, inizio riprese, scene, luogo; nella lingua del foglio
   ics: async () => {
     const src = D(), sd = sheetDict(src), d = localize(src, sd), L = s => trWith(sd, s), plain = s => String(s ?? '').replace(/\*\*/g, '');
-    const place = [d.where.pins.find(p => p.name)?.name, d.where.city].filter(Boolean).join(', ');
+    const place = [d.where.pins.find(p => p.name)?.name, d.where.city].filter(Boolean).join(', '), s = d.safety || {};
+    const sosLine = [s.sos && `${L('Emergenza')} ${s.sos}`, s.hosp && `${L('Ospedale più vicino')}: ${[s.hosp, s.addr, s.tel].filter(Boolean).join(', ')}`].filter(Boolean).join(' · '); // una riga sola: niente note libere
     const evs = d.days.flatMap((x, i) => {
       if (!isoDay(x.date)) return [];
       const shots = x.shots || [], shoot = shots.map(s => s.time).filter(Boolean).sort()[0] || x.blocks?.find(b => b.kind === 'work')?.from || '', sc = [...new Set(shots.map(s => s.scene).filter(Boolean))];
       return [{uid:`${src.pid}-${i}@cinema-callsheet`, date:x.date, from:x.start, to:x.end, summary:[d.meta.title || tr('Senza titolo'), x.label].filter(Boolean).join(' · '), location:place,
-        desc:[[x.start && `${L('Call')} ${x.start}`, shoot && `${L('Inizio riprese')} ${shoot}`, x.end && `${L('Wrap')} ${x.end}`].filter(Boolean).join(' · '), sc.length ? L(`Scene ${sc.join(', ')}`) : '', plain(x.subtitle), plain(x.callNote)].filter(Boolean).join('\n')}];
+        desc:[[x.start && `${L('Call')} ${x.start}`, shoot && `${L('Inizio riprese')} ${shoot}`, x.end && `${L('Wrap')} ${x.end}`].filter(Boolean).join(' · '), sc.length ? L(`Scene ${sc.join(', ')}`) : '', plain(x.subtitle), plain(x.callNote), sosLine].filter(Boolean).join('\n')}];
     });
     if (!evs.length) return toast(tr('Nessuna giornata con la data'));
     const f = new File([ics(evs, 'Call Sheet')], fname('ics'), {type:'text/calendar'});
@@ -645,7 +672,7 @@ function create(title, dates, city) {
   const id = newId(), last = projects()[0]?.[0][1], d = localize(blank());
   const real = last && last.meta.title && !isEx(last, 'title', last.meta.title); // l'ultimo progetto vero, non l'esempio
   for (const k of ['producer', 'footer', 'accent', 'accent2']) if (real && !isEx(last, k, last.meta[k])) d.meta[k] = last.meta[k]; // lo studio resta quello dell'ultimo progetto
-  d.meta.title = d.days[0].title = title.trim(); d.where.city = city.trim(); d.meta.lang = LANG;
+  d.meta.title = d.days[0].title = title.trim(); d.where.city = city.trim(); d.meta.lang = LANG; d.safety.sos = safe0(LANG).sos;
   const x = d.days[0], ds = [...new Set(dates.filter(Boolean))].sort();
   d.days = (ds.length ? ds : [tomorrow()]).map((dt, i) => ({...structuredClone(x), date:dt, hl:!i, label:trWith(sheetDict(d), 'Giorno ' + String(i + 1).padStart(2, '0'))})); d.pid = id; d.upd = Date.now();
   st.sheets[id] = d; use(id); save(); step = 0; go('edit');
@@ -721,7 +748,7 @@ function issues(d) {
       seen[s.time] = 1;
     });
   });
-  const STEP = {meta:0, where:1, contacts:2, brief:3, story:4, script:5, days:6, set:7}, ex = {};
+  const STEP = {meta:0, where:1, safety:1, contacts:2, brief:3, story:4, script:5, days:6, set:7}, ex = {};
   leaves(d, (p, k, v) => { const top = p.split('.')[0], s = STEP[top]; if (s != null && d[top].show !== false && isEx(d, k, v)) ex[s] = (ex[s] || 0) + 1; });
   for (const s in ex) add(Number(s), `Testi d'esempio da sostituire: ${ex[s]}`);
   return out;
@@ -740,6 +767,8 @@ function waText(d) {
   if (d.where.pins.length) L.push('', `*${T('Dove')} · ${d.where.city}*`, ...d.where.pins.map(p => `${p.letter} · ${p.label}: ${p.name}\n${p.url || maps(p.name + ' ' + d.where.city)}`));
   const cs = d.contacts.filter(c => c.name || c.tel);
   if (cs.length) L.push('', `*${T('Contatti')}*`, ...cs.map(c => [c.role, c.name, c.tel].filter(Boolean).join(' · ')));
+  const sf = sosRows(d.safety, T, x => x.replace(/\*\*/g, '')), s = d.safety || {};
+  if (sf.length) L.push('', `*${T('Emergenza e sicurezza')}*`, ...sf.map(([k, v]) => `${k}: ${v}`), ...(s.hosp || s.addr ? [s.url || maps([s.hosp, s.addr].filter(Boolean).join(' '))] : []));
   return L.join('\n').trim();
 }
 document.addEventListener('click', e => { if (!e.target.closest('details.more')) $('details.more')?.removeAttribute('open'); }); // «Altro» si chiude toccando fuori
@@ -791,5 +820,7 @@ console.assert((([r]) => r.role === 'Gaffer' && r.dept === 'elettricisti' && r.w
 console.assert(mapsName('https://www.google.com/maps/place/Trattoria+da+Mario,+Via+Roma+1,+Parma/@44.8,10.3,17z') === 'Trattoria da Mario, Via Roma 1, Parma' && mapsName('https://maps.app.goo.gl/abc') === '', 'callsheet maps self-check failed');
 // nuovo progetto: solo copertina e giornata, nessun testo d'esempio; l'esempio invece li ha
 console.assert((buildHTML(blank(), '').match(/class="pg/g) || []).length === 2 && !issues(blank()).some(([, m]) => m.startsWith('Testi')) && issues(example()).some(([, m]) => m.startsWith('Testi')), 'callsheet blank self-check failed');
+// sicurezza: l'esempio mostra il riquadro, un foglio vecchio prende solo il 112 (nessun ospedale d'esempio), un blocco vuoto non si vede
+console.assert(buildHTML(example(), '').includes('class="sos"') && fix({meta:{}, days:[]}).safety.hosp === '' && fix({meta:{lang:'zh'}, days:[]}).safety.sos === '120' && sosBox({}) === '' && tables(example()).at(-1).rows.length === 5, 'callsheet safety self-check failed');
 // export: il foglio d'esempio dà 2 giornate, 20 convocati con il numero di persone come numero, 3 inquadrature; un foglio vuoto non si rompe
 console.assert((() => { const t = tables(example()), e = tables(fix({days:[]})); return t[0].rows.length === 3 && t[2].rows.length === 21 && t[2].rows.at(-1)[7] === 1 && t[3].rows.length === 4 && t[7].rows.length === 7 && !t[7].rows.some(r => r.join().includes('**')) && e[0].rows.length === 1 && e[2].rows.length === 1; })(), 'callsheet export self-check failed');
