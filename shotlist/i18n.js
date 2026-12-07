@@ -162,6 +162,10 @@ const R = [
 ["{0} progetti importati", "{0} projects imported", "{0} proyectos importados", "{0} projets importés", "{0} Projekte importiert", "{0} projetos importados", "已导入 {0} 个项目"],
 ["File non valido: serve un JSON scaricato da Shot List & Storyboard.", "Invalid file: it must be a JSON downloaded from Shot List & Storyboard.", "Archivo no válido: debe ser un JSON descargado de Shot List & Storyboard.", "Fichier non valide : il faut un JSON téléchargé depuis Shot List & Storyboard.", "Ungültige Datei: es muss ein aus Shot List & Storyboard heruntergeladenes JSON sein.", "Ficheiro inválido: tem de ser um JSON descarregado do Shot List & Storyboard.", "文件无效：需要从 Shot List & Storyboard 下载的 JSON。"],
 ["Memoria del browser piena: scarica un backup e togli i progetti vecchi.", "Browser storage is full: download a backup and remove old projects.", "Memoria del navegador llena: descarga una copia y elimina proyectos antiguos.", "Mémoire du navigateur pleine : télécharge une sauvegarde et supprime les anciens projets.", "Browserspeicher voll: lade ein Backup herunter und entferne alte Projekte.", "Memória do navegador cheia: descarregue um backup e remova projetos antigos.", "浏览器存储已满：请下载备份并删除旧项目。"],
+// ---- annulla
+["Annulla (⌘Z)", "Undo (⌘Z)", "Deshacer (⌘Z)", "Annuler (⌘Z)", "Rückgängig (⌘Z)", "Desfazer (⌘Z)", "撤销 (⌘Z)"],
+["Annulla l’ultima modifica", "Undo the last change", "Deshacer el último cambio", "Annuler la dernière modification", "Letzte Änderung rückgängig machen", "Desfazer a última alteração", "撤销上一次修改"],
+["Modifica annullata", "Change undone", "Cambio deshecho", "Modification annulée", "Änderung rückgängig gemacht", "Alteração desfeita", "已撤销"]
 ];
 const K = ['en', 'es', 'fr', 'de', 'pt', 'zh'], L = Object.fromEntries(K.map(k => [k, {}]));
 for (const [it, ...t] of R) K.forEach((k, i) => { if (t[i] && (t[i] !== it || /\{\d\}/.test(it))) L[k][it] = t[i]; });

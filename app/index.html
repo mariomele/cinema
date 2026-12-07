@@ -201,6 +201,19 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .empty p{margin:0;color:var(--mute);max-width:46ch}
 .btn.pri{text-decoration:none}
 .slate .note{color:var(--mute);margin:12px 0 0;font-size:17px;max-width:52ch}
+/* oggi sul set: le righe della giornata dentro la scheda «da fare adesso»; esporta/importa: pulsanti in fondo e pannello in linea */
+.today .ot{display:block;margin-top:10px;color:var(--ink);font:500 13px/1.5 var(--font-mono);letter-spacing:.02em}
+.today .ot span{display:block;overflow-wrap:anywhere}
+.xfer{display:flex;gap:10px;flex-wrap:wrap;margin-top:48px}
+.xp{margin-top:24px;border:1px solid var(--rule);border-radius:var(--r);background:var(--raise);padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.xp h2{font:700 26px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;margin:0;overflow-wrap:anywhere}
+.xp p{margin:0;color:var(--mute);max-width:60ch}
+.xp .warn{color:var(--t-yellow)}
+.xl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.xl li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:center}
+.xl img{width:32px;height:32px;border-radius:8px;display:block}
+.xl .st{display:block;color:var(--mute);font:500 13px/1.4 var(--font-mono);letter-spacing:.02em}
+.xp .row{display:flex;gap:10px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){.tool:active,.today:active,.btn:active{transform:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -238,6 +251,15 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 {
   // progetti condivisi: elenco unico (assets/progetti.js); qui crearli, rinominarli e vedere in quali app ci sono già
   const IT = ["Progetti", "Un progetto vale per tutte le app: crealo una volta e usa gli strumenti che ti servono.", "Nuovo progetto", "Titolo", "Produzione", "Inizio riprese", "Fine riprese", "Salva", "Annulla", "Modifica", "Elimina", "Togliere «{0}» dall'elenco? I dati dentro le app restano.", "Non ancora usato in nessuna app", "Trovati nelle app", "Aggiungi", "Aggiungi tutti", "Ancora nessun progetto.", "Usato in", "Serve un titolo.", "Memoria piena: non salvato.", "Apri {0}", "Strumenti", "Lingua", "Cinema · I tuoi progetti", "Strumenti per «{0}»", "In uso", "Progetto d'esempio", "Preparo l'esempio…", "Altre azioni", "Conclusi", "Progetto", "App", "Presentazione di Cinema", "Menu", "Nessun progetto aperto", "Scegli un progetto dall'elenco o creane uno: tutte le app lo useranno.", "Le dieci app, una per reparto. Si aprono anche senza un progetto.", "Dieci app per il set, una per reparto, dal copione al montaggio. Un progetto le collega: crealo in Progetti e ogni app lo ritrova. Funzionano anche offline e i dati restano sul telefono."], PT = {"en": ["Projects", "One project works across all the apps: create it once and use the tools you need.", "New project", "Title", "Production", "Shoot start", "Shoot end", "Save", "Cancel", "Edit", "Delete", "Remove “{0}” from the list? The data inside the apps stays.", "Not used in any app yet", "Found in the apps", "Add", "Add all", "No projects yet.", "Used in", "A title is needed.", "Storage full: not saved.", "Open {0}", "Tools", "Language", "Cinema · Your projects", "Tools for “{0}”", "In use", "Example project", "Setting up the example…", "More actions", "Wrapped", "Project", "Apps", "About Cinema", "Menu", "No project open", "Pick a project from the list or create one: every app will use it.", "Ten apps, one per department. They open without a project too.", "Ten apps for the set, one per department, from script to edit. A project links them: create it in Projects and every app finds it. They work offline too, and the data stays on your phone."], "es": ["Proyectos", "Un proyecto vale para todas las apps: créalo una vez y usa las herramientas que necesites.", "Nuevo proyecto", "Título", "Producción", "Inicio de rodaje", "Fin de rodaje", "Guardar", "Cancelar", "Editar", "Eliminar", "¿Quitar «{0}» de la lista? Los datos dentro de las apps se mantienen.", "Aún no se usa en ninguna app", "Encontrados en las apps", "Añadir", "Añadir todos", "Aún no hay proyectos.", "Se usa en", "Hace falta un título.", "Memoria llena: no se ha guardado.", "Abrir {0}", "Herramientas", "Idioma", "Cinema · Tus proyectos", "Herramientas para «{0}»", "En uso", "Proyecto de ejemplo", "Preparando el ejemplo…", "Más acciones", "Terminados", "Proyecto", "Apps", "Presentación de Cinema", "Menú", "Ningún proyecto abierto", "Elige un proyecto de la lista o crea uno: todas las apps lo usarán.", "Diez apps, una por departamento. También se abren sin proyecto.", "Diez apps para el rodaje, una por departamento, del guion al montaje. Un proyecto las une: créalo en Proyectos y cada app lo encuentra. Funcionan también sin conexión y los datos se quedan en el teléfono."], "fr": ["Projets", "Un projet vaut pour toutes les apps : créez-le une fois et utilisez les outils dont vous avez besoin.", "Nouveau projet", "Titre", "Production", "Début du tournage", "Fin du tournage", "Enregistrer", "Annuler", "Modifier", "Supprimer", "Retirer « {0} » de la liste ? Les données dans les apps sont conservées.", "Pas encore utilisé dans une app", "Trouvés dans les apps", "Ajouter", "Tout ajouter", "Pas encore de projet.", "Utilisé dans", "Il faut un titre.", "Mémoire pleine : non enregistré.", "Ouvrir {0}", "Outils", "Langue", "Cinema · Vos projets", "Outils pour « {0} »", "En cours", "Projet d'exemple", "Préparation de l'exemple…", "Plus d'actions", "Terminés", "Projet", "Apps", "Présentation de Cinema", "Menu", "Aucun projet ouvert", "Choisissez un projet dans la liste ou créez-en un : toutes les apps l'utiliseront.", "Dix apps, une par département. Elles s'ouvrent aussi sans projet.", "Dix apps pour le tournage, une par département, du scénario au montage. Un projet les relie : créez-le dans Projets et chaque app le retrouve. Elles marchent aussi hors ligne et les données restent sur le téléphone."], "de": ["Projekte", "Ein Projekt gilt für alle Apps: einmal anlegen und die Werkzeuge nutzen, die du brauchst.", "Neues Projekt", "Titel", "Produktion", "Drehbeginn", "Drehende", "Speichern", "Abbrechen", "Bearbeiten", "Löschen", "„{0}“ aus der Liste entfernen? Die Daten in den Apps bleiben erhalten.", "Noch in keiner App verwendet", "In den Apps gefunden", "Hinzufügen", "Alle hinzufügen", "Noch keine Projekte.", "Verwendet in", "Ein Titel ist nötig.", "Speicher voll: nicht gespeichert.", "{0} öffnen", "Werkzeuge", "Sprache", "Cinema · Deine Projekte", "Werkzeuge für „{0}“", "Aktiv", "Beispielprojekt", "Beispiel wird vorbereitet…", "Weitere Aktionen", "Abgeschlossen", "Projekt", "Apps", "Über Cinema", "Menü", "Kein Projekt geöffnet", "Wähle ein Projekt aus der Liste oder lege eins an: alle Apps nutzen es.", "Zehn Apps, eine pro Abteilung. Sie öffnen sich auch ohne Projekt.", "Zehn Apps für den Dreh, eine pro Abteilung, vom Drehbuch bis zum Schnitt. Ein Projekt verbindet sie: leg es unter Projekte an, und jede App findet es. Sie laufen auch offline, die Daten bleiben auf dem Handy."], "pt": ["Projetos", "Um projeto vale para todas as apps: cria-o uma vez e usa as ferramentas de que precisas.", "Novo projeto", "Título", "Produção", "Início da rodagem", "Fim da rodagem", "Guardar", "Cancelar", "Editar", "Eliminar", "Retirar «{0}» da lista? Os dados dentro das apps mantêm-se.", "Ainda não usado em nenhuma app", "Encontrados nas apps", "Adicionar", "Adicionar todos", "Ainda não há projetos.", "Usado em", "É preciso um título.", "Memória cheia: não guardado.", "Abrir {0}", "Ferramentas", "Idioma", "Cinema · Os teus projetos", "Ferramentas para «{0}»", "Em uso", "Projeto de exemplo", "A preparar o exemplo…", "Mais ações", "Concluídos", "Projeto", "Apps", "Apresentação do Cinema", "Menu", "Nenhum projeto aberto", "Escolhe um projeto da lista ou cria um: todas as apps vão usá-lo.", "Dez apps, uma por departamento. Também abrem sem projeto.", "Dez apps para a rodagem, uma por departamento, do guião à montagem. Um projeto liga-as: cria-o em Projetos e cada app encontra-o. Funcionam também offline e os dados ficam no telemóvel."], "zh": ["项目", "一个项目通用于所有应用：只需创建一次，再使用你需要的工具。", "新建项目", "标题", "制作公司", "开机日期", "杀青日期", "保存", "取消", "编辑", "删除", "从列表中移除“{0}”？应用中的数据会保留。", "尚未在任何应用中使用", "在应用中找到", "添加", "全部添加", "还没有项目。", "已用于", "需要填写标题。", "存储已满：未保存。", "打开 {0}", "工具", "语言", "Cinema · 你的项目", "「{0}」的工具", "使用中", "示例项目", "正在准备示例…", "更多操作", "已完成", "当前项目", "应用", "关于 Cinema", "菜单", "没有打开的项目", "从列表中选择一个项目或新建一个：所有应用都会使用它。", "十个应用，每个部门一个。没有项目也能打开。", "十个片场应用，每个部门一个，从剧本到剪辑。一个项目把它们连起来：在“项目”中创建，每个应用都能找到它。离线也能用，数据只保存在你的手机上。"]};
+  // 38–55: esporta/importa progetto e «Oggi sul set»
+  const MORE = {it: ["Esporta progetto", "Importa progetto", "Questo file non è un progetto esportato da Cinema.", "Importare «{0}»?", "«{0}» c'è già su questo telefono: nelle app elencate prende il posto della versione attuale. Gli altri progetti non cambiano.", "Importa", "{0} foto", "Spazio libero insufficiente per le foto (servono {0} MB, liberi {1} MB): importo solo i dati.", "Saltate, dati in una forma non riconosciuta: {0}.", "Progetto importato.", "{0} foto non salvate: memoria piena.", "Non salvato, memoria piena: {0}.", "Chiudi", "Oggi sul set", "Call {0}", "Scene: {0}", "Take di oggi: {0}", "Inquadrature in piano: {0}"],
+    en: ["Export project", "Import project", "This file isn't a project exported from Cinema.", "Import “{0}”?", "“{0}” is already on this phone: in the apps listed, it replaces the current version. Other projects don't change.", "Import", "{0} photos", "Not enough free space for the photos ({0} MB needed, {1} MB free): importing the data only.", "Skipped, data in an unrecognised shape: {0}.", "Project imported.", "{0} photos not saved: storage full.", "Not saved, storage full: {0}.", "Close", "On set today", "Call {0}", "Scenes: {0}", "Takes today: {0}", "Shots planned: {0}"],
+    es: ["Exportar proyecto", "Importar proyecto", "Este archivo no es un proyecto exportado desde Cinema.", "¿Importar «{0}»?", "«{0}» ya está en este teléfono: en las apps de la lista sustituye a la versión actual. Los demás proyectos no cambian.", "Importar", "{0} fotos", "No hay espacio libre para las fotos (hacen falta {0} MB, libres {1} MB): importo solo los datos.", "Omitidas, datos con una forma no reconocida: {0}.", "Proyecto importado.", "{0} fotos no guardadas: memoria llena.", "No guardado, memoria llena: {0}.", "Cerrar", "Hoy en el set", "Citación {0}", "Escenas: {0}", "Tomas de hoy: {0}", "Planos previstos: {0}"],
+    fr: ["Exporter le projet", "Importer un projet", "Ce fichier n'est pas un projet exporté depuis Cinema.", "Importer « {0} » ?", "« {0} » est déjà sur ce téléphone : dans les apps listées, il remplace la version actuelle. Les autres projets ne changent pas.", "Importer", "{0} photos", "Pas assez d'espace libre pour les photos ({0} Mo nécessaires, {1} Mo libres) : seules les données sont importées.", "Ignorées, données sous une forme non reconnue : {0}.", "Projet importé.", "{0} photos non enregistrées : mémoire pleine.", "Non enregistré, mémoire pleine : {0}.", "Fermer", "Aujourd'hui sur le plateau", "Convocation {0}", "Séquences : {0}", "Prises du jour : {0}", "Plans prévus : {0}"],
+    de: ["Projekt exportieren", "Projekt importieren", "Diese Datei ist kein aus Cinema exportiertes Projekt.", "„{0}“ importieren?", "„{0}“ ist schon auf diesem Handy: In den aufgeführten Apps ersetzt es die aktuelle Fassung. Andere Projekte bleiben unverändert.", "Importieren", "{0} Fotos", "Nicht genug freier Speicher für die Fotos ({0} MB nötig, {1} MB frei): Nur die Daten werden importiert.", "Übersprungen, Daten in unbekannter Form: {0}.", "Projekt importiert.", "{0} Fotos nicht gespeichert: Speicher voll.", "Nicht gespeichert, Speicher voll: {0}.", "Schließen", "Heute am Set", "Call {0}", "Szenen: {0}", "Takes heute: {0}", "Geplante Einstellungen: {0}"],
+    pt: ["Exportar projeto", "Importar projeto", "Este ficheiro não é um projeto exportado do Cinema.", "Importar «{0}»?", "«{0}» já está neste telemóvel: nas apps da lista substitui a versão atual. Os outros projetos não mudam.", "Importar", "{0} fotos", "Sem espaço livre para as fotos (são precisos {0} MB, livres {1} MB): importo só os dados.", "Ignoradas, dados numa forma não reconhecida: {0}.", "Projeto importado.", "{0} fotos não guardadas: memória cheia.", "Não guardado, memória cheia: {0}.", "Fechar", "Hoje no set", "Chamada {0}", "Cenas: {0}", "Takes de hoje: {0}", "Planos previstos: {0}"],
+    zh: ["导出项目", "导入项目", "此文件不是从 Cinema 导出的项目。", "导入「{0}」？", "「{0}」已在这部手机上：在下列应用中，它会替换当前版本。其他项目不受影响。", "导入", "{0} 张照片", "可用空间不足以保存照片（需要 {0} MB，剩余 {1} MB）：只导入数据。", "已跳过，数据格式无法识别：{0}。", "项目已导入。", "{0} 张照片未保存：存储已满。", "未保存，存储已满：{0}。", "关闭", "今日片场", "集合 {0}", "场次：{0}", "今日条数：{0}", "计划镜头：{0}"]};
+  IT.push(...MORE.it); for (const l in PT) PT[l].push(...MORE[l]);
   const t = (i, ...a) => { const l = document.documentElement.lang; return (PT[l]?.[i] ?? IT[i]).replace(/\{(\d)\}/g, (_, n) => a[n]); };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const APP = Object.fromEntries(CINEMA_APPS.map(a => [a.id, {href: '../' + a.href, icon: '../' + a.icon, name: a.name}]));
@@ -333,20 +355,78 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
   const L = () => N[document.documentElement.lang] || N.it, tx = (k, ...a) => L()[k].replace(/\{(\d)\}/g, (_, n) => a[n]);
   const pl = (n, k) => `${n} ${L().u[k][n === 1 ? 0 : 1]}`;
   const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
-  const find = (k, coll, title) => Object.values(load(k)[coll] || {}).find(x => Progetti.norm(x.title ?? x.meta?.title) === Progetti.norm(title));
+  // <xfer> dove ogni app tiene i suoi progetti e come esportarne/importarne uno (logica pura: la prova un test node fuori dal repo)
+  // [chiave in localStorage, raccolta]; il titolo è p.title (Call Sheet: p.meta.title). Script Supervisor tiene un array, le altre un oggetto per id
+  const SRC = {spoglio: ['spoglio.v1', 'projects'], budget: ['budget.v1', 'projects'], location: ['location.v1', 'projects'], shotlist: ['shotlist.v1', 'projects'], callsheet: ['callsheet.v1', 'sheets'],
+    supervisor: ['ciak.v1', 'projects'], camera: ['camera.v1', 'projects'], continuity: ['continuity.v1', 'projects'], marker: ['marker.v1', 'sessions'], report: ['report.v1', 'projects']};
+  // foto in IndexedDB: [database, store, id citati da un progetto]. Location salva Blob, Script Supervisor tiene lì anche l'audio (Blob)
+  const PH = {
+    location: ['location', 'photos', p => p.locs.flatMap(l => (l.photos || []).map(f => f.id))],
+    shotlist: ['shotlist', 'frames', p => p.scenes.flatMap(s => (s.shots || []).map(x => x.frame))],
+    continuity: ['continuity-photos', 'p', p => Object.values(p.looks || {}).flatMap(l => (l.ph || []).map(x => x.id))],
+    supervisor: ['ciak-photos', 'p', p => [...(p.takes || []), ...(p.trash || []), ...(p.scenes || [])].flatMap(x => [...(x.photos || []), ...(x.audio || []).map(m => m.id)]).concat((p.slate?.audio || []).map(m => m.id))],
+  };
+  const FMT = 'cinema-project', BAD_KEY = new Set(['__proto__', 'constructor', 'prototype']);
+  const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const titleOf = x => x?.title ?? x?.meta?.title;
+  const same = title => x => Progetti.norm(titleOf(x)) === Progetti.norm(title);
+  const phIds = (id, p) => { try { return [...new Set(PH[id][2](p))].filter(k => typeof k === 'string' && k && !BAD_KEY.has(k)); } catch (e) { return []; } };
+  // le voci di un'app che appartengono al progetto, come [chiave, voce]
+  const pick = (root, id, title) => { const c = root?.[SRC[id][1]]; return c && typeof c === 'object' ? Object.entries(c).filter(([, x]) => same(title)(x)) : []; };
+  // controlla un file importato (confine di fiducia): forma giusta, solo app note, voci col titolo del progetto, foto solo data:image/audio citate dalle voci.
+  // Il contenuto non viene mai eseguito né messo in pagina senza esc. null = file da rifiutare; skip = app presenti ma in forma non valida
+  function check(d) {
+    if (!plain(d) || d.format !== FMT || d.v !== 1 || !plain(d.project) || typeof d.project.title !== 'string' || !d.project.title.trim() || !plain(d.apps)) return null;
+    const title = d.project.title.trim().slice(0, 120), apps = {}, photos = {}, skip = [], s = x => String(x ?? '').slice(0, 120), day = x => /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '';
+    for (const [id, list] of Object.entries(d.apps)) {
+      if (!Object.hasOwn(SRC, id)) continue;
+      if (!Array.isArray(list) || !list.length || !list.every(e => Array.isArray(e) && e.length === 2 && typeof e[0] === 'string' && e[0] && !BAD_KEY.has(e[0]) && plain(e[1]) && same(title)(e[1]))) { skip.push(id); continue; }
+      apps[id] = list;
+      if (PH[id] && plain(d.photos) && plain(d.photos[id])) { const want = new Set(list.flatMap(([, x]) => phIds(id, x))); photos[id] = Object.entries(d.photos[id]).filter(([k, u]) => want.has(k) && typeof u === 'string' && /^data:(image|audio)\/[\w.+-]+(;[\w.+-]+=[\w.+-]+)*;base64,/.test(u)); }
+    }
+    return Object.keys(apps).length ? {project: {title, prod: s(d.project.prod), start: day(d.project.start), end: day(d.project.end)}, apps, photos, skip} : null;
+  }
+  // mette le voci del file nella raccolta dell'app: toglie solo le voci con lo stesso titolo, tutto il resto resta com'è.
+  // root assente = app mai aperta: si parte dalla forma vuota dell'app. null = forma esistente non riconosciuta: l'app si salta
+  function merge(root, id, list, title) {
+    const coll = SRC[id][1], arr = id === 'supervisor';
+    root ??= arr ? {v: 1, theme: 'auto', cur: null, projects: [], tab: 'ciak', filter: 'all', q: ''} : {cur: null, [coll]: {}};
+    const c = plain(root) ? root[coll] : null;
+    if (arr ? !Array.isArray(c) : !plain(c)) return null;
+    const vals = list.map(([, v]) => v);
+    if (arr) {
+      const gone = c.filter(same(title)).map(x => x.id), keep = c.filter(x => !same(title)(x)), ids = new Set(keep.map(x => x?.id));
+      for (const v of vals) if (ids.has(v.id)) v.id += '-' + Math.random().toString(36).slice(2, 6); // id già usato da un altro progetto
+      root[coll] = keep.concat(vals);
+      if (gone.includes(root.cur)) root.cur = vals[0].id;
+    } else {
+      const gone = Object.keys(c).filter(k => same(title)(c[k])); let first = null;
+      gone.forEach(k => delete c[k]);
+      for (let [k, v] of list) {
+        if (Object.hasOwn(c, k)) { const n = k + '-' + Math.random().toString(36).slice(2, 6); for (const f of ['id', 'pid']) if (v[f] === k) v[f] = n; k = n; } // chiave già usata da un altro progetto
+        c[k] = v; first ??= k;
+      }
+      if (gone.includes(root.cur)) root.cur = first;
+    }
+    return root;
+  }
+  // </xfer>
+  const entry = (id, title) => { try { return pick(load(SRC[id][0]), id, title)[0]?.[1]; } catch (e) { return undefined; } };
+  const find = (k, coll, title) => Object.values(load(k)[coll] || {}).find(same(title));
   // shortcut: legge il formato di salvataggio di ogni app; se un'app lo cambia, la sua riga torna a «non ancora aperto»
   const STATUS = {
-    spoglio: t => { const p = find('spoglio.v1', 'projects', t); return p && `${pl(p.scenes.length, 'scene')} · ${pl(p.days.length, 'day')}`; },
-    budget: t => { const p = find('budget.v1', 'projects', t); return p && tx(p.from ? 'linked' : 'setup'); },
-    location: t => { const p = find('location.v1', 'projects', t); return p && pl(p.locs.length, 'loc'); },
-    shotlist: t => { const p = find('shotlist.v1', 'projects', t); return p && pl(p.scenes.reduce((s, x) => s + (x.shots?.length || 0), 0), 'shot'); },
-    callsheet: t => { const p = find('callsheet.v1', 'sheets', t); return p && pl(p.days?.length || 0, 'sheet'); },
-    supervisor: t => { const p = find('ciak.v1', 'projects', t); return p && `${pl(p.takes.length, 'take')} · ${tx('shot', p.scenes.filter(s => s.done).length, p.scenes.length)}`; },
-    camera: t => { const p = find('camera.v1', 'projects', t); return p && pl(p.days.length, 'day'); },
-    continuity: t => { const p = find('continuity.v1', 'projects', t); return p && `${pl(p.chars.length, 'char')} · ${pl(p.scenes.length, 'scene')}`; },
-    report: t => { const p = find('report.v1', 'projects', t); return p && pl(p.days.length, 'rep'); },
-    marker: t => { const p = find('marker.v1', 'sessions', t); return p && pl(p.marks.length, 'mark'); },
+    spoglio: p => `${pl(p.scenes.length, 'scene')} · ${pl(p.days.length, 'day')}`,
+    budget: p => tx(p.from ? 'linked' : 'setup'),
+    location: p => pl(p.locs.length, 'loc'),
+    shotlist: p => pl(p.scenes.reduce((s, x) => s + (x.shots?.length || 0), 0), 'shot'),
+    callsheet: p => pl(p.days?.length || 0, 'sheet'),
+    supervisor: p => `${pl(p.takes.length, 'take')} · ${tx('shot', p.scenes.filter(s => s.done).length, p.scenes.length)}`,
+    camera: p => pl(p.days.length, 'day'),
+    continuity: p => `${pl(p.chars.length, 'char')} · ${pl(p.scenes.length, 'scene')}`,
+    report: p => pl(p.days.length, 'rep'),
+    marker: p => pl(p.marks.length, 'mark'),
   };
+  const stat = (id, e) => { try { return STATUS[id](e) || null; } catch (e) { return null; } };
   const PHASES = [['spoglio', 'budget', 'location', 'shotlist'], ['callsheet', 'supervisor', 'camera', 'continuity'], ['report', 'marker']];
   const AC = Object.fromEntries(CINEMA_APPS.map(a => [a.id, a]));
   const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -354,7 +434,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
   const VIEWS = ['app', 'progetti', 'progetto'], TAB = {progetto: 30, progetti: 0, app: 31};
   // senza scheda scelta si parte da App
   const view = () => { const v = location.hash.slice(1); return VIEWS.includes(v) ? v : 'app'; };
-  const status = (id, p) => { try { return STATUS[id](p.title) || null; } catch (e) { return null; } };
+  const status = (id, p) => { const e = entry(id, p.title); return e ? stat(id, e) : null; };
   const todayISO = () => { const now = new Date(); return new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   // a che punto è un progetto: giornate (date del progetto, se no quelle del Breakdown), stato delle app
   function info(p) {
@@ -375,20 +455,118 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     appsBox.innerHTML = v !== 'app' ? '' : `<header class="slate"><h1>${t(31)}</h1><p class="note">${t(37)}</p></header>${cur ? `<a class="today" style="--c:var(--t-yellow)" href="#progetto"><img src="../assets/logo.svg" alt="" width="44" height="44"><span><small>${t(25)}</small><strong>${esc(cur.title)}</strong></span>${CHEV}</a>` : `<a class="today" style="--c:var(--t-yellow)" href="#progetti"><img src="../assets/logo.svg" alt="" width="44" height="44"><span><small>${t(34)}</small><strong>${t(0)}</strong></span>${CHEV}</a>`}${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ap${k}"><h2 id="ap${k}">${L().ph[k]}</h2><div class="tools">${ids.map(i =>
       `<a class="tool" style="--c:var(${AC[i].c})" href="../${esc(AC[i].href)}"><img src="../${esc(AC[i].icon)}" alt="" width="44" height="44"><span><span class="nm">${esc(AC[i].name)}</span><br><span class="jb">${esc(AC[i].job[l] || AC[i].job.it)}</span></span>${CHEV}</a>`).join('')}</div></section>`).join('')}`;
     if (v !== 'progetto') { desk.innerHTML = ''; return; }
-    if (!cur) { desk.innerHTML = `<div class="empty"><h1>${t(34)}</h1><p>${t(35)}</p><a class="btn pri" href="#progetti">${t(0)}</a></div>`; return; }
+    const fileIn = '<input type="file" id="impf" accept=".json,application/json" hidden>';
+    if (imp) { desk.innerHTML = impPanel(); desk.querySelector('.xp button')?.focus(); return; }
+    if (!cur) { desk.innerHTML = `<div class="empty"><h1>${t(34)}</h1><p>${t(35)}</p><div class="pbtns"><a class="btn pri" href="#progetti">${t(0)}</a><button class="btn" data-x="imp">${t(39)}</button></div>${fileIn}</div>`; return; }
     const {start, end, di, until, when, st} = info(cur);
     const fmt = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(l, {day: 'numeric', month: 'short'}); };
+    // oggi sul set: una giornata del Call Sheet o del Breakdown ha la data di oggi. Solo righe che i dati contengono davvero
+    const td = todayISO(), cs = entry('callsheet', cur.title), csd = Array.isArray(cs?.days) ? cs.days.find(d => d?.date === td) : null;
+    const shoot = di >= 0 || !!csd, lines = [];
+    if (shoot) {
+      const ck = entry('supervisor', cur.title), ckd = Array.isArray(ck?.days) ? ck.days.find(d => d?.date === td) : null, sp = entry('spoglio', cur.title), sl = entry('shotlist', cur.title);
+      const sd = Array.isArray(sp?.days) ? sp.days.find(d => d?.date === td) : null, nums = sd && Array.isArray(sp.scenes) ? (sd.ids || []).map(i => sp.scenes.find(s => s?.id === i)?.num).filter(Boolean).map(String) : [];
+      const call = csd?.start || ckd?.call, where = cs?.where?.city || ckd?.location;
+      const takes = Array.isArray(ck?.takes) ? ck.takes.filter(x => x?.kind !== 'void' && x.created && new Date(x.created).toLocaleDateString('sv') === td).length : null;
+      const planned = nums.length && Array.isArray(sl?.scenes) ? sl.scenes.filter(s => nums.includes(String(s?.num))) : [];
+      lines.push([call && t(52, call), where].filter(Boolean).join(' · '), nums.length ? t(53, nums.join(', ')) : '',
+        [takes !== null ? t(54, takes) : '', planned.length ? t(55, planned.reduce((a, s) => a + (s.shots?.length || 0), 0)) : ''].filter(Boolean).join(' · '));
+    }
     // una cosa da fare: sul set Script Supervisor; poi la prima app non ancora aperta; prima delle riprese Call Sheet; dopo Report
     const first = PHASES.flat().find(id => !st[id]);
-    const [id, why] = di >= 0 ? ['supervisor', 'today'] : first ? [first, 'next'] : until > 0 ? ['callsheet', 'before'] : ['report', 'after'];
-    const link = id => esc(go('../' + AC[id].href, cur)), img = id => `<img src="../${esc(AC[id].icon)}" alt="" width="44" height="44">`;
+    const [id, why] = shoot ? ['supervisor', 'today'] : first ? [first, 'next'] : until > 0 ? ['callsheet', 'before'] : ['report', 'after'];
+    const link = id => esc(go('../' + AC[id].href, cur)), img = id => `<img src="../${esc(AC[id].icon)}" alt="" width="44" height="44">`, ot = lines.filter(Boolean);
     desk.innerHTML = `<header class="slate"><h1>${esc(cur.title)}</h1><p class="meta">${cur.prod ? `<span>${esc(cur.prod)}</span>` : ''}${start ? `<span>${fmt(start)}${end && end !== start ? ' – ' + fmt(end) : ''}</span>` : ''}${when ? `<span><b>${when}</b></span>` : ''}</p>
 </header>
-      <a class="today" style="--c:var(${AC[id].c})" href="${link(id)}">${img(id)}<span><small>${tx(why)}</small><strong>${esc(AC[id].name)}</strong></span>${CHEV}</a>
+      <a class="today" style="--c:var(${AC[id].c})" href="${link(id)}">${img(id)}<span><small>${shoot ? t(51) : tx(why)}</small><strong>${esc(AC[id].name)}</strong>${ot.length ? `<span class="ot">${ot.map(x => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</span>${CHEV}</a>
       ${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ph${k}"><h2 id="ph${k}">${L().ph[k]}<span>${tx('started', ids.filter(i => st[i]).length, ids.length)}</span></h2><div class="tools">${ids.map(i =>
-        `<a class="tool${st[i] ? '' : ' off'}" style="--c:var(${AC[i].c})" href="${link(i)}">${img(i)}<span><span class="nm">${esc(AC[i].name)}</span><br><span class="st">${esc(st[i] || tx('none'))}</span></span>${CHEV}</a>`).join('')}</div></section>`).join('')}`;
+        `<a class="tool${st[i] ? '' : ' off'}" style="--c:var(${AC[i].c})" href="${link(i)}">${img(i)}<span><span class="nm">${esc(AC[i].name)}</span><br><span class="st">${esc(st[i] || tx('none'))}</span></span>${CHEV}</a>`).join('')}</div></section>`).join('')}
+      <div class="xfer"><button class="btn" data-x="exp"${xbusy ? ' disabled' : ''}>${t(38)}</button><button class="btn" data-x="imp">${t(39)}</button>${fileIn}</div>`;
   }
-  addEventListener('hashchange', () => { edit = null; err = ''; render(); scrollTo(0, 0); });
+  // esporta / importa un progetto: un file .cinema.json con le voci di ogni app che hanno il suo titolo e le loro foto
+  let imp = null, xbusy = false; // imp: anteprima del file scelto ({…check, exists, need, room}), {err} o {done: righe}
+  const MB = n => Math.round(n / 1048576 * 10) / 10;
+  const idb = (name, store, mode, fn) => new Promise((ok, ko) => {
+    const r = indexedDB.open(name);
+    r.onupgradeneeded = () => r.result.createObjectStore(store); // database non ancora creato dall'app: stessa forma che crea lei
+    r.onerror = () => ko(r.error);
+    r.onsuccess = () => {
+      const db = r.result; if (!db.objectStoreNames.contains(store)) { db.close(); return ko(new Error('store')); }
+      const tr = db.transaction(store, mode), out = fn(tr.objectStore(store));
+      tr.oncomplete = () => { db.close(); ok(out); }; tr.onerror = tr.onabort = () => { db.close(); ko(tr.error); };
+    };
+  });
+  const dataURL = b => new Promise((ok, ko) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ko(f.error); f.readAsDataURL(b); });
+  async function exportProject(p) {
+    const out = {format: FMT, v: 1, exported: new Date().toISOString(), project: {title: p.title, prod: p.prod, start: p.start, end: p.end}, apps: {}, photos: {}};
+    for (const id of Object.keys(SRC)) {
+      const hits = pick(load(SRC[id][0]), id, p.title); if (!hits.length) continue;
+      out.apps[id] = hits;
+      const ids = PH[id] ? hits.flatMap(([, x]) => phIds(id, x)) : [];
+      if (ids.length) try {
+        const got = await idb(PH[id][0], PH[id][1], 'readonly', s => ids.map(k => [k, s.get(k)])), o = out.photos[id] = {};
+        for (const [k, q] of got) { const v = q.result; if (typeof v === 'string' && v.startsWith('data:')) o[k] = v; else if (v instanceof Blob) o[k] = await dataURL(v); }
+      } catch (e) {} // foto non leggibili: il file porta comunque i dati
+    }
+    const name = (p.title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'cinema') + '.cinema.json';
+    const file = new File([JSON.stringify(out)], name, {type: 'application/json'});
+    if (navigator.canShare?.({files: [file]})) { try { return await navigator.share({files: [file], title: p.title}); } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function readFile(f) {
+    let d = null; try { d = JSON.parse(await f.text()); } catch (e) {}
+    const x = check(d);
+    if (!x) { imp = {err: t(40)}; return renderDesk(); }
+    x.exists = Progetti.list().some(same(x.project.title)) || Progetti.apps({title: x.project.title}).length > 0;
+    x.need = Object.values(x.photos).flat().reduce((a, [, u]) => a + u.length * .75, 0); // base64 → byte
+    const est = x.need ? await navigator.storage?.estimate?.().catch(() => null) : null;
+    x.room = est?.quota ? est.quota - (est.usage || 0) : Infinity;
+    imp = x; renderDesk();
+  }
+  async function doImport(x) {
+    const out = [], fits = x.need < x.room * .9, full = [];
+    let lost = 0;
+    if (!fits) out.push(t(45, MB(x.need), MB(x.room)));
+    // prima le foto, poi i dati che le citano
+    if (fits) for (const [id, l] of Object.entries(x.photos)) if (l.length) try {
+      const vals = []; for (const [k, u] of l) vals.push([k, id === 'location' || u.startsWith('data:audio/') ? await (await fetch(u)).blob() : u]);
+      await idb(PH[id][0], PH[id][1], 'readwrite', s => vals.forEach(([k, v]) => s.put(v, k)));
+    } catch (e) { lost += l.length; }
+    const skip = [...x.skip];
+    for (const [id, list] of Object.entries(x.apps)) {
+      let root; try { root = JSON.parse(localStorage.getItem(SRC[id][0])); } catch (e) { root = 0; } // illeggibile: non si tocca
+      const m = merge(root, id, list, x.project.title);
+      if (!m) { skip.push(id); continue; }
+      try { localStorage.setItem(SRC[id][0], JSON.stringify(m)); } catch (e) { full.push(id); }
+    }
+    const p = Progetti.list().find(same(x.project.title)), o = x.project;
+    const s = p ? Progetti.update(p.id, {prod: o.prod || p.prod, start: o.start || p.start, end: o.end || p.end}) : Progetti.create(o);
+    if (s) Progetti.setCurrent(s.id); else full.push('Cinema');
+    const nm = ids => ids.map(i => AC[i]?.name || i).join(', ');
+    out.unshift(t(47)); if (lost) out.push(t(48, lost)); if (skip.length) out.push(t(46, nm(skip))); if (full.length) out.push(t(49, nm(full)));
+    imp = {done: out}; render();
+  }
+  const impPanel = () => {
+    const head = `<header class="slate"><h1>${t(39)}</h1></header>`, close = pri => `<button class="btn${pri ? ' pri' : ''}" data-x="close">${t(pri ? 50 : 8)}</button>`;
+    if (imp.err) return `${head}<div class="xp" role="alert"><p class="warn">${esc(imp.err)}</p><div class="row">${close(true)}</div></div>`;
+    if (imp.done) return `${head}<div class="xp" role="status">${imp.done.map((m, i) => `<p${i ? ' class="warn"' : ''}>${esc(m)}</p>`).join('')}<div class="row">${close(true)}</div></div>`;
+    const x = imp, ph = id => (x.photos[id] || []).length;
+    return `${head}<div class="xp"><h2>${esc(t(41, x.project.title))}</h2>
+      <ul class="xl">${Object.entries(x.apps).map(([id, l]) => `<li><img src="../${esc(AC[id].icon)}" alt="" width="32" height="32"><span><b>${esc(AC[id].name)}</b><span class="st">${esc([stat(id, l[0][1]), ph(id) ? t(44, ph(id)) : ''].filter(Boolean).join(' · '))}</span></span></li>`).join('')}</ul>
+      ${x.exists ? `<p class="warn">${esc(t(42, x.project.title))}</p>` : ''}${x.need >= x.room * .9 ? `<p class="warn">${esc(t(45, MB(x.need), MB(x.room)))}</p>` : ''}${x.skip.length ? `<p class="warn">${esc(t(46, x.skip.map(i => AC[i].name).join(', ')))}</p>` : ''}
+      <div class="row"><button class="btn pri" data-x="go"${xbusy ? ' disabled' : ''}>${t(43)}</button>${close(false)}</div></div>`;
+  };
+  desk.addEventListener('click', async e => {
+    const b = e.target.closest('[data-x]'); if (!b || xbusy) return;
+    const a = b.dataset.x;
+    if (a === 'imp') return desk.querySelector('#impf')?.click();
+    if (a === 'close') { imp = null; return renderDesk(); }
+    xbusy = true; renderDesk();
+    try { if (a === 'exp') { const p = Progetti.current(); if (p) await exportProject(p); } else if (a === 'go' && imp?.apps) await doImport(imp); }
+    finally { xbusy = false; renderDesk(); }
+  });
+  desk.addEventListener('change', e => { const f = e.target.matches('#impf') && e.target.files[0]; if (f) readFile(f); });
+  addEventListener('hashchange', () => { edit = null; err = ''; if (!xbusy) imp = null; render(); scrollTo(0, 0); });
   render();
 }
 </script>

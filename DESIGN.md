@@ -153,7 +153,18 @@ Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in ye
 - **Progetto**: the project in use. Title in Display, meta line (production, dates, status in yellow), one "do this now" card (Script Supervisor on a shoot day, otherwise the first app not yet opened, Call Sheet before the shoot, Production Report after it), then the apps by phase with their real status read from each app's data. Without a project in use: an empty state with a button to Progetti.
 
 ### The ten apps
-Each app keeps its own screens. Its "‹ CINEMA" back control returns to `../app/` (the App tab).
+Each app keeps its own screens. Every app with project data has Undo (the `#undo` button in the header, Cmd/Ctrl+Z); photo changes are outside Undo.
+
+Data passes between apps by import buttons, never by copying by hand:
+- Breakdown → Budget, Location, Shot List, Script Supervisor, Continuity, Production Report, Call Sheet.
+- Location → Call Sheet.
+- Shot List → Script Supervisor (planned shots, ticked as they are shot) and Camera Report (lens).
+- Script Supervisor → Camera Report, Production Report, Continuity (takes per scene).
+- Call Sheet and Camera Report → Production Report (planned times, cards and clips).
+- Production Report → Budget (real days into the actuals; overtime stays in hours).
+- Call Sheet and Breakdown export a calendar file (.ics).
+
+ Its "‹ CINEMA" back control returns to `../app/` (the App tab).
 
 ## Components
 

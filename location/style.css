@@ -12,7 +12,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button,.btn{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;color:var(--ink);min-height:40px}
 button:hover,button:focus-visible,.btn:hover{border-color:#6a7078;outline:none}
 button:disabled{opacity:.35;cursor:default}
-#undo{display:grid;place-items:center}
+.undo{display:grid;place-items:center;min-width:44px;min-height:44px}
 .pri{background:#c43d27;border-color:#c43d27;color:#fff;font-weight:700}
 .lng{width:auto;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:13px}
 body:not([data-screen=home]) [data-on=home],body:not([data-screen=proj]) [data-on=proj],body:not([data-screen=loc]) [data-on=loc],body[data-screen=home] main{display:none!important}

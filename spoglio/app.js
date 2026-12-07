@@ -366,6 +366,23 @@ function tables(p = P()) {
   ];
 }
 
+// ---------- calendario .ics (RFC 5545): ore locali «fluttuanti» (l'app non salva un fuso), testo con escape, righe CRLF piegate a 75 byte ----------
+const icsTxt = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const U8 = new TextEncoder();
+const icsFold = line => { let out = '', n = 0; for (const ch of line) { const b = U8.encode(ch).length; if (n + b > 75) { out += '\r\n '; n = 1; } out += ch; n += b; } return out; };
+const icsDay = (iso, add = 0) => { const t = new Date(iso + 'T12:00Z'); t.setUTCDate(t.getUTCDate() + add); return t.toISOString().slice(0, 10).replace(/-/g, ''); };
+const icsTime = t => /^\d{1,2}:\d{2}$/.test(t || '') ? t.padStart(5, '0').replace(':', '') + '00' : '';
+// eventi {uid, date:'AAAA-MM-GG', from:'HH:MM', to:'HH:MM', summary, location, desc}; senza «from» è un evento di un giorno intero; «to» prima di «from» = finisce il giorno dopo
+function ics(evs, prod) {
+  const now = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const ev = e => { const a = icsTime(e.from), b = icsTime(e.to);
+    return ['BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${now}`, a ? `DTSTART:${icsDay(e.date)}T${a}` : `DTSTART;VALUE=DATE:${icsDay(e.date)}`,
+      a ? (b && b !== a ? `DTEND:${icsDay(e.date, b < a ? 1 : 0)}T${b}` : '') : `DTEND;VALUE=DATE:${icsDay(e.date, 1)}`,
+      `SUMMARY:${icsTxt(e.summary)}`, e.location ? `LOCATION:${icsTxt(e.location)}` : '', e.desc ? `DESCRIPTION:${icsTxt(e.desc)}` : '', 'END:VEVENT']; };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//Cinema//${prod}//IT`, 'CALSCALE:GREGORIAN', ...evs.flatMap(ev), 'END:VCALENDAR'].filter(Boolean).map(icsFold).join('\r\n') + '\r\n';
+}
+const isoDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+
 // ---------- giornate → Call Sheet (stessa origine: scrive direttamente fra i fogli di Call Sheet e lo apre) ----------
 function callSheetFrom(p, dayIds, stay) {
   const B = byId(p), lang = LANG;
@@ -558,7 +575,18 @@ const A = {
   imp: () => $('#impf').click(),
   undo, print: () => window.print(),
   export: () => CinemaExport.open({name:`Spoglio_${P().title}`, title:`Breakdown · ${P().title}`, tables, pdf:A.print,
-    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:A.pjson}]}),
+    extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:A.pjson}, {label:tr('Calendario (.ics)'), note:tr('Una giornata di riprese per evento, nel calendario del telefono'), run:A.ics}]}),
+  // piano nel calendario: un evento di un giorno intero per giornata, con scene e location
+  ics: () => {
+    const p = P(), evs = p.days.flatMap((d, i) => {
+      if (!isoDay(d.date)) return [];
+      const x = dayStats(p, d);
+      return [{uid:`${d.id}@cinema-spoglio`, date:d.date, summary:`${p.title} · ${tr(`Giorno ${i + 1}`)}`, location:[...new Set(x.sc.map(s => s.loc || s.set).filter(Boolean))].join(' · '),
+        desc:[x.sc.length ? tr(`Scene ${x.sc.map(s => s.num).join(', ')}`) : '', `${tr('Inizio riprese')} ${hhmm(x.start)}`, ...x.sc.map(s => `${s.num}. ${head(s)}`), d.note].filter(Boolean).join('\n')}];
+    });
+    if (!evs.length) return toast(tr('Aggiungi prima una giornata'));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics(evs, 'Breakdown')], {type:'text/calendar'})); a.download = `Spoglio_${p.title.replace(/[^\w]+/g, '_')}.ics`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
   lang: () => switchLang($('#lang').value)
 };
 function download(name, obj) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }

@@ -1,7 +1,8 @@
 'use strict';
 // Production Report (rapporto di produzione): un rapporto per ogni giornata di ripresa, con orari reali, scene e pagine girate,
-// cast, ritardi e incidenti. Il piano si legge da Breakdown (spoglio.v1), i ciak da Script Supervisor (ciak.v1). Dati nel localStorage.
-const KEY = 'report.v1', SP_KEY = 'spoglio.v1', CK_KEY = 'ciak.v1';
+// cast, ritardi e incidenti. Il piano si legge da Breakdown (spoglio.v1), i ciak da Script Supervisor (ciak.v1), gli orari previsti da Call Sheet
+// (callsheet.v1), card e clip da Camera Report (camera.v1). Dati nel localStorage.
+const KEY = 'report.v1', SP_KEY = 'spoglio.v1', CK_KEY = 'ciak.v1', CS_KEY = 'callsheet.v1', CAM_KEY = 'camera.v1';
 const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -16,6 +17,7 @@ const secs = v => { v = String(v || '').trim(); if (!v) return 0; if (v.includes
 const mss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const nums = s => String(s || '').split(/[,;]+|\s{2,}|\s(?=\d)/).map(x => x.trim()).filter(Boolean); // «1, 2, 12A» → numeri di scena
 const numKey = n => String(n).trim().toUpperCase();
+const norm = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); // come assets/progetti.js: stesso titolo = stesso progetto
 
 // ---------- lingue: l'interfaccia è scritta in italiano; i18n.js traduce ogni testo (o modello con {0}…), come in Call Sheet ----------
 const LANGS = [['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['zh','中文']];
@@ -65,7 +67,7 @@ const num1 = v => v.toLocaleString(LOCALE[LANG], {maximumFractionDigits:1});
 // ---------- dati ----------
 const newDay = date => ({id:uid(), date:date || new Date().toLocaleDateString('sv'), loc:'', call:'', first:'', lunchIn:'', lunchOut:'', camWrap:'', wrap:'',
   planned:'', shot:'', partial:'', added:'', pgPlan:0, pgShot:0, setups:'', takes:'', screen:'', firstTake:'', lastTake:'',
-  cast:[], extras:'', delays:[], incidents:'', equip:'', notes:''});
+  cast:[], extras:'', delays:[], incidents:'', equip:'', notes:'', plan:null, cam:null}); // plan: orari previsti da Call Sheet; cam: card e clip da Camera Report
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!S || !S.projects) S = {cur:null, day:null, projects:{}};
@@ -83,7 +85,16 @@ function save() {
   if (P()) P().upd = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica un backup e togli i progetti vecchi.')); }
 }
-const mut = fn => { fn(P()); fixP(P()); save(); render(); };
+// annulla: istantanee del progetto aperto, come in Budget
+const hist = []; let lastSnap = 0;
+function snap() { const t = Date.now(); if (t - lastSnap > 800) { hist.push(JSON.stringify(P())); if (hist.length > 60) hist.shift(); } lastSnap = t; $('#undo').disabled = false; }
+function undo() {
+  if (!hist.length) return;
+  const p = JSON.parse(hist.pop()); S.projects[p.id] = fixP(p); S.cur = p.id; lastSnap = 0; save();
+  if ($('#dlg').open) $('#dlg').close();
+  render(); $('#undo').disabled = !hist.length; toast(tr('Modifica annullata'));
+}
+const mut = fn => { snap(); fn(P()); fixP(P()); save(); render(); };
 
 // avanzamento fino alla giornata i (compresa): scene e pagine girate a oggi, giornate di anticipo (+) o ritardo (−) sul ritmo del piano
 function progress(p, i = p.days.length - 1) {
@@ -137,6 +148,30 @@ function applyCk(d, x) {
 const readOther = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } };
 const spProjects = () => Object.values(readOther(SP_KEY)?.projects || {}).filter(p => p.days?.length).sort((a, b) => (b.upd || 0) - (a.upd || 0));
 const ckProjects = () => (readOther(CK_KEY)?.projects || []).filter(p => p.days?.length);
+// ---------- da Call Sheet: gli orari previsti di una giornata del foglio (l'ultima versione di ogni progetto) ----------
+const hm = t => /^\d{1,2}:\d{2}$/.test(String(t || '').trim()) ? String(t).trim().padStart(5, '0') : '';
+function csProjects() {
+  const by = {};
+  for (const [id, d] of Object.entries(readOther(CS_KEY)?.sheets || {})) { const k = d?.pid || id, o = by[k]; if (d?.days?.length && (!o || (+d.meta?.version || 0) > (+o.meta?.version || 0) || ((+d.meta?.version || 0) === (+o.meta?.version || 0) && (d.upd || 0) > (o.upd || 0)))) by[k] = d; }
+  return Object.entries(by).map(([id, d]) => ({id, title:d.meta?.title || '', days:d.days})).sort((a, b) => natCmp(a.title, b.title));
+}
+function csDay(day) {
+  const first = a => a.map(hm).filter(Boolean).sort()[0] || '', crew = day.crew || [], bl = day.blocks || [], brk = bl.find(b => b.kind === 'brk');
+  return {date:day.date || '', call:first(crew.filter(c => c.dept !== 'cast').map(c => c.call)) || hm(day.start), cast:first(crew.filter(c => c.dept === 'cast').map(c => c.call)),
+    first:first((day.shots || []).map(s => s.time)) || hm(bl.find(b => b.kind === 'work')?.from), lunchIn:hm(brk?.from), lunchOut:hm(brk?.to), wrap:hm(day.end) || hm(bl.at(-1)?.to)};
+}
+const applyCs = (d, x) => { d.plan = {call:x.call, cast:x.cast, first:x.first, lunchIn:x.lunchIn, lunchOut:x.lunchOut, wrap:x.wrap}; }; // si riscrive: niente doppioni
+// scarto reale − previsto in minuti, anche oltre la mezzanotte: «+15′»
+const dlt = (pl, ac) => { if (!pl || !ac) return ''; const x = ((mins(ac) - mins(pl)) % 1440 + 2160) % 1440 - 720; return x ? (x > 0 ? '+' : '−') + Math.abs(x) + '′' : '0′'; };
+const PL = [['call', 'Convocazione troupe'], ['cast', 'Convocazione cast'], ['first', 'Primo ciak'], ['lunchIn', 'Inizio pranzo'], ['lunchOut', 'Fine pranzo'], ['wrap', 'Fine troupe']];
+// ---------- da Camera Report: card (roll), clip e buone di una giornata ----------
+const camProjects = () => Object.values(readOther(CAM_KEY)?.projects || {}).filter(p => p.days?.length).sort((a, b) => (b.upd || 0) - (a.upd || 0));
+function camDay(cp, dayId) {
+  const day = cp.days.find(d => d.id === dayId) || {}, ks = (day.cams || []).flatMap(c => c.cards || []), ts = ks.flatMap(k => k.takes || []);
+  return {date:day.date || '', rolls:ks.map(k => k.roll).filter(Boolean).sort(natCmp).join(', '), cards:ks.length, clips:ts.length, ok:ts.filter(t => t.ok).length,
+    gb:Math.round(ks.reduce((a, k) => a + (parseFloat(String(k.dl?.gb || '').replace(',', '.')) || 0), 0) * 10) / 10};
+}
+const applyCam = (d, x) => { d.cam = {rolls:x.rolls, cards:x.cards, clips:x.clips, ok:x.ok, gb:x.gb}; };
 
 // ---------- schermate ----------
 function go(screen, tab) {
@@ -190,14 +225,15 @@ function renderForm() {
   $('#form').innerHTML = `<div class="tool daynav"><button data-a="dnav" data-d="-1" aria-label="Giornata precedente"${i ? '' : ' disabled'}>←</button>
       <label class="sr" for="dsel">Giornata</label><select id="dsel" class="notr">${p.days.map((x, j) => `<option value="${x.id}"${x === d ? ' selected' : ''}>${j + 1} · ${esc(dateFmt(x.date))}</option>`).join('')}</select>
       <button data-a="dnav" data-d="1" aria-label="Giornata successiva"${i < p.days.length - 1 ? '' : ' disabled'}>→</button>
-      <span class="sp"></span><button data-a="fromsp">Importa da Breakdown</button><button data-a="fromck">Importa da Supervisor</button></div>
+      <span class="sp"></span><button data-a="fromsp">Importa da Breakdown</button><button data-a="fromck">Importa da Supervisor</button><button data-a="fromcs">Importa da Call Sheet</button><button data-a="fromcam">Importa da Camera Report</button></div>
     <h2 class="dt"><span>${dayOfM(p, d)}</span></h2>
     <div class="card"><h3>Giornata</h3><div class="g3"><label>Data<input type="date" data-f="date" value="${esc(d.date)}"></label><label class="w2">Location<input data-f="loc" class="notr" value="${esc(d.loc)}" placeholder="Set e indirizzo"></label></div></div>
-    <div class="card"><h3>Orari reali</h3><div class="g3">${tm('call', 'Convocazione troupe', d)}${tm('first', 'Primo ciak', d)}${tm('lunchIn', 'Inizio pranzo', d)}${tm('lunchOut', 'Fine pranzo', d)}${tm('camWrap', 'Fine riprese', d)}${tm('wrap', 'Fine troupe', d)}</div><p id="tsum" class="hint"></p></div>
+    <div class="card"><h3>Orari reali</h3><div class="g3">${tm('call', 'Convocazione troupe', d)}${tm('first', 'Primo ciak', d)}${tm('lunchIn', 'Inizio pranzo', d)}${tm('lunchOut', 'Fine pranzo', d)}${tm('camWrap', 'Fine riprese', d)}${tm('wrap', 'Fine troupe', d)}</div><p id="tsum" class="hint"></p>${d.plan ? '<p id="plan" class="hint"></p>' : ''}</div>
     <div class="card"><h3>Scene</h3><div class="g2">${fld('planned', 'Pianificate', d.planned, 'placeholder="1, 2, 5"')}${fld('shot', 'Girate', d.shot, 'placeholder="1, 2"')}${fld('partial', 'Girate in parte', d.partial)}${fld('added', 'Aggiunte', d.added)}</div>
       <div class="g3">${fld('pgPlan', 'Pagine pianificate', fmtE(d.pgPlan), 'inputmode="decimal" placeholder="3 4/8"')}${fld('pgShot', 'Pagine girate', fmtE(d.pgShot), 'inputmode="decimal" placeholder="3 4/8"')}${fld('screen', 'Minuti di girato utile', d.screen, 'inputmode="decimal" placeholder="4:30"')}
       ${fld('setups', 'Setup', d.setups, 'type="number" min="0" inputmode="numeric"')}${fld('takes', 'Ciak', d.takes, 'type="number" min="0" inputmode="numeric"')}${fld('extras', 'Comparse', d.extras, 'type="number" min="0" inputmode="numeric"')}
       ${tm('firstTake', 'Primo ciak buono', d)}${tm('lastTake', 'Ultimo ciak', d)}</div><p id="psum" class="hint"></p></div>
+    ${d.cam ? `<div class="card"><h3>Camera</h3><p class="hint">${parts(`${d.cam.cards} card`, `${d.cam.clips} clip`, `${d.cam.ok} buone`, d.cam.gb ? `<span class="notr">${num1(d.cam.gb)}</span> GB` : '')}</p>${d.cam.rolls ? `<p class="hint"><span>Roll</span> <b class="notr">${esc(d.cam.rolls)}</b></p>` : ''}</div>` : ''}
     <div class="card"><h3>Cast</h3>${d.cast.length ? `<div class="rows">${d.cast.map((c, j) => `<div class="crow"><input data-c="${j}" data-k="role" class="notr" value="${esc(c.role)}" placeholder="Personaggio" aria-label="Personaggio"><input data-c="${j}" data-k="actor" class="notr" value="${esc(c.actor)}" placeholder="Attore / attrice" aria-label="Attore / attrice">
         <label>Convocazione<input type="time" data-c="${j}" data-k="call" value="${esc(c.call)}"></label><label>Sul set<input type="time" data-c="${j}" data-k="set" value="${esc(c.set)}"></label><label>Fine<input type="time" data-c="${j}" data-k="wrap" value="${esc(c.wrap)}"></label>
         <button class="x" data-a="castx" data-i="${j}" aria-label="Togli dal cast">✕</button></div>`).join('')}</div>` : '<p class="hint">Nessun attore: importali da Breakdown o aggiungili qui.</p>'}
@@ -215,6 +251,7 @@ function renderFSum() {
   const p = P(), d = D(); if (!d || !$('#tsum')) return;
   const x = progress(p, p.days.indexOf(d)), lunch = span(d.lunchIn, d.lunchOut), dl = delayMin(d);
   $('#tsum').innerHTML = parts(`<span>Giornata della troupe</span> <b class="notr">${dur(span(d.call, d.wrap))}</b>`, `<span>Prima del primo ciak</span> <b class="notr">${dur(span(d.call, d.first))}</b>`, lunch != null ? `<span>Pranzo</span> <b class="notr">${dur(lunch)}</b>` : '', dl ? `<span class="warn">${dl} min di ritardo</span>` : '');
+  if (d.plan && $('#plan')) $('#plan').innerHTML = `<span>Previsto da Call Sheet</span> · ` + parts(...PL.filter(([k]) => d.plan[k]).map(([k, l]) => `<span>${l}</span> <b class="notr">${esc(d.plan[k])}</b>${k !== 'cast' && d[k] ? ` <span class="notr">(${dlt(d.plan[k], d[k])})</span>` : ''}`));
   $('#psum').innerHTML = parts(`<span>A oggi</span> <b class="notr">${of(x.scenes, p.totScenes)}</b> <span>scene</span>`, `<b class="notr">${of(fmtE(x.pages), p.totPages && fmtE(p.totPages))}</b> <span>pag.</span>`, `<span>${aheadTxt(x.ahead)}</span>`);
 }
 
@@ -233,13 +270,15 @@ function renderTot() {
 function renderSheet() {
   const p = P(), d = D(); if (!d) return $('#sheet').innerHTML = '';
   const x = progress(p, p.days.indexOf(d)), v = s => `<b class="notr">${esc(s || '—')}</b>`;
-  const cell = (l, val) => `<div><span>${l}</span>${val}</div>`;
+  const cell = (l, val) => `<div><span>${l}</span>${val}</div>`, pv = k => d.plan?.[k] ? `<small><span>Previsto</span> <span class="notr">${esc(d.plan[k])}${d[k] ? ' · ' + dlt(d.plan[k], d[k]) : ''}</span></small>` : '';
   $('#sheet').innerHTML = `<header><div><p class="k">Rapporto di produzione</p><h1 class="notr">${esc(p.title)}</h1>${p.prod ? `<p class="notr">${esc(p.prod)}</p>` : ''}</div>
       <div class="r"><p class="big">${dayOfM(p, d)}</p><p class="notr">${esc(dateFmt(d.date, {weekday:'long', day:'numeric', month:'long', year:'numeric'}))}</p>${d.loc ? `<p class="notr">${esc(d.loc)}</p>` : ''}</div></header>
-    <section><h2>Orari reali</h2><div class="grid6">${cell('Convocazione troupe', v(d.call))}${cell('Primo ciak', v(d.first))}${cell('Inizio pranzo', v(d.lunchIn))}${cell('Fine pranzo', v(d.lunchOut))}${cell('Fine riprese', v(d.camWrap))}${cell('Fine troupe', v(d.wrap))}</div></section>
+    <section><h2>Orari reali</h2><div class="grid6">${cell('Convocazione troupe', v(d.call) + pv('call'))}${cell('Primo ciak', v(d.first) + pv('first'))}${cell('Inizio pranzo', v(d.lunchIn) + pv('lunchIn'))}${cell('Fine pranzo', v(d.lunchOut) + pv('lunchOut'))}${cell('Fine riprese', v(d.camWrap))}${cell('Fine troupe', v(d.wrap) + pv('wrap'))}</div>
+      ${d.plan?.cast ? `<p class="pl"><span>Convocazione cast</span> · <span>Previsto</span> <b class="notr">${esc(d.plan.cast)}</b></p>` : ''}</section>
     <section><h2>Scene</h2><table><tbody><tr><th>Pianificate</th><td class="notr">${esc(d.planned || '—')}</td></tr><tr><th>Girate</th><td class="notr">${esc(d.shot || '—')}</td></tr><tr><th>Girate in parte</th><td class="notr">${esc(d.partial || '—')}</td></tr><tr><th>Aggiunte</th><td class="notr">${esc(d.added || '—')}</td></tr></tbody></table>
       <div class="grid6">${cell('Pagine pianificate', v(fmtE(d.pgPlan)))}${cell('Pagine girate', v(fmtE(d.pgShot)))}${cell('Setup', v(d.setups))}${cell('Ciak', v(d.takes))}${cell('Minuti di girato utile', v(d.screen))}${cell('Comparse', v(d.extras))}</div></section>
     <section><h2>Avanzamento</h2><div class="grid6">${cell('Scene girate a oggi', v(of(x.scenes, p.totScenes)))}${cell('Pagine girate a oggi', v(of(fmtE(x.pages), p.totPages && fmtE(p.totPages))))}${cell('Rispetto al piano', `<b>${aheadTxt(x.ahead)}</b>`)}${cell('Primo ciak buono', v(d.firstTake))}${cell('Ultimo ciak', v(d.lastTake))}${cell('Minuti di ritardo', v(String(delayMin(d))))}</div></section>
+    ${d.cam ? `<section><h2>Camera</h2><div class="grid6">${cell('Card', v(String(d.cam.cards)))}${cell('Clip', v(String(d.cam.clips)))}${cell('Buone', v(String(d.cam.ok)))}${cell('GB', v(d.cam.gb ? num1(d.cam.gb) : ''))}</div>${d.cam.rolls ? `<table><tbody><tr><th>Roll</th><td class="notr">${esc(d.cam.rolls)}</td></tr></tbody></table>` : ''}</section>` : ''}
     ${d.cast.length ? `<section><h2>Cast</h2><table><thead><tr><th>Personaggio</th><th>Attore / attrice</th><th>Convocazione</th><th>Sul set</th><th>Fine</th></tr></thead><tbody>${d.cast.map(c => `<tr class="notr"><td>${esc(c.role)}</td><td>${esc(c.actor)}</td><td>${esc(c.call)}</td><td>${esc(c.set)}</td><td>${esc(c.wrap)}</td></tr>`).join('')}</tbody></table></section>` : ''}
     ${d.delays.length ? `<section><h2>Ritardi</h2><table><tbody>${d.delays.map(r => `<tr class="notr"><td class="n">${esc(r.min)}′</td><td>${esc(r.cause)}</td></tr>`).join('')}</tbody></table></section>` : ''}
     <section class="txt">${[['Incidenti e infortuni', d.incidents || '—'], ['Attrezzatura', d.equip], ['Note generali', d.notes]].filter(r => r[1]).map(([l, t]) => `<div><h2>${l}</h2><p class="notr">${esc(t)}</p></div>`).join('')}</section>
@@ -288,7 +327,7 @@ function newProject(title) {
   const p = fixP({id:uid(), title:title.trim() || tr('Senza titolo'), upd:Date.now(), days:[]});
   S.projects[p.id] = p; open(p.id, 'giorni');
 }
-function open(id, tab) { S.cur = id; S.day = null; save(); go('proj', tab || 'giorni'); }
+function open(id, tab) { S.cur = id; S.day = null; hist.length = 0; $('#undo').disabled = true; save(); go('proj', tab || 'giorni'); }
 
 // ---------- dialoghi ----------
 function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } }
@@ -312,6 +351,24 @@ function ckDlg(pid) {
     <p class="hint">Porta scene girate e in parte, pagine, setup, ciak, primo e ultimo ciak, minuti utili e gli orari scritti in Supervisor.</p>
     <div class="dbtns"><button data-a="close">Annulla</button></div>`);
 }
+function csDlg(pid) {
+  const list = csProjects();
+  if (!list.length) return dialog(`${dh('Importa da Call Sheet')}<p>Nessun foglio di Call Sheet trovato su questo dispositivo.</p><div class="dbtns"><a class="btn" href="../callsheet/">Apri Call Sheet</a><button class="pri" data-a="close">Ok</button></div>`);
+  const cs = list.find(x => x.id === pid) || list.find(x => norm(x.title) === norm(P().title)) || list[0];
+  dialog(`${dh('Importa da Call Sheet')}<label>Progetto<select id="cssel" class="notr">${list.map(x => `<option value="${esc(x.id)}"${x === cs ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
+    <p class="lbl">Quale giornata del foglio?</p><div class="mvl">${cs.days.map((d, i) => { const x = csDay(d); return `<button data-a="csgo" data-i="${i}"${x.date && x.date === D()?.date ? ' aria-current="true"' : ''}><span>Giorno ${i + 1}</span> <small class="notr">${esc(dateFmt(d.date))}</small> <small>${parts(x.call ? `<span>Convocazione</span> <span class="notr">${esc(x.call)}</span>` : '', x.wrap ? `<span>Fine</span> <span class="notr">${esc(x.wrap)}</span>` : '')}</small></button>`; }).join('')}</div>
+    <p class="hint">Porta gli orari previsti: convocazione di troupe e cast, primo ciak, pranzo e fine. Nel rapporto si confrontano con quelli reali.</p>
+    <div class="dbtns"><button data-a="close">Annulla</button></div>`);
+}
+function camDlg(pid) {
+  const list = camProjects();
+  if (!list.length) return dialog(`${dh('Importa da Camera Report')}<p>Nessun progetto di Camera Report trovato su questo dispositivo.</p><div class="dbtns"><a class="btn" href="../camera/">Apri Camera Report</a><button class="pri" data-a="close">Ok</button></div>`);
+  const cp = list.find(x => x.id === pid) || list.find(x => norm(x.title) === norm(P().title)) || list[0];
+  dialog(`${dh('Importa da Camera Report')}<label>Progetto<select id="camsel" class="notr">${list.map(x => `<option value="${esc(x.id)}"${x === cp ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
+    <p class="lbl">Quale giornata di riprese?</p><div class="mvl">${cp.days.map((d, i) => { const x = camDay(cp, d.id); return `<button data-a="camgo" data-id="${esc(d.id)}"${x.date && x.date === D()?.date ? ' aria-current="true"' : ''}><span>Giorno ${i + 1}</span> <small class="notr">${esc(dateFmt(d.date))}</small> <small>${parts(`${x.cards} card`, `${x.clips} clip`)}</small></button>`; }).join('')}</div>
+    <p class="hint">Porta card (roll), clip, buone e GB della giornata.</p>
+    <div class="dbtns"><button data-a="close">Annulla</button></div>`);
+}
 // giornata di destinazione di un'importazione
 function target(p, date) {
   if (pickFor === 'cur' && D()) return D();
@@ -322,9 +379,12 @@ function target(p, date) {
 $('#dlg').addEventListener('change', e => {
   if (e.target.id === 'spsel') spDlg(e.target.value);
   if (e.target.id === 'cksel') ckDlg(e.target.value);
+  if (e.target.id === 'cssel') csDlg(e.target.value);
+  if (e.target.id === 'camsel') camDlg(e.target.value);
 });
 $('#dlg').addEventListener('input', e => {
   const el = e.target, p = P(); if (!el.dataset.pf) return;
+  snap();
   p[el.dataset.pf] = el.dataset.pf === 'totPages' ? (parseE(el.value) ?? p.totPages) : /^tot/.test(el.dataset.pf) ? Math.max(0, +el.value || 0) : el.value;
   save(); $('#ttl').textContent = p.title;
 });
@@ -333,11 +393,12 @@ $('#dlg').addEventListener('close', () => { if (document.body.dataset.screen ===
 
 // campi del rapporto: si salva a ogni tasto, si ridisegnano solo i conti
 $('#form').addEventListener('input', e => {
-  const el = e.target, d = D(); if (!d) return;
-  if (el.dataset.f) { const f = el.dataset.f; if (f === 'pgPlan' || f === 'pgShot') { const v = parseE(el.value); if (v == null) return; d[f] = v; } else d[f] = el.value; }
+  const el = e.target, d = D(), f = el.dataset.f; if (!d || !(f || el.dataset.c || el.dataset.dl)) return;
+  const pg = f === 'pgPlan' || f === 'pgShot' ? parseE(el.value) : 0; if (pg == null) return;
+  snap();
+  if (f) d[f] = /^pg/.test(f) ? pg : el.value;
   else if (el.dataset.c) d.cast[+el.dataset.c][el.dataset.k] = el.value;
-  else if (el.dataset.dl) d.delays[+el.dataset.dl][el.dataset.k] = el.value;
-  else return;
+  else d.delays[+el.dataset.dl][el.dataset.k] = el.value;
   save(); renderFSum();
 });
 $('#form').addEventListener('change', e => {
@@ -381,6 +442,17 @@ const A = {
     const ck = ckProjects().find(x => x.id === $('#cksel').value), x = ckDay(ck, b.dataset.id);
     $('#dlg').close(); mut(p => applyCk(target(p, x.date), x)); toast(tr('Ciak importati da Supervisor'));
   },
+  fromcs: () => { pickFor = 'cur'; csDlg(); },
+  csgo: b => {
+    const cs = csProjects().find(x => x.id === $('#cssel').value), x = csDay(cs.days[+b.dataset.i]);
+    $('#dlg').close(); mut(p => applyCs(target(p, x.date), x)); toast(tr('Orari previsti importati da Call Sheet'));
+  },
+  fromcam: () => { pickFor = 'cur'; camDlg(); },
+  camgo: b => {
+    const cp = camProjects().find(x => x.id === $('#camsel').value), x = camDay(cp, b.dataset.id);
+    $('#dlg').close(); mut(p => applyCam(target(p, x.date), x)); toast(tr('Card e clip importati da Camera Report'));
+  },
+  undo,
   settings: () => { const p = P(); dialog(`${dh('Progetto')}<label>Titolo<input data-pf="title" class="notr" value="${esc(p.title)}"></label><label>Produzione<input data-pf="prod" class="notr" value="${esc(p.prod)}"></label>
     <div class="g3"><label>Scene totali<input type="number" min="0" data-pf="totScenes" value="${p.totScenes || ''}"></label><label>Pagine totali<input data-pf="totPages" class="notr" inputmode="decimal" value="${p.totPages ? fmtE(p.totPages) : ''}" placeholder="92 3/8"></label><label>Giornate in piano<input type="number" min="0" data-pf="totDays" value="${p.totDays || ''}"></label></div>
     <p class="hint">Servono per i totali a oggi e per sapere se sei in anticipo o in ritardo. Importando da Breakdown si compilano da soli.</p>
@@ -398,6 +470,7 @@ const spTotals = (p, sp) => { p.totScenes = sp.scenes?.length || p.totScenes; p.
 function download(name, obj) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], {type:'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && A[a.dataset.a]) A[a.dataset.a](a, e); });
 $('#lang').addEventListener('change', A.lang);
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !e.target.closest('input,textarea') && document.body.dataset.screen === 'proj') { e.preventDefault(); undo(); } });
 addEventListener('beforeprint', renderSheet); // anche ⌘P stampa il rapporto della giornata aperta
 $('#impf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -443,3 +516,8 @@ console.assert((() => { const ck = {days:[{id:'d', n:1, date:'2026-01-02', call:
   takes:[{dayId:'d', scene:'1', shot:'A', time:'08:10', rating:'ok', dur:42}, {dayId:'d', scene:'1', shot:'B', time:'09:00', rating:'ng'}, {dayId:'d', scene:'2', shot:'A', time:'11:30'}, {dayId:'d', scene:'2', shot:'A', time:'11:40', kind:'void'}]};
   const x = ckDay(ck, 'd'), d = Object.assign(newDay(), {planned:'1, 3'}); applyCk(d, x);
   return x.shot === '1' && x.partial === '2' && x.pgShot === 10 && x.setups === '3' && x.takes === '3' && x.firstTake === '08:10' && x.lastTake === '11:30' && x.screen === '0:42' && d.camWrap === '18:00' && d.added === '2'; })(), 'report supervisor self-check failed');
+// self-check di Call Sheet (orari previsti, scarto oltre la mezzanotte) e di Camera Report (card, clip, buone, GB)
+console.assert((() => { const x = csDay({date:'2026-01-02', start:'08:00', end:'18:00', crew:[{dept:'camera', call:'7:30'}, {dept:'cast', call:'09:00'}, {dept:'cast', call:'08:45'}], shots:[{time:'09:10'}, {time:'08:50'}], blocks:[{kind:'work', from:'08:00'}, {kind:'brk', from:'13:00', to:'14:00'}]});
+  return x.call === '07:30' && x.cast === '08:45' && x.first === '08:50' && x.lunchIn === '13:00' && x.lunchOut === '14:00' && x.wrap === '18:00' && dlt('23:50', '00:05') === '+15′' && dlt('08:00', '07:50') === '−10′' && dlt('08:00', '') === ''; })(), 'report call sheet self-check failed');
+console.assert((() => { const x = camDay({days:[{id:'d', date:'2026-01-02', cams:[{cards:[{roll:'B001', takes:[{ok:true}], dl:{gb:'12,5'}}, {roll:'A002', takes:[{}, {ok:true}], dl:{gb:'30'}}]}]}]}, 'd'), d = newDay(); applyCam(d, x); applyCam(d, x);
+  return x.rolls === 'A002, B001' && x.cards === 2 && x.clips === 3 && x.ok === 2 && x.gb === 42.5 && d.cam.clips === 3; })(), 'report camera self-check failed');

@@ -109,6 +109,15 @@ function save() {
   if (P()) P().upd = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica un backup e togli i progetti vecchi.')); }
 }
+// annulla: istantanee del progetto aperto (le immagini in IndexedDB restano come sono)
+const hist = []; let lastSnap = 0;
+function snap() { const t = Date.now(); if (t - lastSnap > 800) { hist.push(JSON.stringify(P())); if (hist.length > 60) hist.shift(); } lastSnap = t; $('#undo').disabled = false; }
+function undo() {
+  if (!hist.length) return;
+  const p = JSON.parse(hist.pop()); S.projects[p.id] = p; S.cur = p.id; lastSnap = 0; save();
+  if ($('#dlg').open) $('#dlg').close();
+  render(); $('#undo').disabled = !hist.length; toast(tr('Modifica annullata'));
+}
 const sorted = p => [...p.scenes].sort((a, b) => natCmp(a.num, b.num));
 const setupOf = list => list.reduce((a, x) => a + (+x.setup || 0), 0);
 const find = id => { for (const s of P().scenes) { const i = s.shots.findIndex(x => x.id === id); if (i >= 0) return [s, s.shots[i], i]; } return []; };
@@ -241,7 +250,7 @@ function bdPick(id) {
   $('#dlg').close();
   if (document.body.dataset.screen === 'proj') {
     const p = P(), have = new Set(p.scenes.map(s => s.num)), add = b.scenes.filter(s => !have.has(String(s.num))).map(fromBd);
-    p.scenes.push(...add); save(); render(); return toast(tr(`${add.length} scene importate`));
+    snap(); p.scenes.push(...add); save(); render(); return toast(tr(`${add.length} scene importate`));
   }
   const p = fixP({id:uid(), title:b.title || tr('Senza titolo'), upd:Date.now(), src:b.id, scenes:[...b.scenes].sort((x, y) => natCmp(x.num, y.num)).map(fromBd)});
   S.projects[p.id] = p; open(p.id); toast(tr(`${p.scenes.length} scene importate`));
@@ -277,7 +286,7 @@ function example() {
   p.scenes.forEach(s => s.shots.forEach(x => setFrame(x, doodle(x.size))));
   return p;
 }
-function open(id, tab = 'list') { S.cur = id; save(); go('proj', tab); }
+function open(id, tab = 'list') { S.cur = id; hist.length = 0; $('#undo').disabled = true; save(); go('proj', tab); }
 const newShot = () => ({id:uid(), size:'', lens:'', move:'', cam:'A', desc:'', cast:'', notes:'', setup:'', frame:null});
 
 // ---------- dialoghi ----------
@@ -285,15 +294,15 @@ function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.inne
 $('#dlg').addEventListener('close', () => { cur = null; stroke = null; if (document.body.dataset.screen === 'proj') render(); });
 $('#dlg').addEventListener('input', e => {
   const el = e.target, f = el.dataset.f;
-  if (f && cur) { cur[f] = f === 'cast' && cur.shots ? el.value.split(',').map(v => v.trim().toUpperCase()).filter(Boolean) : el.value; save(); }
-  if (el.dataset.pf) { P()[el.dataset.pf] = el.value; save(); $('#ttl').textContent = P().title; }
+  if (f && cur) { snap(); cur[f] = f === 'cast' && cur.shots ? el.value.split(',').map(v => v.trim().toUpperCase()).filter(Boolean) : el.value; save(); }
+  if (el.dataset.pf) { snap(); P()[el.dataset.pf] = el.value; save(); $('#ttl').textContent = P().title; }
 });
 $('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'np_t') { e.preventDefault(); A.create(); } });
 // foto dalla fotocamera o dalla galleria per l'inquadratura aperta
 let pending = null;
 for (const id of ['cam', 'gal']) $('#' + id).addEventListener('change', async e => {
   const f = e.target.files[0], sid = pending; e.target.value = ''; if (!f || !sid) return;
-  try { const [, x] = find(sid); await setFrame(x, await toJpeg(f)); shotDlg(sid); render(); } catch (err) { toast(tr('Immagine non leggibile')); }
+  try { const [, x] = find(sid); snap(); await setFrame(x, await toJpeg(f)); shotDlg(sid); render(); } catch (err) { toast(tr('Immagine non leggibile')); }
 });
 
 // ---------- azioni ----------
@@ -322,22 +331,22 @@ const A = {
   imp: () => $('#impf').click(),
   bd: bdDlg,
   bdpick: b => bdPick(b.dataset.id),
-  addscene: () => { const p = P(), n = Math.max(0, ...p.scenes.map(s => parseInt(s.num) || 0)) + 1, s = {id:uid(), num:String(n), ie:'INT', dn:'GIORNO', set:'', desc:'', cast:[], shots:[]}; p.scenes.push(s); save(); sceneDlg(s.id); $('#dlg [data-f=set]').focus(); },
+  addscene: () => { const p = P(), n = Math.max(0, ...p.scenes.map(s => parseInt(s.num) || 0)) + 1, s = {id:uid(), num:String(n), ie:'INT', dn:'GIORNO', set:'', desc:'', cast:[], shots:[]}; snap(); p.scenes.push(s); save(); sceneDlg(s.id); $('#dlg [data-f=set]').focus(); },
   scedit: b => sceneDlg(b.dataset.id),
-  scdel: () => { const s = cur; if (!confirm(tr(`Eliminare la scena ${s.num} e le sue inquadrature?`))) return; s.shots.forEach(x => fdel(x.frame)); P().scenes = P().scenes.filter(x => x !== s); save(); $('#dlg').close(); },
-  addshot: b => { const s = P().scenes.find(x => x.id === b.dataset.id), x = newShot(); s.shots.push(x); save(); shotDlg(x.id); },
+  scdel: () => { const s = cur; if (!confirm(tr(`Eliminare la scena ${s.num} e le sue inquadrature?`))) return; snap(); s.shots.forEach(x => fdel(x.frame)); P().scenes = P().scenes.filter(x => x !== s); save(); $('#dlg').close(); },
+  addshot: b => { const s = P().scenes.find(x => x.id === b.dataset.id), x = newShot(); snap(); s.shots.push(x); save(); shotDlg(x.id); },
   shot: b => shotDlg(b.dataset.id),
-  shdel: () => { const [s, x, i] = find(cur.id); if (!confirm(tr(`Eliminare l'inquadratura ${shotNum(s, i)}?`))) return; fdel(x.frame); FR.delete(x.frame); s.shots.splice(i, 1); save(); $('#dlg').close(); },
+  shdel: () => { const [s, x, i] = find(cur.id); if (!confirm(tr(`Eliminare l'inquadratura ${shotNum(s, i)}?`))) return; snap(); fdel(x.frame); FR.delete(x.frame); s.shots.splice(i, 1); save(); $('#dlg').close(); },
   snav: b => { const l = sorted(P()).flatMap(s => s.shots), i = l.indexOf(cur); shotDlg(l[(i + +b.dataset.d + l.length) % l.length].id); },
-  mv: b => { const [s, , i] = find(b.dataset.id), j = i + +b.dataset.d; if (j < 0 || j >= s.shots.length) return; [s.shots[i], s.shots[j]] = [s.shots[j], s.shots[i]]; save(); render(); },
-  dup: async b => { const [s, x, i] = find(b.dataset.id), c = {...x, id:uid(), frame:null}, v = x.frame && (FR.get(x.frame) || await fget(x.frame)); s.shots.splice(i + 1, 0, c); if (v) await setFrame(c, v); save(); render(); toast(tr(`Duplicata come ${shotNum(s, i + 1)}`)); },
+  mv: b => { const [s, , i] = find(b.dataset.id), j = i + +b.dataset.d; if (j < 0 || j >= s.shots.length) return; snap(); [s.shots[i], s.shots[j]] = [s.shots[j], s.shots[i]]; save(); render(); },
+  dup: async b => { const [s, x, i] = find(b.dataset.id), c = {...x, id:uid(), frame:null}, v = x.frame && (FR.get(x.frame) || await fget(x.frame)); snap(); s.shots.splice(i + 1, 0, c); if (v) await setFrame(c, v); save(); render(); toast(tr(`Duplicata come ${shotNum(s, i + 1)}`)); },
   photo: b => { pending = cur.id; $('#' + b.dataset.v).click(); },
-  unframe: () => { const x = cur; fdel(x.frame); FR.delete(x.frame); x.frame = null; save(); shotDlg(x.id); },
+  unframe: () => { const x = cur; snap(); fdel(x.frame); FR.delete(x.frame); x.frame = null; save(); shotDlg(x.id); },
   sketch: b => sketchDlg(b.dataset.id),
   pen: b => { pen = b.dataset.v; $$('#dlg .seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); },
   sclear: () => { const c = $('#cv'), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); dirty = true; },
-  ssave: async b => { const [, x] = find(b.dataset.id); if (dirty) await setFrame(x, await toJpeg($('#cv'))); shotDlg(x.id); },
-  cols: b => { P().cols = +b.dataset.v; save(); render(); },
+  ssave: async b => { const [, x] = find(b.dataset.id); if (dirty) { snap(); await setFrame(x, await toJpeg($('#cv'))); } shotDlg(x.id); },
+  cols: b => { snap(); P().cols = +b.dataset.v; save(); render(); },
   settings: () => { const p = P(); dialog(`<div class="dh"><h2>Progetto</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Titolo<input data-pf="title" class="notr" value="${esc(p.title)}"></label>
     <div class="dbtns"><button data-a="pjson">Scarica JSON del progetto</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
@@ -347,6 +356,7 @@ const A = {
       tables:() => [{name:tr('Inquadrature'), rows:shotRows(p)}, {name:tr('Scene'), rows:sceneRows(p)}],
       extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson({dataset:{}})}]});
   },
+  undo,
   close: () => $('#dlg').close(),
   print: () => window.print(),
   lang: () => switchLang($('#lang').value)
@@ -354,6 +364,7 @@ const A = {
 function download(name, obj) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj)], {type:'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && A[a.dataset.a]) A[a.dataset.a](a, e); });
 $('#lang').addEventListener('change', A.lang);
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !e.target.closest('input,textarea') && document.body.dataset.screen === 'proj') { e.preventDefault(); undo(); } });
 $('#impf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {

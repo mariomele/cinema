@@ -120,6 +120,9 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 .cl{padding:4px 0;border-bottom:1px solid #26292d}
 .cl .e,.cl .v{text-align:right;font-variant-numeric:tabular-nums}
 .cl .a{margin:0;text-align:right;min-height:40px}
+.cl .d small{display:block;color:var(--mute);font-size:12px}
+.pv{padding:8px 2px;border-bottom:1px solid var(--line)}
+.pv small{color:var(--mute);margin-left:6px}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .stat{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px}
 .stat b{display:block;font:700 28px/1 BC,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}

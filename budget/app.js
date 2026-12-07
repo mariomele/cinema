@@ -1,7 +1,8 @@
 'use strict';
 // Budget: preventivo per categorie (sopra/sotto la linea, post, altro), oneri e imprevisti, top sheet e consuntivo.
-// Giornate di ripresa e cast si leggono dal Breakdown (spoglio.v1), senza mai scriverci. Dati nel localStorage.
-const KEY = 'budget.v1', SP_KEY = 'spoglio.v1';
+// Giornate di ripresa e cast si leggono dal Breakdown (spoglio.v1), le giornate reali e gli straordinari da Production Report (report.v1),
+// senza mai scriverci. Dati nel localStorage.
+const KEY = 'budget.v1', SP_KEY = 'spoglio.v1', REP_KEY = 'report.v1';
 const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -280,14 +281,16 @@ function renderCons() {
     ${T.split ? (() => { const paid = T.split.paid, inc = T.split.inc;
       return `<h3 class="gt3"><span>Rate del cliente</span></h3><div class="stats">${T.split.r.map((v, i) => `<label class="stat rata${paid[i] ? ' on' : ''}"><b>${money(v)}</b><span><input type="checkbox" data-rata="${i}"${paid[i] ? ' checked' : ''}> ${tr(`Rata ${i + 1} · ${T.split.pc[i]}%`)} · ${paid[i] ? tr('incassata') : tr('da incassare')}</span></label>`).join('')}</div>
       <div class="stats"><div class="stat"><b>${money(inc)}</b><span>Incassato</span></div><div class="stat"><b>${money(T.split.due)}</b><span>Da incassare</span></div><div class="stat"><b class="${inc - T.totA < -0.005 ? 'over' : 'ok'}">${smoney(inc - T.totA)}</b><span>Incassato − speso</span></div></div>`; })() : ''}
+    <div class="tool"><button data-a="rep" title="Giornate reali e straordinari da un progetto di Production Report">Da Production Report</button></div>
     <p class="hint">Scrivi lo speso di ogni riga quando arriva la fattura. Scostamento = preventivo − speso: rosso quando sfori.</p>
+    ${p.rep ? `<p class="hint">${parts(`<span>Da Production Report:</span> <span class="notr">${esc(p.rep.title)}</span>`, `${p.rep.days} giornate reali`, `straordinari oltre ${p.rep.std} h al giorno, pranzo escluso`)}</p>` : ''}
     <div class="sh" aria-hidden="true"><span></span><span></span><span>Preventivo</span><span>Speso</span><span>Scostamento</span></div>` +
     GROUPS.map(([g, gn]) => {
       const cs = p.cats.filter(c => c.g === g && c.lines.length); if (!cs.length) return '';
       return `<h3 class="gt3"><span>${gn}</span></h3>` + cs.map(c => { const t = T.cat[c.id]; return `<details class="cat" data-c="${c.id}"${isOpen(c.id) ? ' open' : ''}>
         <summary class="cs"><span class="cd">${c.code}</span><span class="nm notr">${esc(c.name)}</span><span class="n">${money(t.e)}</span><span class="n" data-o="ca:${c.id}">${money(t.a)}</span><b class="n ${t.spent ? vcls(t.e, t.a) : ''}" data-o="cv:${c.id}">${t.spent ? smoney(t.e - t.a) : '—'}</b></summary>
         <div class="cbody"><div class="ch" aria-hidden="true"><span>Descrizione</span><span>Preventivo</span><span>Speso</span><span>Scostamento</span></div>
-        ${c.lines.map(l => `<div class="cl" data-l="${l.id}"><span class="d notr">${esc(l.desc) || '—'}</span><span class="e">${money(cost(l, p))}</span>
+        ${c.lines.map(l => `<div class="cl" data-l="${l.id}"><span class="d"><span class="notr">${esc(l.desc) || '—'}</span>${l.rd != null ? `<small>${parts(`${l.rd} giornate reali`, l.ot ? `<span class="notr">${hrs(l.ot)}</span> h di straordinario` : '')}</small>` : ''}</span><span class="e">${money(cost(l, p))}</span>
           <input class="a" type="number" inputmode="decimal" step="any" data-k="act" value="${l.act ?? ''}" placeholder="—" aria-label="Speso">
           <b class="v ${l.act != null ? vcls(cost(l, p), acost(l, p)) : ''}" data-o="lv:${l.id}">${l.act != null ? smoney(cost(l, p) - acost(l, p)) : '—'}</b></div>`).join('')}</div></details>`; }).join('');
     }).join('');
@@ -324,6 +327,7 @@ function onEdit(e) {
     if (k === 'desc' || k === 'unit' || k === 'pay') l[k] = el.value;
     else if (k === 'act') l.act = el.value === '' ? null : num(el.value);
     else l[k] = k === 'mult' ? num(el.value, el.value === '' ? 1 : 0) : num(el.value);
+    if (k === 'act') delete l.ar; // speso scritto a mano: Production Report non lo riscrive più
     if (['qty', 'unit', 'desc'].includes(k)) l.ed = true; // il Breakdown non riscrive più quantità e nome di questa riga
     save(); paint(); return;
   }
@@ -365,6 +369,54 @@ function fillFrom(p, sp) {
   p.cats.filter(c => c.g === 'btl').forEach(c => c.lines.forEach(l => { if (l.unit === 'gg' && !l.ed && !l.src && l.qty !== nDays) { l.qty = nDays; r.crew++; } }));
   p.from = {id:sp.id, title:sp.title, days:nDays};
   return r;
+}
+
+// ---------- da Production Report: giornate reali e straordinari → speso delle righe a giorni (cast e sotto la linea) ----------
+// Lo speso è giornate reali × tariffa × persone, con la tariffa già scritta nella riga; gli straordinari si contano in ore
+// e si mostrano accanto alla riga, ma non si pagano qui: la loro tariffa non è nel budget.
+function repProjects() { try { return Object.values(JSON.parse(localStorage.getItem(REP_KEY))?.projects || {}).filter(x => Array.isArray(x.days) && x.days.length); } catch (e) { return []; } }
+const hmin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
+const spanM = (a, b) => { a = hmin(a); b = hmin(b); return a == null || b == null ? null : (b - a + 1440) % 1440; };
+const hrs = h => (Math.round(h * 10) / 10).toLocaleString(LOCALE[LANG]);
+// ore oltre la giornata standard tra convocazione e fine, tolto il pranzo; null se il rapporto non ha gli orari
+const otH = (a, b, d, std) => { const w = spanM(a, b); return w == null ? null : Math.max(0, w - (spanM(d.lunchIn, d.lunchOut) || 0) - std * 60) / 60; };
+function repData(rp, std) {
+  const cast = {}, perDay = rp.days.map(d => {
+    (d.cast || []).forEach(c => { const k = String(c.role || '').trim().toUpperCase(); if (!k) return; const x = cast[k] ||= {days:0, ot:0}; x.days++; x.ot += otH(c.call, c.wrap, d, std) || 0; });
+    return {date:d.date, ot:otH(d.call, d.wrap, d, std)};
+  });
+  return {days:rp.days.length, perDay, crewOt:perDay.reduce((a, x) => a + (x.ot || 0), 0), cast};
+}
+function fillRep(p, rp, std) {
+  const R = repData(rp, std), r = {act:0, kept:0, nor:0};
+  const set = (l, rd, ot) => {
+    l.rd = rd; l.ot = Math.round(ot * 10) / 10;
+    if (!num(l.rate)) r.nor++; // senza tariffa lo speso resta vuoto: non si inventa
+    else if (l.act == null || l.ar) { l.act = Math.round(est({...l, qty:rd}, p) * 100) / 100; l.ar = 1; r.act++; }
+    else r.kept++;
+  };
+  p.cats.forEach(c => c.lines.forEach(l => {
+    if (l.unit !== 'gg') return;
+    if (c.k === 'cast' && l.src?.startsWith('cast:')) { const x = R.cast[l.src.slice(5).trim().toUpperCase()]; if (x) set(l, x.days, x.ot); }
+    else if (c.g === 'btl' && !l.src) set(l, R.days, R.crewOt);
+  }));
+  p.rep = {id:rp.id, title:rp.title, days:R.days, std};
+  return r;
+}
+let repStd = 10;
+function repSee(id) {
+  const rp = repProjects().find(x => x.id === id); if (!rp) return;
+  const R = repData(rp, repStd), r = fillRep(structuredClone(P()), rp, repStd), dd = iso => iso ? dateFmt(iso + 'T12:00', {weekday:'short', day:'numeric', month:'short'}) : '—';
+  const cast = Object.entries(R.cast);
+  dialog(`<div class="dh"><h2>Da Production Report</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+    <p>${parts(`<span class="notr">${esc(rp.title)}</span>`, `${R.days} giornate reali`)}</p>
+    <label>Giornata standard, ore<input id="rp_std" type="number" min="1" max="24" step="0.5" inputmode="decimal" value="${repStd}" data-id="${esc(rp.id)}"></label>
+    <p class="hint">Straordinario = ore tra convocazione e fine troupe, pranzo escluso, oltre la giornata standard. La giornata standard dipende dal contratto: controllala.</p>
+    <div class="mvl">${R.perDay.map((x, i) => `<div class="pv"><span>Giorno ${i + 1}</span> <small class="notr">${esc(dd(x.date))}</small> <small>${x.ot == null ? 'senza orari' : `<span class="notr">${hrs(x.ot)}</span> h di straordinario`}</small></div>`).join('')}</div>
+    ${cast.length ? `<p class="lbl">Cast</p><div class="mvl">${cast.map(([k, x]) => `<div class="pv"><span class="notr">${esc(k)}</span> <small>${parts(`${x.days} giornate reali`, x.ot ? `<span class="notr">${hrs(x.ot)}</span> h di straordinario` : '')}</small></div>`).join('')}</div>` : ''}
+    <p class="hint">${parts(`${r.act} righe ricevono lo speso: giornate reali × tariffa × persone`, r.kept ? `${r.kept} con lo speso scritto a mano restano come sono` : '', r.nor ? `${r.nor} senza tariffa restano vuote` : '')}</p>
+    <p class="hint">Gli straordinari restano in ore accanto alle righe: la loro tariffa non è nel budget, aggiungili allo speso a mano.</p>
+    <div class="dbtns"><button data-a="rep">Indietro</button><span class="sp"></span><button data-a="close">Annulla</button><button class="pri" data-a="repdo" data-id="${esc(rp.id)}">Applica</button></div>`);
 }
 
 // ---------- esporta: le tabelle per ../assets/export.js (numeri come numeri, il formato lo fa il modulo) ----------
@@ -442,6 +494,7 @@ $('#dlg').addEventListener('input', e => {
   if (f === 'mkt') { swapMkt(p); save(); render(); A.settings(); return; }
   save(); $('#ttl').textContent = p.title;
 });
+$('#dlg').addEventListener('change', e => { if (e.target.id === 'rp_std') { repStd = Math.min(24, Math.max(1, num(e.target.value, 10))); repSee(e.target.dataset.id); } });
 $('#dlg').addEventListener('close', () => { if (document.body.dataset.screen === 'proj') render(); });
 $('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'np_t') { e.preventDefault(); A.create(); } });
 
@@ -494,6 +547,21 @@ const A = {
     const sp = spProjects().find(x => x.id === b.dataset.id); if (!sp) return;
     $('#dlg').close(); let r; mut(p => { r = fillFrom(p, sp); });
     toast(tr(`Cast: ${r.add} righe nuove, ${r.upd} aggiornate`) + ' · ' + tr(`${r.crew} righe a ${P().from.days} giornate`));
+  },
+  rep: () => {
+    const n = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(), list = repProjects(), t = n(P().title); // stesso titolo = stesso progetto, come assets/progetti.js
+    if (!list.length) return dialog(`<div class="dh"><h2>Da Production Report</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <p>In questo browser non c'è ancora nessun progetto di Production Report. Scrivi lì i rapporti delle giornate, poi torna qui.</p><div class="dbtns"><a class="btn" href="../report/">Apri Production Report</a><button class="pri" data-a="close">Chiudi</button></div>`);
+    repStd = P().rep?.std || repStd;
+    dialog(`<div class="dh"><h2>Da Production Report</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
+      <p class="hint">Scegli il progetto. Le righe a giorni del Cast e sotto la linea ricevono lo speso: giornate reali × tariffa. Prima di applicare vedi cosa cambia.</p>
+      <div class="mvl">${list.sort((a, b) => (b.upd || 0) - (a.upd || 0)).map(rp => `<button data-a="repsee" data-id="${esc(rp.id)}"${rp.id === P().rep?.id || (!P().rep && n(rp.title) === t) ? ' aria-current="true"' : ''}><span class="notr">${esc(rp.title)}</span> <small>${rp.days.length} giornate reali</small></button>`).join('')}</div>`);
+  },
+  repsee: b => repSee(b.dataset.id),
+  repdo: b => {
+    const rp = repProjects().find(x => x.id === b.dataset.id); if (!rp) return;
+    $('#dlg').close(); let r; mut(p => { r = fillRep(p, rp, repStd); });
+    toast(tr(`Speso da Production Report: ${r.act} righe`));
   },
   ladd: b => { mut(p => p.cats.find(c => c.id === b.dataset.c).lines.push(line('', 'gg', 1, false, {ed:true}))); $$(`details[data-c="${b.dataset.c}"] .ln .d`).at(-1)?.focus(); },
   ldel: b => mut(p => { const [l, c] = findLine(p, b.dataset.l); c.lines.splice(c.lines.indexOf(l), 1); }),
@@ -576,3 +644,11 @@ console.assert((() => {
   const r2 = fillFrom(p, sp);
   return r.add === 2 && cast[0].desc === 'A · X' && cast[0].qty === 2 && cast[1].qty === 1 && cam.lines[0].qty === 2 && cam.lines[1].qty === 9
     && cam.lines[3].qty === 2 && mont.lines[0].qty === 0 && r2.add === 0 && r2.upd === 0 && cast.length === 2; })(), 'budget breakdown self-check failed');
+// self-check di Production Report: speso = giornate reali × tariffa, straordinari in ore, speso scritto a mano e righe senza tariffa intatti, niente doppioni
+console.assert((() => {
+  const rp = {id:'r', title:'t', days:[{date:'2026-01-02', call:'07:00', wrap:'19:00', lunchIn:'13:00', lunchOut:'14:00', cast:[{role:'Anna', call:'08:00', wrap:'20:00'}]}, {date:'2026-01-03', call:'07:00', wrap:'17:00', cast:[]}, {date:'2026-01-04', cast:[{role:'ANNA'}]}]};
+  const p = fixP({fringe:0, cats:template()}), cam = p.cats.find(c => c.code === 2200).lines, cast = p.cats.find(c => c.k === 'cast').lines;
+  Object.assign(cam[0], {rate:500, mult:1}); Object.assign(cam[1], {rate:300, act:777}); cast.push(line('ANNA', 'gg', 1, true, {rate:1000, src:'cast:ANNA'}));
+  const r = fillRep(p, rp, 10), act0 = cam[0].act, r2 = fillRep(p, rp, 10);
+  return act0 === 1500 && cam[0].act === 1500 && cam[0].rd === 3 && cam[0].ot === 1 && cam[1].act === 777 && cam[2].act == null && cast[0].act === 2000 && cast[0].rd === 2 && cast[0].ot === 1
+    && r.act === 2 && r.kept === 1 && r2.act === 2 && p.rep.days === 3; })(), 'budget production report self-check failed');

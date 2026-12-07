@@ -15,3 +15,12 @@ Object.entries({
   pt: ['as mesmas tabelas do Excel', 'as mesmas tabelas, em texto', 'todos os takes, para folhas de cálculo', 'Biblioteca de exportação indisponível'],
   zh: ['与 Excel 相同的表格', '相同的表格，纯文本', '全部镜次，用于电子表格', '导出库不可用'],
 }).forEach(([l, w]) => ['le stesse tabelle dell’Excel', 'le stesse tabelle, in testo', 'tutti i ciak, per i fogli di calcolo', 'Libreria di export non disponibile'].forEach((k, i) => { self.L10N[l][k] = w[i]; }));
+// inquadrature previste da Shot List, nel piano scene
+Object.entries({
+  en: ['From Shot List', 'Planned shots from the shot list with the same title', 'Planned shots: {0} of {1} shot', 'No shot list titled «{0}»', '{0} planned shots from Shot List'],
+  es: ['De Shot List', 'Planos previstos de la shot list con el mismo título', 'Planos previstos: {0} de {1} rodados', 'Ninguna shot list con el título «{0}»', '{0} planos previstos de Shot List'],
+  fr: ['Depuis Shot List', 'Plans prévus de la shot list au même titre', 'Plans prévus : {0} sur {1} tournés', 'Aucune shot list intitulée « {0} »', '{0} plans prévus depuis Shot List'],
+  de: ['Aus Shot List', 'Geplante Einstellungen aus der Shot List mit gleichem Titel', 'Geplante Einstellungen: {0} von {1} gedreht', 'Keine Shot List mit dem Titel «{0}»', '{0} geplante Einstellungen aus Shot List'],
+  pt: ['Da Shot List', 'Planos previstos da shot list com o mesmo título', 'Planos previstos: {0} de {1} filmados', 'Nenhuma shot list com o título «{0}»', '{0} planos previstos da Shot List'],
+  zh: ['来自 Shot List', '同名分镜表中的计划镜头', '计划镜头：已拍 {0} / {1}', '没有标题为«{0}»的分镜表', '来自 Shot List 的 {0} 个计划镜头'],
+}).forEach(([l, w]) => ['Da Shot List', 'Inquadrature previste dalla shot list con lo stesso titolo', 'Inquadrature previste: {0} di {1} girate', 'Nessuna shot list con il titolo «{0}»', '{0} inquadrature previste da Shot List'].forEach((k, i) => { self.L10N[l][k] = w[i]; }));

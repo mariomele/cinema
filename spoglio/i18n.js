@@ -202,6 +202,9 @@ const R = [
 ["pag.", "pp.", "pág.", "p.", "页"],
 ["Note", "Notes", "Notas", "Notes", "备注"],
 ["Sceneggiatura", "Screenplay", "Guion", "Scénario", "剧本"],
+// calendario
+["Calendario (.ics)", "Calendar (.ics)", "Calendario (.ics)", "Calendrier (.ics)", "日历 (.ics)"],
+["Una giornata di riprese per evento, nel calendario del telefono", "One shooting day per event, in your phone's calendar", "Una jornada de rodaje por evento, en el calendario del teléfono", "Une journée de tournage par événement, dans le calendrier du téléphone", "每个拍摄日一个事件，加入手机日历"],
 ];
 const L = {en:{}, es:{}, fr:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'zh'].forEach((k, i) => { if (t[i] && (t[i] !== it || /\{\d\}/.test(it))) L[k][it] = t[i]; });
@@ -214,3 +217,6 @@ self.L10N.pt = {"Breakdown & Stripboard · Piano di lavorazione":"Breakdown & St
 // esporta
 Object.assign(self.L10N.de, {"Esporta":"Exportieren","PDF, Excel, Word, CSV, Markdown o JSON":"PDF, Excel, Word, CSV, Markdown oder JSON","Backup del progetto, da riaprire su un altro telefono":"Projekt-Backup, zum Öffnen auf einem anderen Telefon","Giorno":"Drehtag","Fine riprese":"Drehende"});
 Object.assign(self.L10N.pt, {"Esporta":"Exportar","PDF, Excel, Word, CSV, Markdown o JSON":"PDF, Excel, Word, CSV, Markdown ou JSON","Backup del progetto, da riaprire su un altro telefono":"Cópia do projeto, para reabrir noutro telemóvel","Giorno":"Dia","Fine riprese":"Fim da filmagem"});
+// calendario
+Object.assign(self.L10N.de, {"Calendario (.ics)":"Kalender (.ics)","Una giornata di riprese per evento, nel calendario del telefono":"Ein Drehtag pro Termin, im Kalender des Telefons"});
+Object.assign(self.L10N.pt, {"Calendario (.ics)":"Calendário (.ics)","Una giornata di riprese per evento, nel calendario del telefono":"Um dia de filmagem por evento, no calendário do telefone"});

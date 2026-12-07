@@ -360,6 +360,12 @@ const R = [
 ["Backup del progetto, da riaprire su un altro telefono", "Project backup, to reopen on another phone", "Copia del proyecto, para abrirla en otro teléfono", "Sauvegarde du projet, à rouvrir sur un autre téléphone", "项目备份，可在另一部手机上重新打开"],
 ["Il foglio come pagina web, si apre anche offline", "The sheet as a web page, opens offline too", "La hoja como página web, se abre también sin conexión", "La feuille en page web, s’ouvre aussi hors ligne", "通告单网页版，离线也能打开"],
 ["Manda il foglio con le app del telefono", "Send the sheet with your phone’s apps", "Envía la hoja con las apps del teléfono", "Envoyez la feuille avec les applis du téléphone", "用手机上的应用发送通告单"],
+// calendario
+["Calendario (.ics)", "Calendar (.ics)", "Calendario (.ics)", "Calendrier (.ics)", "日历 (.ics)"],
+["Le giornate del foglio nel calendario del telefono", "The sheet's days in your phone's calendar", "Las jornadas de la hoja en el calendario del teléfono", "Les journées de la feuille dans le calendrier du téléphone", "把通告单的拍摄日加入手机日历"],
+["Nessuna giornata con la data", "No day has a date", "Ninguna jornada tiene fecha", "Aucune journée n'a de date", "没有带日期的拍摄日"],
+["Inizio riprese", "Shooting starts", "Inicio del rodaje", "Début du tournage", "开拍时间"],
+["Scene {0}", "Scenes {0}", "Escenas {0}", "Séquences {0}", "第 {0} 场"],
 ];
 const L = {en:{}, es:{}, fr:{}, zh:{}};
 for (const [it, ...t] of R) ['en', 'es', 'fr', 'zh'].forEach((k, i) => { if (t[i] && (t[i] !== it || /\{\d\}/.test(it))) L[k][it] = t[i]; });
@@ -372,3 +378,6 @@ self.L10N.pt = {"Call Sheet · Foglio di convocazione":"Call Sheet · Ordem do d
 // esporta
 Object.assign(self.L10N.de, {"Esporta":"Exportieren","PDF, Excel, Word, CSV, Markdown, JSON o HTML":"PDF, Excel, Word, CSV, Markdown, JSON oder HTML","Backup del progetto, da riaprire su un altro telefono":"Projekt-Backup, zum Öffnen auf einem anderen Telefon","Il foglio come pagina web, si apre anche offline":"Das Blatt als Webseite, öffnet sich auch offline","Manda il foglio con le app del telefono":"Das Blatt mit den Apps des Telefons senden"});
 Object.assign(self.L10N.pt, {"Esporta":"Exportar","PDF, Excel, Word, CSV, Markdown, JSON o HTML":"PDF, Excel, Word, CSV, Markdown, JSON ou HTML","Backup del progetto, da riaprire su un altro telefono":"Cópia do projeto, para reabrir noutro telemóvel","Il foglio come pagina web, si apre anche offline":"A folha como página web, abre também offline","Manda il foglio con le app del telefono":"Envie a folha com as apps do telemóvel"});
+// calendario
+Object.assign(self.L10N.de, {"Calendario (.ics)":"Kalender (.ics)","Le giornate del foglio nel calendario del telefono":"Die Drehtage der Dispo im Kalender des Telefons","Nessuna giornata con la data":"Kein Drehtag hat ein Datum","Inizio riprese":"Drehbeginn","Scene {0}":"Szenen {0}"});
+Object.assign(self.L10N.pt, {"Calendario (.ics)":"Calendário (.ics)","Le giornate del foglio nel calendario del telefono":"Os dias da folha no calendário do telefone","Nessuna giornata con la data":"Nenhum dia tem data","Inizio riprese":"Início da filmagem","Scene {0}":"Cenas {0}"});

@@ -3,6 +3,9 @@
 const R = [
 // [italiano, english, español, français, deutsch, português, 中文]
 // ---- testata e home
+["Annulla (⌘Z)", "Undo (⌘Z)", "Deshacer (⌘Z)", "Annuler (⌘Z)", "Rückgängig (⌘Z)", "Desfazer (⌘Z)", "撤销 (⌘Z)"],
+["Annulla l’ultima modifica", "Undo the last change", "Deshacer el último cambio", "Annuler la dernière modification", "Letzte Änderung rückgängig machen", "Desfazer a última alteração", "撤销上一次修改"],
+["Modifica annullata", "Change undone", "Cambio deshecho", "Modification annulée", "Änderung rückgängig gemacht", "Alteração desfeita", "已撤销"],
 ["Continuity · Foto di raccordo", "Continuity · Continuity photos", "Continuity · Fotos de raccord", "Continuity · Photos de raccord", "Continuity · Anschlussfotos", "Continuity · Fotos de continuidade", "Continuity · 连戏照片"],
 ["Indietro", "Back", "Atrás", "Retour", "Zurück", "Voltar", "返回"],
 ["Lingua", "Language", "Idioma", "Langue", "Sprache", "Idioma", "语言"],
@@ -80,6 +83,11 @@ const R = [
 ["Elimina scena", "Delete scene", "Eliminar escena", "Supprimer la séquence", "Szene löschen", "Eliminar cena", "删除场次"],
 ["Fatto", "Done", "Listo", "Terminé", "Fertig", "Concluído", "完成"],
 ["Chiudi", "Close", "Cerrar", "Fermer", "Schließen", "Fechar", "关闭"],
+["Ciak girati", "Takes shot", "Tomas rodadas", "Prises tournées", "Gedrehte Takes", "Takes filmados", "已拍镜次"],
+["Buona", "Circled", "Buena", "Bonne", "Gut", "Boa", "可用"],
+["Riserva", "Hold", "Reserva", "Réserve", "Reserve", "Reserva", "备用"],
+["Scarto", "NG", "Descartada", "NG", "NG", "NG", "NG"],
+["Da valutare", "To rate", "Por valorar", "À évaluer", "Zu bewerten", "A avaliar", "待评定"],
 // ---- confronto
 ["Scena A", "Scene A", "Escena A", "Séquence A", "Szene A", "Cena A", "场次 A"],
 ["Scena B", "Scene B", "Escena B", "Séquence B", "Szene B", "Cena B", "场次 B"],

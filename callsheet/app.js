@@ -475,6 +475,22 @@ function tables(src = D()) {
     {name:tr('Card'), rows:[[tr('Giorno'), tr('Titolo'), tr('Testo')], ...per('notes', n => [n.title, plain(n.text)]), ...[...d.set.cards, ...d.set.logCards].map(n => [tr('Set e logistica'), n.title, plain(n.text)])]},
   ];
 }
+// ---------- calendario .ics (RFC 5545): ore locali «fluttuanti» (l'app non salva un fuso), testo con escape, righe CRLF piegate a 75 byte ----------
+const icsTxt = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const U8 = new TextEncoder();
+const icsFold = line => { let out = '', n = 0; for (const ch of line) { const b = U8.encode(ch).length; if (n + b > 75) { out += '\r\n '; n = 1; } out += ch; n += b; } return out; };
+const icsDay = (iso, add = 0) => { const t = new Date(iso + 'T12:00Z'); t.setUTCDate(t.getUTCDate() + add); return t.toISOString().slice(0, 10).replace(/-/g, ''); };
+const icsTime = t => /^\d{1,2}:\d{2}$/.test(t || '') ? t.padStart(5, '0').replace(':', '') + '00' : '';
+// eventi {uid, date:'AAAA-MM-GG', from:'HH:MM', to:'HH:MM', summary, location, desc}; senza «from» è un evento di un giorno intero; «to» prima di «from» = finisce il giorno dopo
+function ics(evs, prod) {
+  const now = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const ev = e => { const a = icsTime(e.from), b = icsTime(e.to);
+    return ['BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${now}`, a ? `DTSTART:${icsDay(e.date)}T${a}` : `DTSTART;VALUE=DATE:${icsDay(e.date)}`,
+      a ? (b && b !== a ? `DTEND:${icsDay(e.date, b < a ? 1 : 0)}T${b}` : '') : `DTEND;VALUE=DATE:${icsDay(e.date, 1)}`,
+      `SUMMARY:${icsTxt(e.summary)}`, e.location ? `LOCATION:${icsTxt(e.location)}` : '', e.desc ? `DESCRIPTION:${icsTxt(e.desc)}` : '', 'END:VEVENT']; };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//Cinema//${prod}//IT`, 'CALSCALE:GREGORIAN', ...evs.flatMap(ev), 'END:VCALENDAR'].filter(Boolean).map(icsFold).join('\r\n') + '\r\n';
+}
+const isoDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 const fname = (ext) => `CallSheet_${(D().meta.title || 'progetto').replace(/[^\w]+/g, '_')}_v${D().meta.version || 1}.${ext}`;
 function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -572,7 +588,8 @@ const acts = {
   },
   export: () => CinemaExport.open({name:fname('').slice(0, -1), title:`Call Sheet · ${D().meta.title} · v${D().meta.version || 1}`, tables, pdf:acts.pdf,
     extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:acts.json}, {label:'HTML', note:tr('Il foglio come pagina web, si apre anche offline'), run:acts.html},
-      {label:tr('Condividi'), note:tr('Manda il foglio con le app del telefono'), run:acts.share}]}),
+      {label:tr('Condividi'), note:tr('Manda il foglio con le app del telefono'), run:acts.share},
+      {label:tr('Calendario (.ics)'), note:tr('Le giornate del foglio nel calendario del telefono'), run:acts.ics}]}),
   imp: () => $('#impf').click(),
   tab: (e, a) => document.body.dataset.view = a.dataset.v,
   lang: () => switchLang($('#lang').value),
@@ -582,6 +599,20 @@ const acts = {
     const f = new File([buildHTML(D(), await fontsInline())], fname('html'), {type:'text/html'});
     if (navigator.canShare?.({files:[f]})) { try { await navigator.share({files:[f], title:D().meta.title}); } catch (e) {} }
     else { download(f.name, f); toast('Condivisione non disponibile qui: file HTML scaricato'); }
+  },
+  // un evento per giornata: call generale → fine, inizio riprese, scene, luogo; nella lingua del foglio
+  ics: async () => {
+    const src = D(), sd = sheetDict(src), d = localize(src, sd), L = s => trWith(sd, s), plain = s => String(s ?? '').replace(/\*\*/g, '');
+    const place = [d.where.pins.find(p => p.name)?.name, d.where.city].filter(Boolean).join(', ');
+    const evs = d.days.flatMap((x, i) => {
+      if (!isoDay(x.date)) return [];
+      const shots = x.shots || [], shoot = shots.map(s => s.time).filter(Boolean).sort()[0] || x.blocks?.find(b => b.kind === 'work')?.from || '', sc = [...new Set(shots.map(s => s.scene).filter(Boolean))];
+      return [{uid:`${src.pid}-${i}@cinema-callsheet`, date:x.date, from:x.start, to:x.end, summary:[d.meta.title || tr('Senza titolo'), x.label].filter(Boolean).join(' · '), location:place,
+        desc:[[x.start && `${L('Call')} ${x.start}`, shoot && `${L('Inizio riprese')} ${shoot}`, x.end && `${L('Wrap')} ${x.end}`].filter(Boolean).join(' · '), sc.length ? L(`Scene ${sc.join(', ')}`) : '', plain(x.subtitle), plain(x.callNote)].filter(Boolean).join('\n')}];
+    });
+    if (!evs.length) return toast(tr('Nessuna giornata con la data'));
+    const f = new File([ics(evs, 'Call Sheet')], fname('ics'), {type:'text/calendar'});
+    if (navigator.canShare?.({files:[f]})) { try { await navigator.share({files:[f], title:src.meta.title}); } catch (e) {} } else download(f.name, f);
   },
   send: () => {
     const d = D(), rs = recipients(d), pref = localStorage.getItem('cs.pref') || '39';

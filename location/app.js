@@ -137,6 +137,18 @@ function save() {
   if (P()) P().upd = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica un backup e togli i progetti vecchi.')); }
 }
+// annulla: istantanee del progetto aperto (le foto in IndexedDB no: aggiungere o togliere foto azzera la cronologia)
+const hist = []; let lastSnap = 0;
+const undoOn = () => $$('.undo').forEach(b => { b.disabled = !hist.length; });
+function snap() { const t = Date.now(); if (t - lastSnap > 800) { hist.push(JSON.stringify(P())); if (hist.length > 60) hist.shift(); } lastSnap = t; undoOn(); }
+const noUndo = () => { hist.length = 0; undoOn(); };
+function undo() {
+  if (!hist.length) return;
+  const p = JSON.parse(hist.pop()); S.projects[p.id] = p; S.cur = p.id; lastSnap = 0; save();
+  if ($('#dlg').open) $('#dlg').close();
+  if (document.body.dataset.screen === 'loc' && !L()) go('proj'); else render();
+  undoOn(); toast(tr('Modifica annullata'));
+}
 // coordinate valide oppure null; si accetta anche la virgola decimale
 const ll = l => { const a = parseFloat(String(l.lat).replace(',', '.')), b = parseFloat(String(l.lng).replace(',', '.')); return isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? [a, b] : null; };
 const enc = encodeURIComponent;
@@ -388,7 +400,7 @@ async function examplePhotos(p) {
 }
 
 // ---------- progetti ----------
-function open(id) { S.cur = id; save(); go('proj', 'list'); }
+function open(id) { S.cur = id; noUndo(); save(); go('proj', 'list'); }
 function openLoc(id) { curLoc = id; go('loc'); }
 const exportP = list => Promise.all(list.map(async p => ({...p, locs:await Promise.all(p.locs.map(async l => ({...l, photos:await Promise.all(l.photos.map(async f => {
   const b = await phGet(f.id).catch(() => null); return {...f, data:b ? await toData(b) : ''}; }))})))})));
@@ -399,12 +411,13 @@ const spOptions = cur => `<option value="">Nessuno</option>${Object.values(spAll
 // ---------- dialoghi ----------
 function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } }
 $('#dlg').addEventListener('close', () => { if (document.body.dataset.screen !== 'home') render(); });
-$('#dlg').addEventListener('input', e => { const el = e.target, p = P(); if (el.dataset.pf && p) { p[el.dataset.pf] = el.value; save(); if (el.dataset.pf === 'title') $('#ttl').textContent = p.title; } });
+$('#dlg').addEventListener('input', e => { const el = e.target, p = P(); if (el.dataset.pf && p) { snap(); p[el.dataset.pf] = el.value; save(); if (el.dataset.pf === 'title') $('#ttl').textContent = p.title; } });
 $('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'np_t' && !e.isComposing) { e.preventDefault(); A.create(); } });
 
 // ---------- campi della scheda ----------
 $('#loc').addEventListener('input', e => {
   const el = e.target, l = L(); if (!l) return;
+  if (el.dataset.f || el.dataset.cn || el.dataset.c || el.dataset.cap) snap();
   if (el.dataset.f) { l[el.dataset.f] = el.value; if (el.dataset.f === 'set') $('#scn').innerHTML = scnHint(l, spSets(P())); if (/^(name|addr|lat|lng|date)$/.test(el.dataset.f)) refreshSide(); }
   else if (el.dataset.cn) l.chk[el.dataset.cn].n = el.value;
   else if (el.dataset.c) l.contacts[el.dataset.c][el.dataset.k] = el.value;
@@ -417,7 +430,7 @@ $('#loc').addEventListener('change', async e => {
     const fs = [...e.target.files], l = L(); e.target.value = ''; if (!fs.length) return;
     toast(tr('Riduco le foto…'));
     for (const f of fs) { try { const id = uid(); await phPut(id, await shrink(f)); l.photos.push({id, cap:''}); } catch (err) { toast(tr('Questa foto non si legge: prova un JPEG o un PNG.')); } }
-    save(); renderLoc();
+    noUndo(); save(); renderLoc();
   }
   if (e.target.dataset.c && e.target.dataset.k === 'tel') renderLoc(); // compare il tasto «Chiama»
 });
@@ -451,24 +464,24 @@ const A = {
   export: openExport,
   flt: b => { flt = b.dataset.v; sessionStorage.setItem('ls.flt', flt); renderList(); },
   setq: b => { $('#q').value = b.dataset.v; flt = ''; renderList(); },
-  addloc: () => { const p = P(), q = $('#q').value.trim(), l = fixL({status:'vedere', set:q && p.locs.some(x => norm(x.set) === norm(q)) ? q : ''}); p.locs.push(l); save(); openLoc(l.id); $('#loc [data-f=name]').focus(); },
-  status: b => { L().status = b.dataset.v; save(); $$('#loc [data-a=status]').forEach(x => x.toggleAttribute('aria-pressed', x === b)); refreshSide(); },
-  chk: b => { L().chk[b.dataset.k].s = b.dataset.v; save(); $$(`#loc [data-a=chk][data-k=${b.dataset.k}]`).forEach(x => x.toggleAttribute('aria-pressed', x === b)); },
-  addc: () => { L().contacts.push({name:'', role:'', tel:''}); save(); renderLoc(); $$('#loc [data-c][data-k=name]').at(-1).focus(); },
-  delc: b => { L().contacts.splice(+b.dataset.i, 1); save(); renderLoc(); },
-  phcov: b => { const f = L().photos.splice(+b.dataset.i, 1)[0]; L().photos.unshift(f); save(); renderLoc(); },
-  phdel: async b => { if (!confirm(tr('Eliminare la foto?'))) return; const f = L().photos.splice(+b.dataset.i, 1)[0]; save(); await phDel(f.id).catch(() => {}); renderLoc(); },
+  addloc: () => { const p = P(), q = $('#q').value.trim(), l = fixL({status:'vedere', set:q && p.locs.some(x => norm(x.set) === norm(q)) ? q : ''}); snap(); p.locs.push(l); save(); openLoc(l.id); $('#loc [data-f=name]').focus(); },
+  status: b => { snap(); L().status = b.dataset.v; save(); $$('#loc [data-a=status]').forEach(x => x.toggleAttribute('aria-pressed', x === b)); refreshSide(); },
+  chk: b => { snap(); L().chk[b.dataset.k].s = b.dataset.v; save(); $$(`#loc [data-a=chk][data-k=${b.dataset.k}]`).forEach(x => x.toggleAttribute('aria-pressed', x === b)); },
+  addc: () => { snap(); L().contacts.push({name:'', role:'', tel:''}); save(); renderLoc(); $$('#loc [data-c][data-k=name]').at(-1).focus(); },
+  delc: b => { snap(); L().contacts.splice(+b.dataset.i, 1); save(); renderLoc(); },
+  phcov: b => { snap(); const f = L().photos.splice(+b.dataset.i, 1)[0]; L().photos.unshift(f); save(); renderLoc(); },
+  phdel: async b => { if (!confirm(tr('Eliminare la foto?'))) return; const f = L().photos.splice(+b.dataset.i, 1)[0]; noUndo(); save(); await phDel(f.id).catch(() => {}); renderLoc(); },
   gps: b => {
     if (!navigator.geolocation) return toast(tr('Questo dispositivo non dà la posizione.'));
     const id = curLoc; b.disabled = true; b.textContent = tr('Cerco la posizione…');
     navigator.geolocation.getCurrentPosition(pos => {
       const l = P()?.locs.find(x => x.id === id); if (!l) return;
-      l.lat = pos.coords.latitude.toFixed(5); l.lng = pos.coords.longitude.toFixed(5); save(); if (curLoc === id) renderLoc();
+      snap(); l.lat = pos.coords.latitude.toFixed(5); l.lng = pos.coords.longitude.toFixed(5); save(); if (curLoc === id) renderLoc();
       toast(tr(`Posizione presa (± ${Math.round(pos.coords.accuracy)} m)`));
     }, err => { b.disabled = false; b.textContent = tr('Usa la mia posizione'); toast(tr(err.code === 1 ? 'Permesso negato: consenti la posizione nelle impostazioni del browser.' : 'Posizione non disponibile: riprova all\'aperto.')); },
     {enableHighAccuracy:true, timeout:20000, maximumAge:0});
   },
-  delloc: async () => { const l = L(); if (!confirm(tr(`Eliminare «${l.name || tr('Location senza nome')}» con le sue foto?`))) return; P().locs = P().locs.filter(x => x !== l); save(); await delPhotos([l]); curLoc = null; go('proj'); },
+  delloc: async () => { const l = L(); if (!confirm(tr(`Eliminare «${l.name || tr('Location senza nome')}» con le sue foto?`))) return; P().locs = P().locs.filter(x => x !== l); noUndo(); save(); await delPhotos([l]); curLoc = null; go('proj'); },
   tocs: () => toCallSheet(L()),
   copy: async () => { try { await navigator.clipboard.writeText(csText(L())); toast(tr('Indirizzo e link copiati')); } catch (e) { copyDlg(L(), 'Seleziona il testo e copialo.'); } },
   cpick: b => {
@@ -476,12 +489,13 @@ const A = {
     if (cmpSel.includes(id)) cmpSel = cmpSel.filter(x => x !== id); else if (cmpSel.length >= 3) return toast(tr('Al massimo 3 location: togline una.')); else cmpSel.push(id);
     renderCmp();
   },
-  print: printSheet,
+  print: printSheet, undo,
   lang: () => switchLang($('#lang').value)
 };
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && A[a.dataset.a]) A[a.dataset.a](a, e); });
-$('#dlg').addEventListener('change', e => { if (e.target.dataset.pf === 'sp') { P().sp = e.target.value; save(); } });
+$('#dlg').addEventListener('change', e => { if (e.target.dataset.pf === 'sp') { snap(); P().sp = e.target.value; save(); } });
 $('#lang').addEventListener('change', A.lang);
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !e.target.closest('input,textarea') && /^(proj|loc)$/.test(document.body.dataset.screen)) { e.preventDefault(); undo(); } });
 $('#impf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {

@@ -34,10 +34,12 @@
     <button data-a="backup" title="Tutti i progetti in un file, foto comprese">Backup</button>
   </div>
   <div class="btns" data-on="proj">
+    <button id="undo" class="undo" data-a="undo" title="Annulla (⌘Z)" aria-label="Annulla l’ultima modifica" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button data-a="settings">Progetto</button>
     <button data-a="export" title="PDF, Excel, Word, CSV, Markdown o JSON">Esporta</button>
   </div>
   <div class="btns" data-on="loc">
+    <button class="undo" data-a="undo" title="Annulla (⌘Z)" aria-label="Annulla l’ultima modifica" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button data-a="print" title="Stampa o salva in PDF la scheda della location">Stampa</button>
   </div>
   <label class="sr" for="lang">Lingua</label><select id="lang" class="lng notr" title="Lingua · Language"></select>

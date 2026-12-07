@@ -838,7 +838,7 @@ function vScene() {
   const estTot = list.reduce((a,s) => a + (Number(s.est)||0), 0), estDone = done.reduce((a,s) => a + (Number(s.est)||0), 0);
   const pct = list.length ? Math.round((pgTot ? pgDone/pgTot : done.length/list.length) * 100) : 0;
   $('#v-scene').innerHTML = `
-    <div class="sec"><div class="lhead"><h2>Piano scene</h2><div class="row"><button type="button" class="btn sm" data-a="importscript">Importa copione</button><button type="button" class="btn sm pri" data-a="addscene">+ Scena</button></div></div>
+    <div class="sec"><div class="lhead"><h2>Piano scene</h2><div class="row"><button type="button" class="btn sm" data-a="importscript">Importa copione</button><button type="button" class="btn sm" data-a="fromshotlist" title="Inquadrature previste dalla shot list con lo stesso titolo">Da Shot List</button><button type="button" class="btn sm pri" data-a="addscene">+ Scena</button></div></div>
     ${list.length ? `<div class="prog card"><div class="pbig"><b>${pct}%</b><span>girato</span></div>
       <div class="pinfo"><div><b>${done.length}</b> di ${list.length} scene</div>${pgTot?`<div><b>${esc(fmtEighths(pgDone))}</b> di ${esc(fmtEighths(pgTot))} pagine</div>`:''}${estTot?`<div><b>${fmtDur(estDone)}</b> di ${fmtDur(estTot)} stimati</div>`:''}</div>
       <div class="bar full"><i style="width:${pct}%;background:var(--ok)"></i></div></div>` : ''}
@@ -847,8 +847,31 @@ function vScene() {
     ${!list.length && !extra.length ? `<div class="empty"><b>Nessuna scena</b>Incolla il copione con “Importa copione” oppure aggiungi le scene a mano. Per ognuna avrai ciak, buone, stato e scheda di raccordo.</div>` : ''}
     </div>`;
 }
+// Shot List → inquadrature previste per scena: progetto con lo stesso titolo, scene con lo stesso numero.
+// Reimportare sostituisce l'elenco della scena, quindi niente doppioni; un'inquadratura è girata se c'è un ciak con quella scena e inquadratura
+const SL_LET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // lettere di Shot List: niente I e O
+const slLetter = i => i < SL_LET.length ? SL_LET[i] : SL_LET[Math.floor(i / SL_LET.length) - 1] + SL_LET[i % SL_LET.length];
+const tnorm = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+function fromShotList(p, sl) {
+  let n = 0;
+  for (const x of sl.scenes || []) {
+    const shots = x.shots || []; let sc = p.scenes.find(y => tnorm(y.num) === tnorm(x.num));
+    if (!sc && !shots.length) continue;
+    if (!sc) { sc = {id:uid(), num:String(x.num ?? ''), ie:x.ie || '', dn:x.dn || '', set:x.set || '', pages:'', desc:x.desc || '', est:null, done:false, cont:{cast:(x.cast || []).join(', '), costumi:'', trucco:'', oggetti:'', scenografia:'', note:''}, photos:[], audio:[]}; p.scenes.push(sc); }
+    sc.plan = shots.map((h, i) => ({id:h.id || uid(), l:slLetter(i), i:i + 1, size:h.size || '', lens:h.lens ? h.lens + 'mm' : '', move:h.move || '', desc:h.desc || ''}));
+    n += shots.length;
+  }
+  return n;
+}
+const plShot = (p, s, x) => p.shotStyle === 'num' ? String(x.i) : (p.shotStyle === 'scn' ? String(s.num).trim() : '') + x.l;
+const plDone = (p, s, x) => { const l = plShot(p, s, x).toUpperCase(); return p.takes.some(t => !isVoid(t) && String(t.scene).trim() === String(s.num).trim() && String(t.shot).trim().toUpperCase() === l); };
+// self-check: scena nuova solo se ha inquadrature, numero di Shot List per ogni stile, niente doppioni al secondo import, girata dal ciak
+console.assert((() => { const p = {shotStyle:'let', scenes:[{id:'s', num:'2'}], takes:[{scene:'2', shot:'b', take:'1'}]}, sl = {scenes:[{num:'2', shots:[{id:'a', lens:85}, {id:'b'}]}, {num:'5', shots:[]}]};
+  const n = fromShotList(p, sl) + fromShotList(p, sl), sc = p.scenes[0], [a, b] = sc.plan;
+  return n === 4 && p.scenes.length === 1 && sc.plan.length === 2 && a.lens === '85mm' && !plDone(p, sc, a) && plDone(p, sc, b) && plShot({shotStyle:'scn'}, sc, b) === '2B' && plShot({shotStyle:'num'}, sc, b) === '2' && slLetter(8) === 'J'; })(), 'supervisor shot list self-check failed');
 function sceneRow(s, p) {
   const ts = p.takes.filter(t => String(t.scene) === String(s.num)); const c = rateCounts(ts);
+  const plan = s.plan || [], pd = plan.filter(x => plDone(p, s, x)).length;
   const shots = new Set(ts.map(t => t.shot)).size;
   const hasCont = s.cont && Object.values(s.cont).some(Boolean) || (s.photos||[]).length;
   return `<div class="scn ${s.done?'done':''}">
@@ -860,6 +883,8 @@ function sceneRow(s, p) {
     </div>
     <div class="act"><button type="button" class="btn sm" data-a="shoot" data-n="${esc(s.num)}">Gira</button>
     ${s.id?`<button type="button" class="chk ${s.done?'on':s.partial?'part':''}" data-a="done" data-id="${esc(s.id)}" aria-label="Stato: ${s.done?'completata':s.partial?'parziale':'da girare'} (tocca per cambiare)">${s.partial && !s.done ? '½' : '✓'}</button>`:''}</div>
+    ${plan.length ? `<div class="plan"><span class="plh">Inquadrature previste: ${pd} di ${plan.length} girate</span>${plan.map(x => { const ok = plDone(p, s, x);
+      return `<button type="button" class="plsh ${ok ? 'on' : ''}" data-a="plshoot" data-s="${esc(s.id)}" data-id="${esc(x.id)}"><i aria-hidden="true">${ok ? '✓' : ''}</i><b class="notr">${esc(plShot(p, s, x))}</b>${x.size ? `<span>${esc(x.size)}</span>` : ''}${x.lens ? `<span class="notr">${esc(x.lens)}</span>` : ''}${x.desc ? `<span class="d notr">${esc(x.desc)}</span>` : ''}</button>`; }).join('')}</div>` : ''}
   </div>`;
 }
 function editScene(id) {
@@ -2508,6 +2533,15 @@ document.addEventListener('click', async e => {
     case 'done': { const sc = p.scenes.find(x => x.id === b.dataset.id); if (!sc) break; // tap cycles: da girare → parziale → completata
       if (sc.done) { sc.done = false; sc.partial = false; sc.doneDay = ''; } else if (sc.partial) { sc.partial = false; sc.done = true; sc.doneDay = D().id; } else sc.partial = true;
       save(); vScene(); buzz(8); toast(`Sc. ${sc.num}: ${sc.done ? 'completata oggi' : sc.partial ? 'parziale' : 'da girare'}`); break; }
+    case 'fromshotlist': { let sl; try { sl = Object.values(JSON.parse(localStorage.getItem('shotlist.v1')).projects).find(x => tnorm(x?.title) === tnorm(p.title)); } catch (x) {}
+      if (!sl) { toast(`Nessuna shot list con il titolo «${p.title}»`); break; }
+      const was = JSON.stringify(p.scenes), n = fromShotList(p, sl); save(); render();
+      toast(`${n} inquadrature previste da Shot List`, 'Annulla', () => { p.scenes = JSON.parse(was); save(); render(); }); break; }
+    // inquadratura prevista → lavagna: scena, inquadratura, take, taglio, ottica e movimento già scritti
+    case 'plshoot': { const sc = p.scenes.find(x => x.id === b.dataset.s), x = sc?.plan?.find(y => y.id === b.dataset.id); if (!x) break;
+      s.scene = String(sc.num); s.shot = plShot(p, sc, x); s.take = nextTake(p, s.scene, s.shot);
+      if (x.size) s.size = x.size; if (x.lens) s.lens = x.lens; if (x.move) s.move = x.move;
+      S.tab = 'ciak'; save(); render(); scrollTo({top:0}); break; }
     case 'shoot': { const n = b.dataset.n; if (String(s.scene) !== n) { s.scene = n; const last = p.takes.filter(t => String(t.scene) === n && !isVoid(t)).sort(byTime).pop(); s.shot = last ? last.shot : firstShot(p, n); s.take = last ? (parseInt(last.take)||0) + 1 : 1; } S.tab = 'ciak'; save(); render(); scrollTo({top:0}); break; }
     case 'now': { const d = D(); d[b.dataset.k] = hhmm(); save(); vReport(); break; }
     case 'pdfday': exportPDF(false); break;

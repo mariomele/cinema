@@ -1,7 +1,7 @@
 'use strict';
 // Continuity (foto di raccordo): per ogni personaggio in ogni scena un «cambio» con foto e note, così costume, trucco e oggetti
 // restano uguali fra una scena e l'altra. Dati nel localStorage, foto in IndexedDB (il localStorage è troppo piccolo).
-const KEY = 'continuity.v1', SP_KEY = 'spoglio.v1';
+const KEY = 'continuity.v1', SP_KEY = 'spoglio.v1', CK_KEY = 'ciak.v1';
 const $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -100,6 +100,19 @@ function save() {
   if (P()) P().upd = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica un backup e togli i progetti vecchi.')); }
 }
+// annulla: istantanee del progetto aperto
+const hist = []; let lastSnap = 0;
+function snap() { const t = Date.now(); if (t - lastSnap > 800) { hist.push(JSON.stringify(P())); if (hist.length > 60) hist.shift(); } lastSnap = t; $('#undo').disabled = false; }
+function undo() {
+  if (!hist.length) return;
+  const p = JSON.parse(hist.pop()), now = P();
+  // le foto stanno in IndexedDB e restano fuori dall'annulla: ogni scheda tiene le foto che ha adesso
+  Object.entries(p.looks).forEach(([k, l]) => { l.ph = now?.looks[k]?.ph || []; });
+  Object.entries(now?.looks || {}).forEach(([k, l]) => { if (!p.looks[k] && l.ph.length) p.looks[k] = l; });
+  S.projects[p.id] = p; S.cur = p.id; lastSnap = 0; save();
+  if ($('#dlg').open) $('#dlg').close();
+  render(); $('#undo').disabled = !hist.length; toast(tr('Modifica annullata'));
+}
 const ordered = p => [...p.scenes].sort((a, b) => natCmp(a.num, b.num));
 const scenesOf = (p, cid) => ordered(p).filter(s => s.cast.includes(cid));
 const lk = (sid, cid) => sid + ':' + cid;
@@ -134,6 +147,18 @@ function fromBreakdown(p, sp) {
   }
   return [ns, nc];
 }
+
+// Script Supervisor → ciak per scena, in sola lettura: progetto con lo stesso titolo (maiuscole e accenti a parte), scena con lo stesso numero
+const tnorm = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+function ciakBy(p) {
+  let c; try { c = JSON.parse(localStorage.getItem(CK_KEY)); } catch (e) {}
+  const sp = (Array.isArray(c?.projects) ? c.projects : []).find(x => tnorm(x?.title) === tnorm(p.title)), by = new Map();
+  for (const t of sp?.takes || []) if (t && t.kind !== 'void') { const k = norm(t.scene); by.has(k) || by.set(k, []); by.get(k).push(t); }
+  by.forEach(l => l.sort((a, b) => natCmp(a.shot, b.shot) || natCmp(a.take, b.take)));
+  return by;
+}
+const RATE = {ok:'Buona', hold:'Riserva', ng:'Scarto'};
+const takesHtml = ts => ts?.length ? `<div class="tks"><p class="lbl">Ciak girati</p>${ts.map(t => `<span class="tk ${RATE[t.rating] ? t.rating : ''}"><b class="notr">${esc(t.shot)}-${esc(t.take)}</b> <span>${RATE[t.rating] || 'Da valutare'}</span>${t.tc || t.time ? ` <small class="notr">${esc(t.tc || t.time)}</small>` : ''}${t.notes ? ` <span class="nt notr">${esc(t.notes)}</span>` : ''}</span>`).join('')}</div>` : '';
 
 // ---------- pezzi di interfaccia ----------
 const parts = (...a) => a.filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); // un pezzo per nodo, così ogni pezzo si traduce da solo
@@ -191,11 +216,11 @@ function renderPers() {
 
 // ---------- per scena: tutti i personaggi della scena ----------
 function renderScenes() {
-  const p = P();
+  const p = P(), ck = ciakBy(p);
   const rows = ordered(p).map(s => `<article class="scard"><header>${shead(s)}<button data-a="scedit" data-id="${s.id}">Modifica</button></header>
     <div class="who">${s.cast.map(cid => { const c = chOf(p, cid), l = lookOf(p, s.id, cid), ph = l?.ph[0];
       return `<button class="pc" data-a="look" data-s="${s.id}" data-c="${cid}">${ph ? thumb(ph) : '<span class="th none" aria-hidden="true">+</span>'}<span class="nm notr">${esc(c.name)}</span>${l ? cb(l.n) : todo}</button>`; }).join('')
-      || '<p class="hint">Nessun personaggio in questa scena: tocca Modifica per aggiungerli.</p>'}</div></article>`).join('');
+      || '<p class="hint">Nessun personaggio in questa scena: tocca Modifica per aggiungerli.</p>'}</div>${takesHtml(ck.get(norm(s.num)))}</article>`).join('');
   $('#scene').innerHTML = '<div class="tool"><button data-a="addsc" class="pri">+ Scena</button><button data-a="addch">+ Personaggio</button></div>'
     + (rows ? `<div class="sgrid">${rows}</div>` : '<div class="empty"><p>Nessuna scena. Aggiungile a mano, oppure prendile da Breakdown in Progetto.</p></div>');
 }
@@ -327,13 +352,14 @@ async function example() {
   }
   return p;
 }
-function open(id) { S.cur = id; save(); go('proj', 'pers'); }
+function open(id) { S.cur = id; hist.length = 0; $('#undo').disabled = true; save(); go('proj', 'pers'); }
 
 // ---------- dialoghi ----------
 function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } }
 $('#dlg').addEventListener('close', () => { curLook = null; if (document.body.dataset.screen === 'proj') render(); else renderHome(); });
 $('#dlg').addEventListener('input', e => {
   const el = e.target, p = P(); if (!p) return;
+  if ((el.dataset.lf && curLook) || el.dataset.sf || el.dataset.chf || el.dataset.pf) snap();
   if (el.dataset.lf && curLook) { const l = ensureLook(p, curLook.sid, curLook.cid); l[el.dataset.lf] = el.dataset.lf === 'n' ? Math.max(1, parseInt(el.value) || 1) : el.value; save(); }
   if (el.dataset.sf) { const s = scOf(p, el.closest('[data-sid]').dataset.sid); s[el.dataset.sf] = el.value; save(); }
   if (el.dataset.chf) { const c = chOf(p, el.closest('[data-cid]').dataset.cid); c[el.dataset.chf] = el.value; save(); }
@@ -341,7 +367,7 @@ $('#dlg').addEventListener('input', e => {
 });
 $('#dlg').addEventListener('change', async e => {
   const el = e.target, p = P(); if (!p) return;
-  if (el.dataset.cast) { const s = scOf(p, el.closest('[data-sid]').dataset.sid); s.cast = el.checked ? [...new Set([...s.cast, el.dataset.cast])] : s.cast.filter(x => x !== el.dataset.cast); save(); }
+  if (el.dataset.cast) { snap(); const s = scOf(p, el.closest('[data-sid]').dataset.sid); s.cast = el.checked ? [...new Set([...s.cast, el.dataset.cast])] : s.cast.filter(x => x !== el.dataset.cast); save(); }
   if (el.dataset.pt != null && curLook) { lookOf(p, curLook.sid, curLook.cid).ph[+el.dataset.pt].tag = el.value; save(); el.closest('figure').style.setProperty('--c', TAG[el.value].c); }
   if (el.hasAttribute('data-add') && el.files.length && curLook) {
     const {sid, cid} = curLook, files = [...el.files], tag = curTag; el.value = '';
@@ -374,7 +400,7 @@ const A = {
     let sp; try { sp = JSON.parse(localStorage.getItem(SP_KEY)).projects[b.dataset.id]; } catch (e) {}
     if (!sp) return toast(tr('Progetto di Breakdown non trovato'));
     let p = b.dataset.into && S.projects[b.dataset.into];
-    if (!p) { p = fixP({id:uid(), title:sp.title || tr('Senza titolo'), upd:Date.now(), chars:[], scenes:[], looks:{}}); S.projects[p.id] = p; }
+    if (!p) { p = fixP({id:uid(), title:sp.title || tr('Senza titolo'), upd:Date.now(), chars:[], scenes:[], looks:{}}); S.projects[p.id] = p; } else snap();
     const [ns, nc] = fromBreakdown(p, sp);
     if (b.dataset.into) { save(); $('#dlg').close(); } else { $('#dlg').close(); open(p.id); }
     toast(tr(`${ns} scene e ${nc} personaggi nuovi da Breakdown`));
@@ -393,14 +419,14 @@ const A = {
   export: () => { const p = P(); CinemaExport.open({name:`Continuity_${p.title}`, title:`Continuity · ${p.title}`, tables, pdf:printSheet,
     extra:[{label:'JSON', note:tr('Backup del progetto, da riaprire su un altro telefono'), run:() => A.pjson({dataset:{id:p.id}})}]}); },
   pickch: b => { curCh = b.dataset.id; sessionStorage.setItem('ct.ch', curCh); render(); },
-  addch: () => { const p = P(), c = {id:uid(), name:`${tr('Personaggio')} ${p.chars.length + 1}`, actor:''}; p.chars.push(c); curCh = c.id; save(); render(); chDlg(c.id); $('#dlg [data-chf=name]').select(); },
+  addch: () => { snap(); const p = P(), c = {id:uid(), name:`${tr('Personaggio')} ${p.chars.length + 1}`, actor:''}; p.chars.push(c); curCh = c.id; save(); render(); chDlg(c.id); $('#dlg [data-chf=name]').select(); },
   chedit: b => chDlg(b.dataset.id),
-  chdel: b => { const p = P(), c = chOf(p, b.dataset.id); if (!confirm(tr(`Eliminare «${c.name}» e le sue foto?`))) return;
+  chdel: b => { const p = P(), c = chOf(p, b.dataset.id); if (!confirm(tr(`Eliminare «${c.name}» e le sue foto?`))) return; snap();
     const gone = Object.keys(p.looks).filter(k => k.endsWith(':' + c.id)), ids = gone.flatMap(k => p.looks[k].ph.map(x => x.id));
     gone.forEach(k => delete p.looks[k]); p.chars = p.chars.filter(x => x !== c); p.scenes.forEach(s => { s.cast = s.cast.filter(x => x !== c.id); }); save(); $('#dlg').close(); dropPh(ids); },
-  addsc: () => { const p = P(), n = Math.max(0, ...p.scenes.map(s => parseInt(s.num) || 0)) + 1, s = {id:uid(), num:String(n), set:'', ie:'INT', dn:'GIORNO', day:'', date:'', cast:[]}; p.scenes.push(s); save(); render(); sceneDlg(s.id); $('#dlg [data-sf=set]').focus(); },
+  addsc: () => { snap(); const p = P(), n = Math.max(0, ...p.scenes.map(s => parseInt(s.num) || 0)) + 1, s = {id:uid(), num:String(n), set:'', ie:'INT', dn:'GIORNO', day:'', date:'', cast:[]}; p.scenes.push(s); save(); render(); sceneDlg(s.id); $('#dlg [data-sf=set]').focus(); },
   scedit: b => sceneDlg(b.dataset.id),
-  scdel: b => { const p = P(), s = scOf(p, b.dataset.id); if (!confirm(tr(`Eliminare la scena ${s.num} e le sue foto?`))) return;
+  scdel: b => { const p = P(), s = scOf(p, b.dataset.id); if (!confirm(tr(`Eliminare la scena ${s.num} e le sue foto?`))) return; snap();
     const gone = Object.keys(p.looks).filter(k => k.startsWith(s.id + ':')), ids = gone.flatMap(k => p.looks[k].ph.map(x => x.id));
     gone.forEach(k => delete p.looks[k]); p.scenes = p.scenes.filter(x => x !== s); save(); $('#dlg').close(); dropPh(ids); },
   look: b => lookDlg(b.dataset.s, b.dataset.c),
@@ -412,10 +438,12 @@ const A = {
   tocmp: b => { CF.c = b.dataset.c || pickCh(P()); if (b.dataset.b) { CF.b = b.dataset.b; CF.a = null; } if ($('#dlg').open) $('#dlg').close(); go('proj', 'conf'); },
   cfprev: () => { const pv = prevLook(P(), CF.b, CF.c, true); if (!pv) return toast(tr('Nessuna scena precedente con lo stesso cambio')); CF.a = pv.id; render(); },
   close: () => $('#dlg').close(),
+  undo,
   lang: () => switchLang($('#lang').value)
 };
 async function photosOf(list) { const o = {}; for (const id of new Set(list.flatMap(phIds))) { const u = await phGet(id); if (u) o[id] = u; } return o; }
 function download(name, obj) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj)], {type:'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !e.target.closest('input,textarea') && document.body.dataset.screen === 'proj') { e.preventDefault(); undo(); } });
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && A[a.dataset.a]) A[a.dataset.a](a, e); });
 $('#lang').addEventListener('change', A.lang);
 $('#impf').addEventListener('change', async e => {

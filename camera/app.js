@@ -84,6 +84,15 @@ function save() {
   if (P()) P().upd = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica un backup e togli i progetti vecchi.')); }
 }
+// annulla: istantanee del progetto aperto
+const hist = []; let lastSnap = 0;
+function snap() { const t = Date.now(); if (t - lastSnap > 800) { hist.push(JSON.stringify(P())); if (hist.length > 60) hist.shift(); } lastSnap = t; $('#undo').disabled = false; }
+function undo() {
+  if (!hist.length) return;
+  const p = JSON.parse(hist.pop()); S.projects[p.id] = p; S.cur = p.id; lastSnap = 0; save();
+  if ($('#dlg').open) $('#dlg').close();
+  render(); $('#undo').disabled = !hist.length; toast(tr('Modifica annullata'));
+}
 // selezione corrente: giornata, macchina, card (restano valide anche dopo eliminazioni)
 const D = () => { const p = P(); return p.days.find(d => d.id === p.ui.day) || p.days[0]; };
 const C = () => { const d = D(); return d.cams.find(c => c.id === P().ui.cam) || d.cams[0]; };
@@ -143,7 +152,7 @@ function renderCiak() {
   h += `<div class="addbar"><button class="pri big" data-a="addtake">+ Take</button><button data-a="addshot" title="Inquadratura successiva, take 1">+ Inquadratura</button></div>${impBtn()}`;
   $('#ciak').innerHTML = h;
 }
-const impBtn = () => `<p class="hint imp"><button data-a="ciakimp" title="Scene, inquadrature, take e nomi clip registrati in Script Supervisor">Importa da Script Supervisor</button></p>`;
+const impBtn = () => `<p class="hint imp"><button data-a="ciakimp" title="Scene, inquadrature, take e nomi clip registrati in Script Supervisor">Importa da Script Supervisor</button>${slLenses(P()).size ? ` <button data-a="slfill" title="Segna l’ottica dei ciak che non ce l’hanno, presa dalla Shot List con lo stesso titolo">Ottiche da Shot List</button>` : ''}</p>`;
 const takeRow = t => `<div class="tk ${t.ok ? 'ok' : ''}"><button class="circ" data-a="circ" data-id="${t.id}" aria-pressed="${!!t.ok}" title="Buona (cerchiata)"><span class="notr">${esc(t.tk || '–')}</span></button>
   <button class="tb" data-a="tedit" data-id="${t.id}"><span class="l1"><b>${parts(`Sc. ${esc(t.sc || '–')}`, `Inq. ${esc(t.shot || '–')}`)}</b><span class="clip notr">${esc(t.clip)}</span></span>
   <span class="l2 notr">${esc(setLine(t))}</span>${t.note ? `<span class="l3 notr">${esc(t.note)}</span>` : ''}</span></button></div>`;
@@ -156,7 +165,7 @@ function addTake(shot) {
   const t = {id:uid(), sc:prev?.sc || '1', shot:prev?.shot || 'A', tk:prev ? String((parseInt(prev.tk) || 0) + 1) : '1', clip:k.takes.length ? incClip(k.takes.at(-1).clip || '') : k.roll + 'C001', ok:false, note:'',
     ...Object.fromEntries(SET.map(f => [f, prev ? prev[f] : f === 'fps' ? p.fps : DEF[f]]))};
   if (shot && prev) { t.shot = nextShot(prev.shot); t.tk = '1'; }
-  k.takes.push(t); save(); renderCiak();
+  snap(); k.takes.push(t); save(); renderCiak();
   $('.tlist')?.lastElementChild?.scrollIntoView({block:'nearest'});
 }
 const findTake = id => { for (const k of allCards(P())) { const t = k.takes.find(x => x.id === id); if (t) return [t, k]; } return []; };
@@ -226,7 +235,7 @@ const dayRows = p => [['Giornata', 'Data', 'Note', 'Macchine', 'Card', 'Ciak', '
 const ciakProjects = () => { try { return JSON.parse(localStorage.getItem(CIAK_KEY))?.projects || []; } catch (e) { return []; } };
 const ciakCams = t => [...new Set([t.cam, ...(t.cams || [])].filter(Boolean))];
 function importCiak(p, d, cp, dayId) {
-  let n = 0;
+  let n = 0; const added = [];
   (cp.takes || []).filter(t => t.dayId === dayId && t.kind !== 'void').forEach(t => ciakCams(t).forEach(cam => {
     const main = cam === t.cam, roll = String((main ? t.card : t.xcards?.[cam]) || '').trim() || nextRoll(p, cam), clip = String((main ? t.clip : t.xclips?.[cam]) || '').trim();
     let c = d.cams.find(x => x.cam === cam); if (!c) d.cams.push(c = {id:uid(), cam, body:main ? t.body || '' : '', op:'', cards:[]});
@@ -234,13 +243,29 @@ function importCiak(p, d, cp, dayId) {
     const dup = k.takes.some(x => clip ? x.clip === clip : x.sc === String(t.scene) && x.shot === String(t.shot) && x.tk === String(t.take));
     if (dup) return;
     const num = v => String(v || '').replace(/^T|mm$|°$|K$/gi, '').trim(); // «T2.8», «35mm», «180°» → solo il numero
-    k.takes.push({id:uid(), sc:String(t.scene ?? ''), shot:String(t.shot ?? ''), tk:String(t.take ?? ''), clip, mm:num(t.lens), t:num(t.stop), iso:num(t.iso), sh:num(t.shutter), wb:num(t.wb),
+    k.takes.push(added[n] = {id:uid(), sc:String(t.scene ?? ''), shot:String(t.shot ?? ''), tk:String(t.take ?? ''), clip, mm:num(t.lens), t:num(t.stop), iso:num(t.iso), sh:num(t.shutter), wb:num(t.wb),
       nd:[t.nd && t.nd !== 'Clear' ? 'ND' + String(t.nd).replace(/^ND/i, '') : '', t.filter].filter(Boolean).join(' '), fps:String(t.fps || ''), ok:t.rating === 'ok' || !!t.fav, note:t.notes || ''});
     n++;
   }));
+  slFill(p, added).forEach(([t, v]) => { t.mm = v; }); // ottica vuota → quella della Shot List
   d.cams.forEach(c => c.cards.forEach(k => k.takes.sort((a, b) => natCmp(a.clip, b.clip))));
   return n;
 }
+
+// ---------- Shot List (shotlist.v1): solo lettura, l'ottica pensata per ogni inquadratura ----------
+const SL_KEY = 'shotlist.v1', SL_LET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // lettere come in Shot List: niente I e O
+const slLetter = i => i < SL_LET.length ? SL_LET[i] : SL_LET[Math.floor(i / SL_LET.length) - 1] + SL_LET[i % SL_LET.length];
+const normT = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const up = v => String(v ?? '').trim().toUpperCase();
+// «scena|inquadratura» → mm, dal progetto di Shot List con lo stesso titolo; l'inquadratura vale come lettera (B), scena+lettera (12B) o numero (2)
+function slLenses(p, src) {
+  let s = src; if (!s) try { s = JSON.parse(localStorage.getItem(SL_KEY)); } catch (e) {}
+  const sp = Object.values(s?.projects || {}).find(x => normT(x?.title) === normT(p.title)), m = new Map();
+  (sp?.scenes || []).forEach(sc => (sc.shots || []).forEach((x, i) => { if (+x.lens > 0) [slLetter(i), up(sc.num) + slLetter(i), String(i + 1)].forEach(k => m.set(up(sc.num) + '|' + k, String(+x.lens))); }));
+  return m;
+}
+// [take, mm] per i ciak senza ottica che hanno una corrispondenza: non tocca mai un'ottica già scritta
+const slFill = (p, takes, src) => { const m = slLenses(p, src); return takes.map(t => [t, !String(t.mm ?? '').trim() && m.get(up(t.sc) + '|' + up(t.shot))]).filter(x => x[1]); };
 function ciakDlg() {
   const ps = ciakProjects();
   if (!ps.length) return dialog(`<div class="dh"><h2>Script Supervisor</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div><p class="hint">Nessun progetto di Script Supervisor su questo dispositivo. Apri Script Supervisor in questo stesso browser e registra i ciak: poi li ritrovi qui.</p><div class="dbtns"><button class="pri" data-a="close">Chiudi</button></div>`);
@@ -272,21 +297,21 @@ function example() {
 
 // ---------- dialoghi ----------
 function dialog(html, cls = '') { const g = $('#dlg'); g.className = cls; g.innerHTML = `<div class="db">${html}</div>`; if (!g.open) { g.showModal(); (g.querySelector('[autofocus]') || g).focus(); } }
-function open(id) { S.cur = id; save(); go('proj', 'ciak'); }
+function open(id) { S.cur = id; hist.length = 0; $('#undo').disabled = true; save(); go('proj', 'ciak'); }
 const fld = (attr, k, l, v, extra = '') => `<label>${l}<input data-${attr}="${k}" class="notr" value="${esc(v)}" ${extra}></label>`;
 
 // campi: take (tf), macchina (cf), card (kf), giornata (df), progetto (pf), scarico (of)
 function onField(e) {
   const el = e.target, v = el.type === 'checkbox' ? el.checked : el.value, live = e.type === 'input';
-  if (el.dataset.tf) { const [t] = findTake($('#tid').value); if (!t) return; t[el.dataset.tf] = typeof v === 'string' ? v.trim() : v; save(); if (!live) renderCiak(); if (el.dataset.tf === 'clip') $('#dlg h2 span').textContent = t.clip; }
-  if (el.dataset.cf) { C()[el.dataset.cf] = el.dataset.cf === 'cam' ? v.trim().toUpperCase() : v; save(); if (!live) render(); }
-  if (el.dataset.kf) { K()[el.dataset.kf] = el.dataset.kf === 'roll' ? v.trim().toUpperCase() : v; save(); if (!live) render(); }
-  if (el.dataset.df) { D()[el.dataset.df] = v; if (el.dataset.df === 'date') P().days.sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1); save(); if (!live) render(); }
-  if (el.dataset.pf) { P()[el.dataset.pf] = v; save(); $('#ttl').textContent = P().title; }
+  if (el.dataset.tf) { const [t] = findTake($('#tid').value); if (!t) return; snap(); t[el.dataset.tf] = typeof v === 'string' ? v.trim() : v; save(); if (!live) renderCiak(); if (el.dataset.tf === 'clip') $('#dlg h2 span').textContent = t.clip; }
+  if (el.dataset.cf) { snap(); C()[el.dataset.cf] = el.dataset.cf === 'cam' ? v.trim().toUpperCase() : v; save(); if (!live) render(); }
+  if (el.dataset.kf) { snap(); K()[el.dataset.kf] = el.dataset.kf === 'roll' ? v.trim().toUpperCase() : v; save(); if (!live) render(); }
+  if (el.dataset.df) { snap(); D()[el.dataset.df] = v; if (el.dataset.df === 'date') P().days.sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1); save(); if (!live) render(); }
+  if (el.dataset.pf) { snap(); P()[el.dataset.pf] = v; save(); $('#ttl').textContent = P().title; }
   if (el.dataset.of && !live) {
     const k = allCards(P()).find(x => x.id === el.closest('[data-k]').dataset.k), f = el.dataset.of;
     if (f === 'fmt' && v && !(k.dl.n >= 2 && k.dl.ok) && !confirm(tr('Servono almeno 2 copie con il checksum verificato prima di formattare. Segnarla formattata lo stesso?'))) { el.checked = false; return; }
-    k.dl[f] = f === 'n' ? Math.max(0, parseInt(v) || 0) : v;
+    snap(); k.dl[f] = f === 'n' ? Math.max(0, parseInt(v) || 0) : v;
     if (!k.dl.at && (f === 'n' || f === 'ok') && v) k.dl.at = nowHM(); // ora dello scarico, se non segnata
     save(); renderDit();
   }
@@ -322,38 +347,41 @@ const A = {
   // giornate
   addday: () => { const p = P(), last = p.days.at(-1), t = last?.date ? new Date(last.date + 'T12:00') : new Date(); t.setDate(t.getDate() + 1);
     const d = {id:uid(), date:t.toLocaleDateString('sv'), note:'', cams:(last?.cams || []).map(c => ({id:uid(), cam:c.cam, body:c.body, op:c.op, cards:[]}))};
-    p.days.push(d); p.ui.day = d.id; save(); render(); toast(tr('Giornata aggiunta con le stesse macchine')); },
+    snap(); p.days.push(d); p.ui.day = d.id; save(); render(); toast(tr('Giornata aggiunta con le stesse macchine')); },
   dayedit: () => { const d = D(); dialog(`<div class="dh"><h2>${esc(dayLabel(d))}</h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <label>Data<input type="date" data-df="date" value="${esc(d.date)}"></label>${fld('df', 'note', 'Location e note', d.note, 'placeholder="Es. faro, scogliera"')}
     <div class="dbtns">${P().days.length > 1 ? '<button class="dl" data-a="daydel">Elimina giornata</button>' : ''}<span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
   daydel: () => { const p = P(), d = D(), n = d.cams.reduce((a, c) => a + c.cards.reduce((x, k) => x + k.takes.length, 0), 0);
-    if (!confirm(tr(`Eliminare la giornata e i suoi ${n} ciak?`))) return; p.days = p.days.filter(x => x !== d); p.ui.day = p.days[0].id; save(); $('#dlg').close(); },
+    if (!confirm(tr(`Eliminare la giornata e i suoi ${n} ciak?`))) return; snap(); p.days = p.days.filter(x => x !== d); p.ui.day = p.days[0].id; save(); $('#dlg').close(); },
   // macchine
   selcam: b => { P().ui.cam = b.dataset.id; P().ui.card = null; save(); renderCiak(); },
   addcam: () => { const d = D(), used = new Set(d.cams.map(c => c.cam)), l = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(x => !used.has(x));
-    const c = {id:uid(), cam:l, body:'', op:'', cards:[]}; d.cams.push(c); P().ui.cam = c.id; save(); renderCiak(); A.camedit(); },
+    const c = {id:uid(), cam:l, body:'', op:'', cards:[]}; snap(); d.cams.push(c); P().ui.cam = c.id; save(); renderCiak(); A.camedit(); },
   camedit: () => { const c = C(); dialog(`<div class="dh"><h2>Cam <span class="notr">${esc(c.cam)}</span></h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <div class="g3">${fld('cf', 'cam', 'Lettera', c.cam, 'maxlength="2" autocapitalize="characters"')}<label class="w2">Corpo macchina<input data-cf="body" class="notr" value="${esc(c.body)}" placeholder="ARRI Alexa 35, Sony Venice 2, RED V-Raptor…" autofocus></label></div>
     ${fld('cf', 'op', 'Operatore', c.op)}
     <div class="dbtns"><button class="dl" data-a="camdel">Elimina macchina</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
-  camdel: () => { const d = D(), c = C(), n = c.cards.reduce((a, k) => a + k.takes.length, 0); if (!confirm(tr(`Eliminare la macchina ${c.cam} con le sue card e ${n} ciak?`))) return; d.cams = d.cams.filter(x => x !== c); save(); $('#dlg').close(); },
+  camdel: () => { const d = D(), c = C(), n = c.cards.reduce((a, k) => a + k.takes.length, 0); if (!confirm(tr(`Eliminare la macchina ${c.cam} con le sue card e ${n} ciak?`))) return; snap(); d.cams = d.cams.filter(x => x !== c); save(); $('#dlg').close(); },
   // card
   selcard: b => { P().ui.card = b.dataset.id; save(); renderCiak(); },
-  addcard: () => { const c = C(), k = newCard(nextRoll(P(), c.cam), c.cards.at(-1)?.media || ''); c.cards.push(k); P().ui.card = k.id; save(); renderCiak(); toast(tr(`Nuova card ${k.roll}`)); },
+  addcard: () => { const c = C(), k = newCard(nextRoll(P(), c.cam), c.cards.at(-1)?.media || ''); snap(); c.cards.push(k); P().ui.card = k.id; save(); renderCiak(); toast(tr(`Nuova card ${k.roll}`)); },
   cardedit: () => { const k = K(); dialog(`<div class="dh"><h2>Card <span class="notr">${esc(k.roll)}</span></h2><button class="x" data-a="close" aria-label="Chiudi">✕</button></div>
     <div class="g3">${fld('kf', 'roll', 'Roll', k.roll, 'autocapitalize="characters"')}<label class="w2">Supporto<input data-kf="media" class="notr" value="${esc(k.media)}" placeholder="Codex 1TB, CFexpress 512GB…"></label></div>
     <p class="hint">Lo scarico, le copie e il checksum di questa card si segnano nella scheda Scarico DIT.</p>
     <div class="dbtns"><button class="dl" data-a="carddel">Elimina card</button><span class="sp"></span><button class="pri" data-a="close">Fatto</button></div>`); },
-  carddel: () => { const c = C(), k = K(); if (!confirm(tr(`Eliminare la card ${k.roll} e i suoi ${k.takes.length} ciak?`))) return; c.cards = c.cards.filter(x => x !== k); P().ui.card = null; save(); $('#dlg').close(); },
+  carddel: () => { const c = C(), k = K(); if (!confirm(tr(`Eliminare la card ${k.roll} e i suoi ${k.takes.length} ciak?`))) return; snap(); c.cards = c.cards.filter(x => x !== k); P().ui.card = null; save(); $('#dlg').close(); },
   // ciak
   addtake: () => addTake(false),
   addshot: () => addTake(true),
-  circ: b => { const [t] = findTake(b.dataset.id); t.ok = !t.ok; save(); renderCiak(); },
+  circ: b => { const [t] = findTake(b.dataset.id); snap(); t.ok = !t.ok; save(); renderCiak(); },
   tedit: b => takeDlg(b.dataset.id),
-  tdel: () => { const [t, k] = findTake($('#tid').value); k.takes = k.takes.filter(x => x !== t); save(); $('#dlg').close(); toast(tr('Take eliminato')); },
+  tdel: () => { const [t, k] = findTake($('#tid').value); snap(); k.takes = k.takes.filter(x => x !== t); save(); $('#dlg').close(); toast(tr('Take eliminato')); },
   ciakimp: ciakDlg,
   ciakdo: () => { const [pid, did] = $('#cksel').value.split('|'), cp = ciakProjects().find(x => x.id === pid); if (!cp) return;
-    const n = importCiak(P(), D(), cp, did); save(); $('#dlg').close(); toast(tr(`${n} ciak importati`)); },
+    snap(); const n = importCiak(P(), D(), cp, did); save(); $('#dlg').close(); toast(tr(`${n} ciak importati`)); },
+  slfill: () => { const f = slFill(P(), allCards(P()).flatMap(k => k.takes)); if (f.length) { snap(); f.forEach(([t, v]) => { t.mm = v; }); save(); renderCiak(); }
+    toast(f.length ? tr(`Ottica segnata su ${f.length} ciak`) : tr('Nessun ciak senza ottica da completare')); },
+  undo,
   rcam: b => { P().ui.rcam = b.dataset.v; save(); renderRep(); },
   close: () => $('#dlg').close(),
   lang: () => switchLang($('#lang').value)
@@ -361,6 +389,7 @@ const A = {
 function download(name, data, type = 'application/json') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([typeof data === 'string' ? data : JSON.stringify(data, null, 1)], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 document.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && a.tagName !== 'SELECT' && A[a.dataset.a]) A[a.dataset.a](a, e); });
 $('#lang').addEventListener('change', A.lang);
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !e.target.closest('input,textarea') && document.body.dataset.screen === 'proj') { e.preventDefault(); undo(); } });
 $('#dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'np_t') { e.preventDefault(); A.create(); } });
 $('#impf').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -402,3 +431,5 @@ console.assert((() => { const p = example(); return nextRoll(p, 'A') === 'A004' 
 console.assert((() => { const p = example(), d = p.days[1], cp = {takes:[{dayId:'x', scene:'7', shot:'A', take:1, cam:'A', cams:['A', 'B'], card:'A003', clip:'A003C003', xcards:{B:'B002'}, xclips:{B:'B002C001'}, lens:'35mm', stop:'T2', rating:'ok'}]};
   const n1 = importCiak(p, d, cp, 'x'), n2 = importCiak(p, d, cp, 'x'), b = d.cams.find(c => c.cam === 'B'), t = d.cams[0].cards[0].takes.at(-1);
   return n1 === 2 && n2 === 0 && b.cards[0].roll === 'B002' && t.mm === '35' && t.t === '2' && t.ok && takeRows(p).length === 1 + allCards(p).reduce((a, k) => a + k.takes.length, 0); })(), 'camera import self-check failed');
+console.assert((() => { const src = {projects:{x:{title:'Prova  Ottiche', scenes:[{num:'3', shots:[{lens:''}, {lens:'50'}]}]}}}, ts = [{sc:'3', shot:'B', mm:''}, {sc:'3', shot:'3b', mm:''}, {sc:'3', shot:'2', mm:'85'}, {sc:'3', shot:'A', mm:''}, {sc:'4', shot:'B', mm:''}];
+  const f = slFill({title:'Prova Ottiche'}, ts, src); return f.length === 2 && f[0][0] === ts[0] && f[0][1] === '50' && f[1][0] === ts[1]; })(), 'camera shot list lens self-check failed');

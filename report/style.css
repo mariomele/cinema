@@ -125,7 +125,7 @@ dialog p{color:#c9c6bf}
   .crow>input:nth-child(1){grid-column:1/4}.crow>.x{grid-row:1;grid-column:4}.crow>input:nth-child(2){grid-column:1/5}
   .dcard{grid-template-columns:38px 1fr 14px;gap:8px}
   .daynav .sp{flex-basis:100%;height:0}
-  .daynav>button:not([aria-label]){flex:1}
+  .daynav>button:not([aria-label]){flex:1 1 40%}
 }
 
 /* pulsante in alto a sinistra: nella home riporta alla pagina Cinema, altrove torna indietro */
@@ -154,6 +154,9 @@ body:not([data-screen=home]) .home .hub,body[data-screen=home] .home .bk{display
   #sheet .grid6 div{border:1px solid #d6cfc4;border-radius:3px;padding:4px 6px}
   #sheet .grid6 span{display:block;font-size:8.5px;color:#6d625a}
   #sheet .grid6 b{font-size:12px}
+  #sheet .grid6 small{display:block;font-size:8.5px;color:#6d625a}#sheet .grid6 small span{display:inline}
+  #sheet .pl{margin:4px 0 0;font-size:9.5px;color:#6d625a}
+  #sheet .pl b{color:#1a1512}
   #sheet table{font-size:10px}
   #sheet th,#sheet td{padding:3px 6px;border-bottom:1px solid #e2dcd2;color:#1a1512;background:none;white-space:normal}
   #sheet th{font-size:9px;color:#6d625a;width:1%;white-space:nowrap}
