@@ -157,6 +157,19 @@ Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in ye
 ### The eleven apps
 Each app keeps its own screens. Every app with project data has Undo (the `#undo` button in the header, Cmd/Ctrl+Z); photo changes are outside Undo.
 
+What each app is for (the same text, in 7 languages, lives in `assets/apps.js` and shows in the home and in the Cinema app):
+- **Breakdown & Stripboard** (`spoglio/`): script pasted or loaded as PDF → scene strips with cast, props and departments; days of the schedule with actor unavailability flagged; new drafts as coloured revisions; a day becomes a Call Sheet.
+- **Budget** (`budget/`): estimate and actuals by department with standard film accounts; days and cast from Breakdown, actual days and each person's hours and overtime from Production Report at the crew's rates; receipts photographed into their line.
+- **Location Scout** (`location/`): photos, GPS, sunrise and sunset on the shooting day, checklist and notes; candidates side by side; locations linked to Breakdown scenes.
+- **Shot List & Storyboard** (`shotlist/`): shots per scene with size, lens, movement, camera and setup time, plus a sketch; scenes from Breakdown, shots to Script Supervisor, lenses to Camera Report.
+- **Call Sheet** (`callsheet/`): step-by-step call sheet; crew and contacts from the project's troupe, day's scenes, locations, emergency and safety; allergies stay off the sheet and go to catering with the meal count; numbered PDF versions and a calendar event; times to Production Report.
+- **Script Supervisor** (`supervisor/`): every take with timecode, good or NG even from the lock screen, notes and continuity per scene; planned shots from Shot List; takes to Camera Report, Sound Report, Continuity and Production Report; the main source of the editing package.
+- **Camera Report** (`camera/`): cards, rolls and clips per camera with lens, stop and ISO, and the DIT offload; clips from ALE or CSV files, takes from Script Supervisor, lenses from Shot List; cards and clips to Production Report and the editing package.
+- **Sound Report** (`sound/`, lime): recorder roll per day with files, TC in and out, tracks, good takes, wild tracks and room tone; takes from Script Supervisor; CSV for editing, audio files matched to clips in the editing package.
+- **Continuity** (`continuity/`): continuity photos by character and scene; actor sheet with sizes, allergies and costume changes, printable for costume and make-up; scenes and characters from Breakdown, takes from Script Supervisor.
+- **Marker** (`marker/`): the light version for small productions without a script supervisor; one tap marks time-of-day timecode (good, review, error, idea); markers onto the clips in DaVinci Resolve via EDL, FCPXML, CSV or a prompt for Claude.
+- **Production Report** (`report/`): end-of-day report with scenes and pages shot, times, cast, delays and what is left; plan from Breakdown, times from Call Sheet, takes from Script Supervisor, cards and clips from Camera Report, people and their hours from the troupe; days and hours to Budget; printed to sign.
+
 Data passes between apps by import buttons, never by copying by hand:
 - Breakdown → Budget, Location, Shot List, Script Supervisor, Continuity, Production Report, Call Sheet.
 - Location → Call Sheet.
