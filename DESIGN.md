@@ -1,6 +1,6 @@
 ---
 name: Cinema
-description: A warm dark production studio; ten film apps, one colour each, joined by a ribbon of the ten colours and one shared project list.
+description: A warm dark production studio; eleven film apps, one colour each, joined by a ribbon of the eleven colours and one shared project list.
 colors:
   case: "#100f0e"
   raise: "#1b1a18"
@@ -98,7 +98,7 @@ components:
 
 **Creative North Star: "The Production Studio"**
 
-Cinema is ten film apps for the whole crew, in shoot order: Breakdown & Stripboard, Budget, Location Scout, Shot List & Storyboard (Preparazione); Call Sheet, Script Supervisor, Camera Report, Continuity (Set); Production Report, Marker (Post). One project ties them together: created once in the Cinema app, every app finds it.
+Cinema is eleven film apps for the whole crew, in shoot order: Breakdown & Stripboard, Budget, Location Scout, Shot List & Storyboard (Preparazione); Call Sheet, Script Supervisor, Camera Report, Sound Report, Continuity (Set); Marker, Production Report (Post). One project ties them together: created once in the Cinema app, every app finds it.
 
 There are three layers:
 1. **Presentation** (`index.html`): the shop window that explains the apps and leads into the app.
@@ -107,7 +107,7 @@ There are three layers:
 
 **Key Characteristics:**
 - Warm near-black ground; surfaces one step lighter; no gradients or glass.
-- The ribbon: a 6px band of the ten app colours in shoot order, at the top of the presentation, the Cinema app and the OG images.
+- The ribbon: a 6px band of the eleven app colours in shoot order, at the top of the presentation, the Cinema app and the OG images.
 - Rounded cards (16px) with the app colour as a 4px top or left border.
 - BC (condensed, uppercase) for display, section heads and card titles; system sans for names and prose; monospace for status lines.
 - Yellow is the action colour: primary buttons, the active tab icon, "In uso", status highlights.
@@ -144,7 +144,7 @@ A clapperboard on the near-black rounded square: two sticks in Ink with dark dia
 ## Pages
 
 ### Presentation (`index.html`)
-Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in yellow), h1 "Meno fogli. Più cinema.", lead and the yellow "Apri l'app" button. Then, in order: the before/after comparison ("Di solito" / "Con Cinema App"), the day without copying things over, export formats, "Cosa cambia per te" (one colour card per role: producer, 1st AD, director, script supervisor, camera/DIT, locations, editing; each with a bold one-line gain, two or three concrete bullets and its app icons; the hero's ghost button "Trova il tuo ruolo" jumps there), "Le dieci app" (cards with icon, name, job line in the app colour and description), the on-device facts, install steps with drawn phones, the closing call to action and the credits.
+Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in yellow), h1 "Meno fogli. Più cinema.", lead and the yellow "Apri l'app" button. Then, in order: the before/after comparison ("Di solito" / "Con Cinema App"), the day without copying things over, export formats, "Cosa cambia per te" (one colour card per role: producer, 1st AD, director, script supervisor, camera/DIT, locations, editing; each with a bold one-line gain, two or three concrete bullets and its app icons; the hero's ghost button "Trova il tuo ruolo" jumps there), "Le undici app" (cards with icon, name, job line in the app colour and description), the on-device facts, install steps with drawn phones, the closing call to action and the credits.
 
 ### Cinema app (`app/`)
 - **Top bar**: logo and "CINEMA" on the left; a "⋯" menu on the right with the language, "Presentazione di Cinema" (link to `../`) and "Created by Mario Mele / Noor.studio".
@@ -201,8 +201,8 @@ Raise card, 16px radius, Rule border with a 4px left border in the app colour, 4
 Raise card with a 4px top border (yellow for the project in use, Rule otherwise). It shows:
 - the title in BC 26px, then "In uso" in mono 11px yellow on the project in use;
 - the status line (mono, yellow) and the production in Mute;
-- a strip of ten 6px segments, lit in the colour of each app that holds the project;
-- the count "n/10" and a chevron.
+- a strip of eleven 6px segments, lit in the colour of each app that holds the project;
+- the count "n/11" and a chevron.
 
 The whole card picks the project. Modifica and Elimina live in a "⋯" menu (44px round trigger, top right), which closes when you tap outside it or press Esc.
 
