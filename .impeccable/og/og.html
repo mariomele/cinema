@@ -33,8 +33,14 @@ body{background:var(--case);color:var(--ink);font-family:var(--body);position:re
 .hub h1{font-size:104px;line-height:1;letter-spacing:.005em;margin-top:40px}
 .hub h1 span{color:var(--t-yellow)}
 .lead{font-size:23px;line-height:1.38;color:var(--mute);margin:22px 0 0;max-width:24em}.lead b{color:var(--ink);font-weight:600}
-.hub .strip{left:600px;top:-40px;transform:rotate(-12deg);transform-origin:0 0}
-.hub .strip.b{left:760px;top:250px;transform:rotate(-12deg);transform-origin:0 0}
+.hub .strip{left:600px;top:96px;transform:rotate(-9deg);transform-origin:0 0}
+.hub .strip.b{left:604px;top:306px}
+.hub .strip.c{left:640px;top:486px}
+/* home: tre strisce di fotogrammi più piccoli, così si vedono tutte e undici le app */
+.hub .fr{width:138px;height:118px;border-radius:5px}
+.hub .fr img{width:58px;height:58px;border-radius:15px}
+.hub .fr b{font-size:13px;left:9px;bottom:8px}
+.hub .fr s{font-size:9px;right:8px;top:8px}
 .hub .beam{position:absolute;inset:0;background:radial-gradient(60% 75% at 82% 40%,color-mix(in oklch,var(--t-yellow) 16%,transparent),transparent 70%);z-index:0}
 .foot{position:absolute;left:70px;right:70px;bottom:34px;display:flex;justify-content:space-between;align-items:center;font-size:19px;color:var(--mute);z-index:3}
 .foot b{color:var(--ink);font-weight:600}
@@ -86,7 +92,7 @@ const frame=(k,i)=>{const a=A[k];return `<div class="fr" style="--c:var(${a.c})"
 const strip=(ks,off,cls='')=>`<div class="strip ${cls}">${perf(48)}<div class="edge">CINEMA ▸ PRODUCTION STUDIO ▸ 25 FPS ▸ KODAK 5219 ▸ ${ks.map((_,i)=>'A'+pad(i+1+off).padStart(3,'0')).join(' ▸ ')}</div><div class="frames">${ks.map((k,i)=>frame(k,i+off)).join('')}</div><div class="edge">◂ ${'▸ '.repeat(3)} 0${off+1}+12 ▸ MARIOMELE.GITHUB.IO/CINEMA</div>${perf(48)}</div>`;
 const chip=x=>x[0]==='#'?`<span class="tag">${x.slice(1)}</span>`:`<img src="${A[x].i}" alt="">`;
 const k=new URLSearchParams(location.search).get('app');
-if(!k){document.body.className='hub';document.body.innerHTML=`<div class="beam"></div>${strip(K.slice(0,6),0)}${strip(K.slice(6),6,'b')}${RIB}
+if(!k){document.body.className='hub';document.body.innerHTML=`<div class="beam"></div>${strip(K.slice(0,4),0)}${strip(K.slice(4,8),4,'b')}${strip(K.slice(8),8,'c')}${RIB}
 <div class="copy"><div class="lock"><img class="ico" src="/assets/logo.svg" width="96" height="96"><p><span>Cinema</span><span class="ps">Production Studio</span></p></div>
 <h1 class="disp">Meno fogli.<br><span>Più cinema.</span></h1>
 <p class="lead">Undici app per tutta la troupe, <b>dal copione al montaggio</b>. Gratis, offline, sul telefono.</p></div>
