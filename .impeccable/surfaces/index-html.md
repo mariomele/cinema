@@ -5,7 +5,7 @@ primary_target: "index.html"
 related_targets: []
 ---
 
-Scope: the Cinema hub home (index.html), Persuade mode. Visitor: crew member on a phone who opened a shared link; job: understand the eleven set apps and get into the right one in one tap. Proof: the apps themselves and the real chain of data between them. Constraints: PRODUCT.md (BC face, dark ground, one colour per app, used only in its icon, credit "Created by Mario Mele / Noor.studio", no invented claims).
+Scope: the Cinema hub home (index.html), Persuade mode. Visitor: crew member on a phone who opened a shared link; job: understand the eleven set apps and get into the right one in one tap. Proof: the apps themselves and the real chain of data between them. Constraints: PRODUCT.md (BC face, dark ground, one colour per app, used only in its icon, credit "Created by Mario Mele", no invented claims).
 
 Run note: unattended (continuation with no questions); the decision page was not served and the assigned direction was built. Challengers declined: risograph, six-pack, Miura sheet, tensegrity, timetable rack, catalog sleeve.
 

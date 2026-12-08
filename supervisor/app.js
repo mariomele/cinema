@@ -265,8 +265,6 @@ let S;
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !Array.isArray(S.projects)) S = {v:1, theme:'auto', cur:null, projects:[], tab:'ciak', filter:'all', q:''};
-  // old builds seeded a demo project: drop it only if it was never used
-  S.projects = S.projects.filter(p => !(p.title === 'La Fiammante · Spot TV' && !p.takes?.length && !p.scenes?.length && !p.trash?.length));
   if (!S.projects.some(p => p.id === S.cur)) S.cur = S.projects[0]?.id || null;
   S.projects.forEach(migrate);
 }
@@ -1097,7 +1095,7 @@ function vHome() {
         <button type="button" class="pdel" data-a="delproj" data-id="${esc(x.id)}" aria-label="Elimina ${esc(x.title)}">✕</button></div>`; }).join('')}</div>
       <p class="note pnone" hidden>Nessun progetto trovato.</p>` : ''}
       ${appSettings()}
-      <p class="credit">Created by <b>Mario Mele</b> / Noor.studio</p>
+      <p class="credit">Created by <b>Mario Mele</b></p>
     </div>`;
   $('#impIn').onchange = importBackup;
   const q = $('#pq'); if (q) q.oninput = () => { const t = q.value.trim().toLowerCase(); let n = 0;
@@ -1283,7 +1281,7 @@ function pdfFoot(doc, W, H, M, mid) {
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setDrawColor(...PC.line); doc.setLineWidth(.3); doc.line(M, H - 10, W - M, H - 10);
     doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(...PC.ink); doc.text('Script Supervisor', M, H - 5.5);
-    const w = doc.getTextWidth('Script Supervisor'); doc.setFont('helvetica','normal'); doc.setTextColor(...PC.mute); doc.text(' · Created by Mario Mele / Noor.studio', M + w, H - 5.5);
+    const w = doc.getTextWidth('Script Supervisor'); doc.setFont('helvetica','normal'); doc.setTextColor(...PC.mute); doc.text(' · Created by Mario Mele', M + w, H - 5.5);
     doc.text(mid, W / 2, H - 5.5, {align:'center'}); doc.text(`${i} / ${n}`, W - M, H - 5.5, {align:'right'});
   }
 }

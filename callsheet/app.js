@@ -84,7 +84,7 @@ function example() {
     crewRow('elettricisti','Gaffer',c), crewRow('macchinisti','Macchinista',c), crewRow('produzione','1st AD',c), crewRow('scenografia','Scenografa',c),
     crewRow('cast','Cast',c,2,'Attore 1, Attore 2'), crewRow('agenzia','Agenzia',c,1)];
   return {
-    meta:{producer:'NOOR.STUDIO', header:'Call sheet · Spot TV 30"', kicker:'Spot TV 30" · Call sheet', title:'Titolo progetto', subtitle:'Produzione NOOR · Agenzia …', footer:'NOOR · indirizzo · email', version:1, lang:'it', accent:'#e8513a', accent2:'#f4a53a'},
+    meta:{producer:'LOGO.STUDIO', header:'Call sheet · Spot TV 30"', kicker:'Spot TV 30" · Call sheet', title:'Titolo progetto', subtitle:'Produzione … · Agenzia …', footer:'… · indirizzo · email', version:1, lang:'it', accent:'#e8513a', accent2:'#f4a53a'},
     where:{city:'Località (PR)', pins:[{letter:'A', label:'Ingresso principale', name:'Piazza … · persone e auto', url:''}, {letter:'B', label:'Ingresso mezzi pesanti', name:'Cortile …', url:''}]},
     contacts:[{role:'Produzione', name:'', tel:'', email:''}],
     brief:[{k:'Giorno 1', v:'troupe 09:00 · cast 15:00'}, {k:'Pausa', v:'13:00 – 14:00'}, {k:'Luce', v:'alba ~07:00 · tramonto ~16:35'}],

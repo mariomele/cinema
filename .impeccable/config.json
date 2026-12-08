@@ -10,7 +10,7 @@
           "callsheet/sheet.css"
         ],
         "createdAt": "2026-12-04T01:03:24.711Z",
-        "reason": "Claude: rounded cards with a top accent border copy the existing La Fiammante v21 call sheet the user asked to replicate"
+        "reason": "Claude: rounded cards with a top accent border copy the existing call sheet the user asked to replicate"
       },
       {
         "rule": "side-tab",
