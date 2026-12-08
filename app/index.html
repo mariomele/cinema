@@ -85,7 +85,7 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
 
 /* scrivania di produzione: il progetto in uso in alto, una cosa da fare adesso, gli strumenti per fase con lo stato vero dei dati */
 .slate{border-top:2px solid var(--ink);padding-top:16px}
-.slate h1{font:700 clamp(40px,9vw,76px)/.9 var(--font-display);text-transform:uppercase;letter-spacing:.01em;margin:0}
+.slate h1{font:700 clamp(40px,9vw,76px)/1.02 var(--font-display);text-transform:uppercase;letter-spacing:.01em;margin:0}
 .meta{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;color:var(--mute);font:500 13px/1.4 var(--font-mono);letter-spacing:.04em;text-transform:uppercase}
 .meta b{color:var(--ink);font-weight:500}
 .today{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;gap:14px;align-items:center;margin:28px 0 0;padding:16px;background:var(--raise);border:1px solid var(--rule);border-left:3px solid var(--c);text-decoration:none}
@@ -111,7 +111,7 @@ h1,h2,h3,.nm,.pt{overflow-wrap:anywhere;min-width:0}
 .ribbon{display:flex;height:6px}.ribbon i{flex:1;background:var(--c)}
 main{max-width:960px}
 .langsel{border-color:var(--rule);opacity:1}
-.prj h1{font:700 clamp(48px,9vw,88px)/.88 var(--font-display);text-transform:uppercase;letter-spacing:.01em}
+.prj h1{font:700 clamp(48px,9vw,88px)/1.02 var(--font-display);text-transform:uppercase;letter-spacing:.01em}
 .prj .note{font-size:17px;margin-top:12px}
 .btn{border-radius:999px;padding:0 18px}
 .btn.pri{background:var(--t-yellow);border-color:var(--t-yellow);color:var(--on-color);font-weight:600}
@@ -197,7 +197,7 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .tab:focus-visible{outline:2px solid var(--t-yellow);outline-offset:-2px}
 .tool .jb{color:var(--mute);font-size:14px;line-height:1.35}
 .empty{border:1px dashed var(--rule);border-radius:var(--r);padding:28px 22px;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
-.empty h1{font:700 clamp(32px,6vw,48px)/.95 var(--font-display);text-transform:uppercase;margin:0}
+.empty h1{font:700 clamp(32px,6vw,48px)/1.02 var(--font-display);text-transform:uppercase;margin:0}
 .empty p{margin:0;color:var(--mute);max-width:46ch}
 .btn.pri{text-decoration:none}
 .slate .note{color:var(--mute);margin:12px 0 0;font-size:17px;max-width:52ch}
@@ -231,6 +231,43 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .who a{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font:500 14px/1 var(--font-mono);letter-spacing:.02em;text-underline-offset:3px;text-decoration-color:var(--rule)}
 .pick{margin:0;grid-template-columns:1fr}
 .pick>li{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+/* primo avvio: da dove parti, tre passi, esempio o progetto nuovo */
+.wel{margin-top:28px;padding:clamp(20px,4vw,32px);border-radius:var(--r);background:var(--raise);border:1px solid var(--rule);border-top:4px solid var(--t-yellow)}
+.wel h2{font:700 clamp(32px,6vw,48px)/1.02 var(--font-display);text-transform:uppercase;letter-spacing:.01em;margin:0}
+.wel>p{margin:12px 0 0;color:var(--mute);max-width:54ch;text-wrap:pretty}
+.wsteps{list-style:none;margin:22px 0 24px;padding:0;display:grid;gap:14px;counter-reset:w;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.wsteps li{counter-increment:w;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;font-size:15.5px;line-height:1.4;color:var(--mute)}
+.wsteps li::before{content:counter(w);display:grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--t-yellow);color:var(--on-color);font:700 17px/1 var(--font-display)}
+.wsteps b{display:block;color:var(--ink);font-weight:600}
+/* fasi del progetto: dove siamo fra preparazione, set e post */
+.steps{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.steps li{padding:10px 0 0;border-top:4px solid var(--rule);color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.steps li.past{border-top-color:color-mix(in oklab,var(--t-yellow) 40%,var(--rule))}
+.steps li[aria-current]{border-top-color:var(--t-yellow);color:var(--ink)}
+.steps b{font:700 clamp(17px,2.4vw,20px)/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em}
+.steps .now{font:500 11px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--t-yellow)}
+/* dopo la cosa da fare adesso, i due passi successivi */
+.nexts{margin-top:12px;display:grid;gap:8px}
+.nexts>small{color:var(--mute);font:500 12px/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+.nx{display:grid;grid-template-columns:32px minmax(0,1fr) 20px;gap:12px;align-items:center;min-height:56px;padding:10px 14px;border-radius:var(--r-s);border:1px solid var(--rule);border-left:3px solid var(--c);text-decoration:none}
+.nx img{width:32px;height:32px;border-radius:8px;display:block}
+.nx b{font-weight:600;font-size:16px}.nx .jb{display:block;color:var(--mute);font-size:13.5px;line-height:1.3}
+.nx:hover{background:var(--hover)}.nx:hover .chev{color:var(--ink)}
+.nx:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+/* schermi larghi: barra laterale al posto di quella in basso; il progetto su due colonne */
+@media (min-width:1024px){
+  body{padding-left:232px}.ribbon{margin-left:-232px}
+  .tabbar{top:6px;right:auto;width:232px;border-top:0;border-right:1px solid var(--rule);padding:104px 16px 24px}
+  .tabbar ul{grid-template-columns:minmax(0,1fr);gap:4px;max-width:none}
+  .tab{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 14px;font-size:15px}
+  .tab[aria-current=page]{background:var(--raise)}
+  main{max-width:1180px;padding-bottom:64px}
+}
+@media (min-width:1240px){
+  .dgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:start}
+  .dside>.crew{margin-top:48px}.dside .crewl{grid-template-columns:minmax(0,1fr)}.dside .pform{grid-template-columns:minmax(0,1fr)}
+  .dside .xfer{margin-top:32px}
+}
 @media (prefers-reduced-motion:reduce){.tool:active,.today:active,.btn:active{transform:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -498,6 +535,22 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     const st = Object.fromEntries(Object.keys(STATUS).map(id => [id, status(id, p)]));
     return {days, start, end, di, until, done, when, st, used: PHASES.flat().filter(id => st[id])};
   }
+  // primo avvio e scheda Progetto: testi nuovi nelle 7 lingue
+  const W = {it: {h: "Da dove parti?", p: "Cinema collega undici app con un solo progetto. Prova l'esempio per vedere come passano i dati da un reparto all'altro, oppure crea subito il tuo.", s: ["<b>Crea il progetto</b>con titolo e date delle riprese.", "<b>Apri le app</b>che ti servono: ognuna ritrova il progetto da sola.", "<b>Scrivi una volta sola:</b>scene, troupe e orari passano alle altre app."], next: "Dopo", now: "Adesso"},
+    en: {h: "Where do you start?", p: "Cinema links eleven apps with a single project. Try the example to see how data moves from one department to the next, or create your own right away.", s: ["<b>Create the project</b>with its title and shoot dates.", "<b>Open the apps</b>you need: each one finds the project on its own.", "<b>Write it once:</b>scenes, crew and times flow to the other apps."], next: "Then", now: "Now"},
+    es: {h: "¿Por dónde empiezas?", p: "Cinema une once apps con un solo proyecto. Prueba el ejemplo para ver cómo pasan los datos de un departamento a otro, o crea el tuyo ya.", s: ["<b>Crea el proyecto</b>con título y fechas de rodaje.", "<b>Abre las apps</b>que necesites: cada una encuentra el proyecto sola.", "<b>Escríbelo una vez:</b>escenas, equipo y horarios pasan a las demás apps."], next: "Después", now: "Ahora"},
+    fr: {h: "Par où commencer ?", p: "Cinema relie onze apps par un seul projet. Essayez l'exemple pour voir comment les données passent d'un département à l'autre, ou créez le vôtre tout de suite.", s: ["<b>Créez le projet</b>avec son titre et ses dates de tournage.", "<b>Ouvrez les apps</b>dont vous avez besoin : chacune retrouve le projet toute seule.", "<b>Écrivez une seule fois :</b>séquences, équipe et horaires passent aux autres apps."], next: "Ensuite", now: "Maintenant"},
+    de: {h: "Womit fängst du an?", p: "Cinema verbindet elf Apps über ein einziges Projekt. Probier das Beispiel aus, um zu sehen, wie die Daten von Abteilung zu Abteilung wandern, oder leg gleich dein eigenes an.", s: ["<b>Leg das Projekt an</b>mit Titel und Drehtagen.", "<b>Öffne die Apps,</b>die du brauchst: Jede findet das Projekt von selbst.", "<b>Einmal schreiben:</b>Szenen, Crew und Zeiten gehen an die anderen Apps."], next: "Danach", now: "Jetzt"},
+    pt: {h: "Por onde começas?", p: "O Cinema liga onze apps com um só projeto. Experimenta o exemplo para ver como os dados passam de um departamento para outro, ou cria já o teu.", s: ["<b>Cria o projeto</b>com título e datas de rodagem.", "<b>Abre as apps</b>de que precisas: cada uma encontra o projeto sozinha.", "<b>Escreve uma vez só:</b>cenas, equipa e horários passam às outras apps."], next: "Depois", now: "Agora"},
+    zh: {h: "从哪里开始？", p: "Cinema 用一个项目把十一个应用连在一起。试试示例项目，看看数据如何在部门之间传递，或者直接创建你自己的项目。", s: ["<b>创建项目</b>填写标题和拍摄日期。", "<b>打开需要的应用</b>每个应用都会自动找到这个项目。", "<b>只写一次</b>场次、剧组和时间会传到其他应用。"], next: "接下来", now: "当前"}};
+  const wl = () => W[document.documentElement.lang] || W.it;
+  const welcome = imp => `<section class="wel" aria-labelledby="wel-h"><h2 id="wel-h">${wl().h}</h2><p>${wl().p}</p><ol class="wsteps">${wl().s.map(x => `<li><span>${x}</span></li>`).join('')}</ol>
+    <div class="pbtns"><button class="btn pri" data-w="demo"${busy ? ' disabled' : ''}>${t(busy ? 27 : 26)}</button><button class="btn" data-w="new">${PLUS}${t(2)}</button>${imp ? `<button class="btn" data-x="imp">${t(39)}</button><input type="file" id="impf" accept=".json,application/json" hidden>` : ''}</div></section>`;
+  // «Progetto d'esempio» porta al progetto appena pronto; «Nuovo progetto» apre il modulo in Progetti (dopo il reset del cambio di scheda)
+  document.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b || b.disabled) return;
+    if (b.dataset.w === 'demo') return void makeDemo().then(() => { location.hash = 'progetto'; });
+    if (view() === 'progetti') { edit = 'new'; err = ''; render(); return; }
+    addEventListener('hashchange', () => { edit = 'new'; err = ''; render(); }, {once: true}); location.hash = 'progetti'; });
   function renderDesk() {
     const cur = Progetti.current(), l = document.documentElement.lang;
     document.title = t(23); document.getElementById('lang').setAttribute('aria-label', t(22));
@@ -505,13 +558,14 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     document.getElementById('langLbl').textContent = t(22); document.getElementById('siteLnk').textContent = t(32); document.getElementById('menuBtn').setAttribute('aria-label', t(33));
     document.querySelectorAll('.tab').forEach(a => { a.querySelector('span').textContent = t(TAB[a.dataset.v]); a.toggleAttribute('aria-current', a.dataset.v === v); if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); });
     box.hidden = v !== 'progetti'; desk.hidden = v !== 'progetto'; appsBox.hidden = v !== 'app';
-    appsBox.innerHTML = v !== 'app' ? '' : `<header class="slate"><h1>${t(31)}</h1><p class="note">${t(37)}</p></header>${cur ? `<a class="today" style="--c:var(--t-yellow)" href="#progetto"><img src="../assets/logo.svg" alt="" width="44" height="44"><span><small>${t(25)}</small><strong>${esc(cur.title)}</strong></span>${CHEV}</a>` : `<a class="today" style="--c:var(--t-yellow)" href="#progetti"><img src="../assets/logo.svg" alt="" width="44" height="44"><span><small>${t(34)}</small><strong>${t(0)}</strong></span>${CHEV}</a>`}${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ap${k}"><h2 id="ap${k}">${L().ph[k]}</h2><div class="tools">${ids.map(i =>
+    appsBox.innerHTML = v !== 'app' ? '' : `<header class="slate"><h1>${t(31)}</h1><p class="note">${t(37)}</p></header>${!Progetti.list().length ? welcome(false) : cur ? `<a class="today" style="--c:var(--t-yellow)" href="#progetto"><img src="../assets/logo.svg" alt="" width="44" height="44"><span><small>${t(25)}</small><strong>${esc(cur.title)}</strong></span>${CHEV}</a>` : `<a class="today" style="--c:var(--t-yellow)" href="#progetti"><img src="../assets/logo.svg" alt="" width="44" height="44"><span><small>${t(34)}</small><strong>${t(0)}</strong></span>${CHEV}</a>`}${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ap${k}"><h2 id="ap${k}">${L().ph[k]}</h2><div class="tools">${ids.map(i =>
       `<a class="tool" style="--c:var(${AC[i].c})" href="../${esc(AC[i].href)}"><img src="../${esc(AC[i].icon)}" alt="" width="44" height="44"><span><span class="nm">${esc(AC[i].name)}</span><br><span class="jb">${esc(AC[i].job[l] || AC[i].job.it)}</span></span>${CHEV}</a>`).join('')}</div></section>`).join('')}`;
     if (v !== 'progetto') { desk.innerHTML = ''; return; }
     const fileIn = '<input type="file" id="impf" accept=".json,application/json" hidden>';
     if (imp) { desk.innerHTML = impPanel(); desk.querySelector('.xp button')?.focus(); return; }
+    if (!cur && !Progetti.list().length) { desk.innerHTML = welcome(true); return; }
     if (!cur) { desk.innerHTML = `<div class="empty"><h1>${t(34)}</h1><p>${t(35)}</p><div class="pbtns"><a class="btn pri" href="#progetti">${t(0)}</a><button class="btn" data-x="imp">${t(39)}</button></div>${fileIn}</div>`; return; }
-    const {start, end, di, until, when, st} = info(cur);
+    const {start, end, di, until, when, st, done} = info(cur);
     const fmt = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(l, {day: 'numeric', month: 'short'}); };
     // oggi sul set: una giornata del Call Sheet o del Breakdown ha la data di oggi. Solo righe che i dati contengono davvero
     const td = todayISO(), cs = entry('callsheet', cur.title), csd = Array.isArray(cs?.days) ? cs.days.find(d => d?.date === td) : null;
@@ -529,13 +583,15 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
     const first = PHASES.flat().find(id => !st[id]);
     const [id, why] = shoot ? ['supervisor', 'today'] : first ? [first, 'next'] : until > 0 ? ['callsheet', 'before'] : ['report', 'after'];
     const link = id => esc(go('../' + AC[id].href, cur)), img = id => `<img src="../${esc(AC[id].icon)}" alt="" width="44" height="44">`, ot = lines.filter(Boolean);
-    desk.innerHTML = `<header class="slate"><h1>${esc(cur.title)}</h1><p class="meta">${cur.prod ? `<span>${esc(cur.prod)}</span>` : ''}${start ? `<span>${fmt(start)}${end && end !== start ? ' – ' + fmt(end) : ''}</span>` : ''}${when ? `<span><b>${when}</b></span>` : ''}</p>
-</header>
+    const pi = shoot || until === 0 ? 1 : done ? 2 : 0, nx = PHASES.flat().filter(i => !st[i] && i !== id).slice(0, 2), l2 = document.documentElement.lang;
+    desk.innerHTML = `<div class="dgrid"><div class="dmain"><header class="slate"><h1>${esc(cur.title)}</h1><p class="meta">${cur.prod ? `<span>${esc(cur.prod)}</span>` : ''}${start ? `<span>${fmt(start)}${end && end !== start ? ' – ' + fmt(end) : ''}</span>` : ''}${when ? `<span><b>${when}</b></span>` : ''}</p>
+<ol class="steps">${L().ph.map((n, k) => `<li${k === pi ? ' aria-current="step"' : k < pi ? ' class="past"' : ''}><b>${n}</b>${k === pi ? `<span class="now">${wl().now}</span>` : ''}</li>`).join('')}</ol></header>
       <a class="today" style="--c:var(${AC[id].c})" href="${link(id)}">${img(id)}<span><small>${shoot ? t(51) : tx(why)}</small><strong>${esc(AC[id].name)}</strong>${ot.length ? `<span class="ot">${ot.map(x => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</span>${CHEV}</a>
+      ${nx.length ? `<div class="nexts"><small>${wl().next}</small>${nx.map(i => `<a class="nx" style="--c:var(${AC[i].c})" href="${link(i)}"><img src="../${esc(AC[i].icon)}" alt="" width="32" height="32"><span><b>${esc(AC[i].name)}</b><span class="jb">${esc(AC[i].job[l2] || AC[i].job.it)}</span></span>${CHEV}</a>`).join('')}</div>` : ''}
       ${PHASES.map((ids, k) => `<section class="phase" aria-labelledby="ph${k}"><h2 id="ph${k}">${L().ph[k]}<span>${tx('started', ids.filter(i => st[i]).length, ids.length)}</span></h2><div class="tools">${ids.map(i =>
         `<a class="tool${st[i] ? '' : ' off'}" style="--c:var(${AC[i].c})" href="${link(i)}">${img(i)}<span><span class="nm">${esc(AC[i].name)}</span><br><span class="st">${esc(st[i] || tx('none'))}</span></span>${CHEV}</a>`).join('')}</div></section>`).join('')}
-      ${crewHTML(cur)}
-      <div class="xfer"><button class="btn" data-x="exp"${xbusy ? ' disabled' : ''}>${t(38)}</button><button class="btn" data-x="imp">${t(39)}</button>${fileIn}<a class="btn" href="liberatorie.html">${({it:'Liberatorie',en:'Releases',es:'Cesiones',fr:'Autorisations',de:'Freigaben',pt:'Autorizações',zh:'授权书'})[document.documentElement.lang] || 'Liberatorie'}</a><a class="btn" href="montaggio.html">${({it:'Montaggio',en:'Editing',es:'Montaje',fr:'Montage',de:'Schnitt',pt:'Montagem',zh:'剪辑'})[document.documentElement.lang] || 'Montaggio'}</a></div>`;
+      </div><aside class="dside">${crewHTML(cur)}
+      <div class="xfer"><button class="btn" data-x="exp"${xbusy ? ' disabled' : ''}>${t(38)}</button><button class="btn" data-x="imp">${t(39)}</button>${fileIn}<a class="btn" href="liberatorie.html">${({it:'Liberatorie',en:'Releases',es:'Cesiones',fr:'Autorisations',de:'Freigaben',pt:'Autorizações',zh:'授权书'})[document.documentElement.lang] || 'Liberatorie'}</a><a class="btn" href="montaggio.html">${({it:'Montaggio',en:'Editing',es:'Montaje',fr:'Montage',de:'Schnitt',pt:'Montagem',zh:'剪辑'})[document.documentElement.lang] || 'Montaggio'}</a></div></aside></div>`;
   }
   // troupe del progetto in uso (assets/troupe.js): elenco, modulo in linea, «⋯» con Modifica e Togli dal progetto, aggiunta dalla rubrica
   let tedit = null, terr = '', tpick = false; // tedit: null, 'new' o l'id della persona nel modulo

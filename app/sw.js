@@ -1,5 +1,5 @@
 // offline: tiene in cache i file dell'app; prima la rete, la cache quando manca. Alza V a ogni modifica dei file.
-const V = 'cinemahome-v19';
+const V = 'cinemahome-v20';
 const ASSETS = ['./', './index.html', './liberatorie.html', './montaggio.html', '../assets/favicon-32.png', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', '../assets/apps.js', '../assets/progetti.js', '../assets/troupe.js', '../assets/logo.svg', '../assets/logo-mark.svg', '../assets/bc-700.woff2',
   ...['spoglio/icon.svg', 'budget/icon.svg', 'location/icon.svg', 'shotlist/icon.svg', 'callsheet/icon.svg', 'supervisor/icons/icon-192.png', 'camera/icon.svg', 'continuity/icon.svg', 'marker/icon.svg', 'report/icon.svg'].map(x => '../' + x)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
