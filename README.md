@@ -4,7 +4,7 @@ Undici app per tutta la troupe, dal copione al montaggio 🎥
 Sito: https://mariomele.github.io/cinema/
 
 ## La home
-La home ha due pagine. La pagina di presentazione ([`index.html`](index.html)) dice cos'è Cinema, mostra le undici app e spiega come installarle; il pulsante «Apri l'app» porta alla home dell'app ([`app/`](app/)), dove ci sono i tuoi progetti e tutti gli strumenti.
+La home ha due pagine. La pagina di presentazione ([`index.html`](index.html)) dice cos'è Cinema e come si usa: sotto il titolo scorre una striscia di pellicola con le undici app; poi «Scrivi una volta, vale per tutti» mette a confronto cinque lavori, come si fanno oggi e come vanno con Cinema; «Il file giusto per ognuno» elenca i formati di esportazione; «Cosa cambia per te» spiega cosa guadagna ogni ruolo; seguono le undici app in ordine di lavoro, «Gratis e senza account» e i passi per installarla sul telefono; il pulsante «Apri l'app» porta alla home dell'app ([`app/`](app/)), dove ci sono i tuoi progetti e tutti gli strumenti.
 
 **Progetti condivisi.** Un progetto si crea una volta sola e vale per tutte le app: l'elenco sta in [`assets/progetti.js`](assets/progetti.js) (chiave `cinema.progetti.v1` nel browser, i dati restano sul telefono). Per ogni progetto la home dell'app mostra in quali app ci sono già i suoi dati, riconoscendolo dal titolo, e propone di aggiungere i progetti trovati nelle app. Le undici app (nome, icona, colore, descrizione nelle 7 lingue) sono in [`assets/apps.js`](assets/apps.js), usato da entrambe le pagine.
 
