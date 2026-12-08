@@ -21,6 +21,8 @@ colors:
   app-pink: "#ee7fb0"
   app-teal: "#4fc4b8"
   app-grey: "#b9b4aa"
+  film: "#0b0a09"
+  hole: "#060605"
 typography:
   display:
     fontFamily: "BC, 'Arial Narrow', sans-serif"
@@ -111,6 +113,7 @@ There are three layers:
 - Rounded cards (16px) with the app colour as a 4px top or left border.
 - BC (condensed, uppercase) for display, section heads and card titles; system sans for names and prose; monospace for status lines.
 - Yellow is the action colour: primary buttons, the active tab icon, "In uso", status highlights.
+- The film (presentation and OG images): strips on Film (#0b0a09) with rounded perforations in Hole (#060605), edge codes in mono yellow, frames numbered A001–A011, a soft projector beam, a light grain.
 
 ## Colors
 
@@ -123,6 +126,8 @@ There are three layers:
 - **App colours** (white, teal, green, violet, yellow, blue, orange, lime, pink, red, grey; lime is Sound Report): one per app, kept the same in its icon, card border, ribbon segment, OG image and the app's own accent.
 
 **The Colour Belongs to the App Rule.** An app colour appears as its icon, a 4px card border, a ribbon segment or a short status line. Never as a large fill or a body text colour. Yellow is the one exception: it is also the shared action colour.
+
+**The Projector Rule.** On the presentation and the OG images an app colour may also light its own film frame as a soft radial beam that fades to Film or Raise (at most about 40% at the centre of a reel frame, 16% on an app card). It is light on the frame, never a flat fill.
 
 ## Typography
 
@@ -144,7 +149,7 @@ A clapperboard on the near-black rounded square: two sticks in Ink with dark dia
 ## Pages
 
 ### Presentation (`index.html`)
-Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in yellow), h1 "Meno fogli. Più cinema.", lead and the yellow "Apri l'app" button. Then, in order: the before/after comparison ("Di solito" / "Con Cinema App"), the day without copying things over, export formats, "Cosa cambia per te" (one colour card per role: producer, 1st AD, director, script supervisor, camera/DIT, locations, editing; each with a bold one-line gain, two or three concrete bullets and its app icons; the hero's ghost button "Trova il tuo ruolo" jumps there), "Le undici app" (cards with icon, name, job line in the app colour and description), the on-device facts, install steps with drawn phones, the closing call to action and the credits.
+Ribbon, language select, the lockup (logo + "CINEMA" + "Production Studio" in yellow), h1 "Meno fogli. Più cinema.", lead and the yellow "Apri l'app" button, under a yellow projector beam. Then a film strip tilted -2deg that rolls slowly with the eleven apps as numbered frames (links; paused on hover and focus, still and scrollable with reduced motion), with perforations and a yellow edge code. Then, in order: the before/after comparison ("Di solito" / "Con Cinema App"), the day without copying things over, export formats, "Cosa cambia per te" (one colour card per role: producer, 1st AD, director, script supervisor, camera/DIT, locations, editing; each with a bold one-line gain, two or three concrete bullets and its app icons; the hero's ghost button "Trova il tuo ruolo" jumps there), "Le undici app" (film-frame cards: perforated rails top and bottom, frame number A001–A011 in mono, the app's beam behind the icon, name, job line in the app colour and description), the on-device facts, install steps with drawn phones, the closing call to action between two perforated rails, and the credits.
 
 ### Cinema app (`app/`)
 - **Top bar**: logo and "CINEMA" on the left; a "⋯" menu on the right with the language, "Presentazione di Cinema" (link to `../`) and "Created by Mario Mele / Noor.studio".
