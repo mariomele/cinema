@@ -1,53 +1,104 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
-/* immagini OG 1200×630 nello stile della presentazione: fondo caldo, nastro dei colori, icona in quadrato con cornice, schede col colore dell'app */
+/* Hallmark · OG 1200×630 · system: DESIGN.md (fondo caldo, BC maiuscolo, nastro dei colori, accento giallo)
+ * concept: la pellicola — perforazioni e codici sul bordo, luce da proiettore nel colore dell'app, le app collegate
+ * pre-emit critique: P5 H5 E4 S5 R4 V5
+ * uso: ?app=<id> per un'app, senza parametro per la home; si fotografa a 1200×630 (vedi README) */
 @font-face{font-family:BC;src:url(/assets/bc-700.woff2) format("woff2");font-weight:700}
-:root{--case:#100f0e;--raise:#1b1a18;--ink:#f3efe6;--mute:#a39e94;--rule:#2e2c28;
---t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa;--t-lime:#c4dc4a}
+:root{--case:#100f0e;--raise:#1b1a18;--ink:#f3efe6;--mute:#a39e94;--rule:#2e2c28;--hole:#060605;--film:#0b0a09;
+--t-white:#efebe2;--t-yellow:#f2c230;--t-red:#e8513a;--t-blue:#5aa6e8;--t-green:#7ccf6a;--t-orange:#f08a3a;--t-violet:#a98be8;--t-pink:#ee7fb0;--t-teal:#4fc4b8;--t-grey:#b9b4aa;--t-lime:#c4dc4a;
+--display:BC,"Arial Narrow",sans-serif;--body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
 html,body{margin:0;width:1200px;height:630px;overflow:hidden}
-body{background:var(--case);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;position:relative}
-.ribbon{position:absolute;left:0;right:0;top:0;height:10px;display:flex}.ribbon i{flex:1;background:var(--c)}
-.ico{border-radius:22%;box-shadow:0 0 0 2px #4a4640,0 0 0 9px var(--raise),0 0 0 11px var(--rule),0 20px 44px #000a}
-.lock{display:flex;align-items:center;gap:26px}
-.lock p{margin:0;display:flex;flex-direction:column;font:700 84px/.86 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
-.lock .ps{font-size:.42em;letter-spacing:.06em;color:var(--t-yellow);margin-top:.3em}
-.h{font:700 76px/.9 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:40px 0 0}
-.h span{color:var(--t-yellow)}
-.lead{font-size:25px;line-height:1.35;color:var(--mute);margin:20px 0 0}.lead b{color:var(--ink);font-weight:600}
-.foot{position:absolute;left:64px;right:64px;bottom:36px;display:flex;justify-content:space-between;align-items:center;font-size:20px;color:var(--mute)}
+body{background:var(--case);color:var(--ink);font-family:var(--body);position:relative}
+.ribbon{position:absolute;left:0;right:0;top:0;height:8px;display:flex;z-index:5}.ribbon i{flex:1;background:var(--c)}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.07;z-index:4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.ico{border-radius:22%;box-shadow:0 0 0 2px #4a4640,0 0 0 9px var(--raise),0 0 0 11px var(--rule),0 24px 60px #000c}
+.disp{font-family:var(--display);font-weight:700;text-transform:uppercase;font-style:normal;margin:0}
+
+/* striscia di pellicola: perforazioni sopra e sotto, codici sul bordo */
+.strip{position:absolute;background:var(--film);display:flex;flex-direction:column;justify-content:space-between;padding:9px 0;box-shadow:0 30px 80px #000d,0 0 0 1px #24221f}
+.perf{display:flex;gap:14px;padding:0 10px;height:18px;align-items:center}
+.perf i{flex:none;width:22px;height:15px;border-radius:4px;background:var(--hole);box-shadow:inset 0 1px 0 #000,0 1px 0 #2a2824}
+.edge{font:600 11px/1 var(--mono);letter-spacing:.24em;color:var(--t-yellow);opacity:.75;white-space:nowrap;padding:0 16px}
+.frames{display:flex;gap:10px;padding:0 10px}
+.fr{flex:none;width:196px;height:168px;border-radius:6px;position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 38%,color-mix(in oklch,var(--c) 42%,var(--case)) 0%,color-mix(in oklch,var(--c) 10%,var(--film)) 62%,var(--film) 100%);display:grid;place-items:center}
+.fr img{width:84px;height:84px;border-radius:21px;box-shadow:0 12px 30px #000b}
+.fr b{position:absolute;left:12px;bottom:10px;font:700 17px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.fr s{position:absolute;right:11px;top:10px;text-decoration:none;font:600 10px/1 var(--mono);letter-spacing:.14em;color:var(--ink);opacity:.6}
+
+/* home */
+.hub .copy{position:absolute;left:70px;top:60px;width:640px;z-index:3}
+.lock{display:flex;align-items:center;gap:22px}
+.lock p{margin:0;display:flex;flex-direction:column;font:700 58px/.86 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.lock .ps{font-size:.44em;letter-spacing:.07em;color:var(--t-yellow);margin-top:.3em}
+.hub h1{font-size:112px;line-height:.86;letter-spacing:.005em;margin-top:40px}
+.hub h1 span{color:var(--t-yellow)}
+.lead{font-size:23px;line-height:1.38;color:var(--mute);margin:22px 0 0;max-width:24em}.lead b{color:var(--ink);font-weight:600}
+.hub .strip{left:600px;top:-40px;transform:rotate(-12deg);transform-origin:0 0}
+.hub .strip.b{left:760px;top:250px;transform:rotate(-12deg);transform-origin:0 0}
+.hub .beam{position:absolute;inset:0;background:radial-gradient(60% 75% at 82% 40%,color-mix(in oklch,var(--t-yellow) 16%,transparent),transparent 70%);z-index:0}
+.foot{position:absolute;left:70px;right:70px;bottom:34px;display:flex;justify-content:space-between;align-items:center;font-size:19px;color:var(--mute);z-index:3}
 .foot b{color:var(--ink);font-weight:600}
-/* le dieci app, schede arrotondate col colore in alto */
-.grid{position:absolute;left:640px;top:58px;width:500px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.grid div{background:var(--raise);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:12px;height:72px;box-sizing:border-box}
-.grid img{width:42px;height:42px;border-radius:10px;flex:none}
-.grid b{font:700 21px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
-/* immagine della singola app */
-.card{position:absolute;left:56px;top:56px;right:56px;bottom:112px;border-radius:28px;background:var(--raise);border:1px solid var(--rule);border-top:8px solid var(--c);padding:44px 52px;display:flex;flex-direction:column;box-sizing:border-box}
-.card .t{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto}
-.card .t img{width:120px;height:120px;border-radius:28px}
-.card h1{font-family:BC,"Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:.9;margin:0}
-.card p{font-size:28px;line-height:1.3;color:var(--mute);margin:14px 0 0;max-width:30em;text-wrap:balance}
-.foot .wmS{display:inline-flex;align-items:center;gap:16px;font:700 34px/1 BC,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
-.foot .wmS small{font-size:.5em;color:var(--t-yellow);letter-spacing:.06em}
+.hub .foot{right:auto;width:auto;gap:40px}
+
+/* singola app */
+.app .beam{position:absolute;inset:0;background:
+  radial-gradient(42% 70% at 86% 34%,color-mix(in oklch,var(--c) 55%,transparent) 0%,color-mix(in oklch,var(--c) 14%,transparent) 45%,transparent 72%),
+  conic-gradient(from 228deg at 112% -8%,transparent 0deg,color-mix(in oklch,var(--c) 18%,transparent) 14deg,transparent 34deg)}
+.app .rail{position:absolute;left:0;right:0;height:46px;background:var(--film);display:flex;align-items:center;gap:22px;overflow:hidden;z-index:2;box-shadow:0 0 0 1px #24221f}
+.app .rail.t{top:8px}.app .rail.b{bottom:0}
+.app .rail .perf{gap:16px;padding:0 14px}
+.app .rail .edge{color:var(--c);opacity:.9}
+.app .hero{position:absolute;right:104px;top:100px;z-index:3}
+.app .hero img{width:232px;height:232px;display:block}
+.app .hero::after{content:"";position:absolute;left:8%;right:8%;bottom:-38px;height:30px;border-radius:50%;background:radial-gradient(closest-side,#000c,transparent)}
+.app .copy{position:absolute;left:72px;top:96px;width:740px;z-index:3}
+.app .count{display:flex;align-items:center;gap:14px;font:600 15px/1 var(--mono);letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+.app .count i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 18px var(--c)}
+.app h1{line-height:.86;letter-spacing:.005em;margin-top:22px;overflow-wrap:anywhere}
+.app .job{font-size:27px;line-height:1.32;color:var(--ink);opacity:.82;margin:20px 0 0;max-width:24em;text-wrap:balance}
+.flow{position:absolute;left:72px;right:72px;bottom:74px;display:flex;align-items:center;gap:18px;z-index:3}
+.flow .lbl{font:600 13px/1 var(--mono);letter-spacing:.2em;color:var(--mute);text-transform:uppercase}
+.flow .set{display:flex;gap:8px;align-items:center}
+.flow img{width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 1px #4a4640}
+.flow .tag{font:700 17px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;padding:11px 14px;border-radius:10px;background:var(--raise);box-shadow:0 0 0 1px var(--rule)}
+.flow .arr{font:700 30px/1 var(--display);color:var(--c)}
+.flow .me{width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 2px var(--c),0 0 26px color-mix(in oklch,var(--c) 60%,transparent)}
+.app .url{position:absolute;right:72px;bottom:86px;font-size:18px;color:var(--mute);z-index:3}
+.app .wm{position:absolute;right:72px;bottom:118px;display:flex;align-items:center;gap:10px;font:700 22px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;z-index:3}
+.app .wm img{width:30px;height:30px;border-radius:7px}
+.app .wm small{font-size:.62em;color:var(--t-yellow);letter-spacing:.07em}
 </style></head><body><script>
-const A={spoglio:{n:'Breakdown & Stripboard',c:'--t-white',i:'/spoglio/icon.svg',j:'Dal copione alle giornate di ripresa: spoglio per scena e piano a strisce.'},
-budget:{n:'Budget',c:'--t-teal',i:'/budget/icon.svg',j:'Preventivo per reparto dal piano di lavorazione, poi il consuntivo.'},
-location:{n:'Location Scout',c:'--t-green',i:'/location/icon.svg',j:'Sopralluoghi con foto, GPS, orari del sole, corrente e permessi.'},
-shotlist:{n:'Shot List & Storyboard',c:'--t-violet',i:'/shotlist/icon.svg',j:'Le inquadrature di ogni scena con ottica, movimento e un disegno.'},
-callsheet:{n:'Call Sheet',c:'--t-yellow',i:'/callsheet/icon.svg',j:'Il foglio di convocazione del set, in PDF per il telefono.'},
-supervisor:{n:'Script Supervisor',c:'--t-blue',i:'/supervisor/icons/icon-192.png',j:'Note di edizione: ciak con timecode, buone, riserve e scarti.'},
-camera:{n:'Camera Report',c:'--t-orange',i:'/camera/icon.svg',j:'Card, ottiche, diaframma e ISO per ciak, con lo scarico del DIT.'},
-sound:{n:'Sound Report',c:'--t-lime',i:'/sound/icon.svg',j:'File, tracce, timecode e take buone del fonico, CSV per il montaggio.'},
-continuity:{n:'Continuity',c:'--t-pink',i:'/continuity/icon.svg',j:'Foto di raccordo per personaggio e scena, da confrontare prima del ciak.'},
-marker:{n:'Marker',c:'--t-red',i:'/marker/icon.svg',j:'Marker col timecode ora del giorno, poi sulle clip di DaVinci Resolve.'},
-report:{n:'Production Report',c:'--t-grey',i:'/report/icon.svg',j:'Il rapporto di fine giornata: orari reali, scene e pagine girate, ritardi.'}};
-const RIB='<div class="ribbon">'+['white','teal','green','violet','yellow','blue','orange','lime','pink','red','grey'].map(c=>`<i style="--c:var(--t-${c})"></i>`).join('')+'</div>';
+const A={spoglio:{n:'Breakdown & Stripboard',c:'--t-white',i:'/spoglio/icon.svg',j:'Dal copione, anche in PDF, alle strisce e al piano di lavorazione, con le revisioni a colori.',f:[],t:['budget','location','shotlist','callsheet','supervisor','continuity','report']},
+budget:{n:'Budget',c:'--t-teal',i:'/budget/icon.svg',j:'Preventivo e consuntivo per reparto, con ore e straordinari di ogni persona e le ricevute.',f:['spoglio','report'],t:[]},
+location:{n:'Location Scout',c:'--t-green',i:'/location/icon.svg',j:'Sopralluoghi con foto, GPS, alba e tramonto, legati alle scene.',f:['spoglio'],t:['callsheet']},
+shotlist:{n:'Shot List & Storyboard',c:'--t-violet',i:'/shotlist/icon.svg',j:'Le inquadrature di ogni scena con ottica, movimento e un disegno.',f:['spoglio'],t:['supervisor','camera']},
+callsheet:{n:'Call Sheet',c:'--t-yellow',i:'/callsheet/icon.svg',j:'Il foglio di convocazione dalla troupe del progetto, con sicurezza e catering.',f:['spoglio','location'],t:['report']},
+supervisor:{n:'Script Supervisor',c:'--t-blue',i:'/supervisor/icons/icon-192.png',j:'Ciak con timecode, buone e scartate: le note di edizione arrivano al montaggio.',f:['spoglio','shotlist'],t:['camera','sound','continuity','report','#Montaggio']},
+camera:{n:'Camera Report',c:'--t-orange',i:'/camera/icon.svg',j:'Card, clip, ottiche e ISO, anche dai file ALE e CSV della camera.',f:['supervisor','shotlist'],t:['report','#Montaggio']},
+sound:{n:'Sound Report',c:'--t-lime',i:'/sound/icon.svg',j:'File, tracce, timecode e take buone del fonico, con wild track e room tone.',f:['supervisor'],t:['#Montaggio']},
+continuity:{n:'Continuity',c:'--t-pink',i:'/continuity/icon.svg',j:'Foto di raccordo e scheda attore con misure, allergie e cambi d\'abito.',f:['spoglio','supervisor'],t:[]},
+marker:{n:'Marker',c:'--t-red',i:'/marker/icon.svg',j:'La versione leggera per le piccole produzioni: segni sul set, ritrovi le note in montaggio.',f:[],t:['#DaVinci Resolve']},
+report:{n:'Production Report',c:'--t-grey',i:'/report/icon.svg',j:'Il rapporto di fine giornata, con le ore di ogni persona della troupe.',f:['spoglio','callsheet','supervisor','camera'],t:['budget']}};
+const K=Object.keys(A), pad=n=>String(n).padStart(2,'0');
+const RIB='<div class="ribbon">'+['white','teal','green','violet','yellow','blue','orange','lime','pink','red','grey'].map(c=>`<i style="--c:var(--t-${c})"></i>`).join('')+'</div><div class="grain"></div>';
+const perf=n=>`<div class="perf">${'<i></i>'.repeat(n)}</div>`;
+const frame=(k,i)=>{const a=A[k];return `<div class="fr" style="--c:var(${a.c})"><s>A${pad(i+1).padStart(3,'0')}</s><img src="${a.i}"><b>${a.n.split(' & ')[0]}</b></div>`};
+const strip=(ks,off,cls='')=>`<div class="strip ${cls}">${perf(48)}<div class="edge">CINEMA ▸ PRODUCTION STUDIO ▸ 25 FPS ▸ KODAK 5219 ▸ ${ks.map((_,i)=>'A'+pad(i+1+off).padStart(3,'0')).join(' ▸ ')}</div><div class="frames">${ks.map((k,i)=>frame(k,i+off)).join('')}</div><div class="edge">◂ ${'▸ '.repeat(3)} 0${off+1}+12 ▸ MARIOMELE.GITHUB.IO/CINEMA</div>${perf(48)}</div>`;
+const chip=x=>x[0]==='#'?`<span class="tag">${x.slice(1)}</span>`:`<img src="${A[x].i}" alt="">`;
 const k=new URLSearchParams(location.search).get('app');
-if(!k){document.body.innerHTML=RIB+`<div style="position:absolute;left:76px;top:70px;width:540px"><div class="lock"><img class="ico" src="/assets/logo.svg" width="120" height="120"><p><span>Cinema</span><span class="ps">Production Studio</span></p></div>
-<h1 class="h">Meno fogli.<br><span>Più cinema.</span></h1>
-<p class="lead">Dieci app per tutta la troupe, <b>dal copione al montaggio</b>. Gratis, offline, sul telefono.</p></div>
-<div class="grid">${Object.values(A).map(a=>`<div style="--c:var(${a.c})"><img src="${a.i}"><b>${a.n.replace(' & ','<br>& ')}</b></div>`).join('')}</div>
+if(!k){document.body.className='hub';document.body.innerHTML=`<div class="beam"></div>${strip(K.slice(0,6),0)}${strip(K.slice(6),6,'b')}${RIB}
+<div class="copy"><div class="lock"><img class="ico" src="/assets/logo.svg" width="96" height="96"><p><span>Cinema</span><span class="ps">Production Studio</span></p></div>
+<h1 class="disp">Meno fogli.<br><span>Più cinema.</span></h1>
+<p class="lead">Undici app per tutta la troupe, <b>dal copione al montaggio</b>. Gratis, offline, sul telefono.</p></div>
 <div class="foot"><span>Created by <b>Mario Mele</b> / Noor.studio</span><span>mariomele.github.io/cinema</span></div>`}
-else{const a=A[k];document.body.innerHTML=RIB+`<div class="card" style="--c:var(${a.c})"><div class="t"><img class="ico" src="${a.i}"></div>
-<h1 style="font-size:${a.n.length>18?96:a.n.length>12?108:128}px">${a.n}</h1><p>${a.j}</p></div>
-<div class="foot"><span class="wmS"><img class="ico" src="/assets/logo.svg" width="48" height="48" style="box-shadow:none">Cinema <small>Production Studio</small></span><span>mariomele.github.io/cinema</span></div>`}
+else{const a=A[k],n=K.indexOf(k)+1,L=a.n.length;document.body.className='app';document.body.style.setProperty('--c',`var(${a.c})`);
+const edge=`CINEMA ▸ ${a.n.toUpperCase()} ▸ A${pad(n).padStart(3,'0')} ▸ 25 FPS ▸ `;
+document.body.innerHTML=`<div class="beam"></div>${RIB}
+<div class="rail t">${perf(34)}</div>
+<div class="copy"><div class="count"><i></i>App ${pad(n)} / ${K.length}</div>
+<h1 class="disp" style="font-size:${L>18?104:L>12?124:148}px">${a.n.replace(' & ','<br>& ')}</h1><p class="job">${a.j}</p></div>
+<div class="hero"><img class="ico" src="${a.i}" alt=""></div>
+<div class="flow">${a.f.length?`<span class="lbl">Prende da</span><span class="set">${a.f.map(chip).join('')}</span><span class="arr">→</span>`:''}<img class="me" src="${a.i}" alt="">${a.t.length?`<span class="arr">→</span><span class="lbl">Passa a</span><span class="set">${a.t.map(chip).join('')}</span>`:''}</div>
+<div class="rail b"><div class="edge">${edge.repeat(4)}</div></div>
+<div class="wm"><img src="/assets/logo.svg" alt="">Cinema <small>Production Studio</small></div>`}
 </script></body></html>
