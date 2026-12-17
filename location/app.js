@@ -537,6 +537,8 @@ function fromHub(openIt, create, demo) {
   if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
 }
 fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, t => { const p = example(); p.title = t; S.projects[p.id] = p; save(); examplePhotos(p).then(() => { save(); render(); }, e => console.warn('example photos', e)); open(p.id); });
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('location', s => { const cur = S.cur; S = s?.projects ? s : {projects:{}}; Object.values(S.projects).forEach(fixP); S.cur = S.projects[cur] ? cur : null; noUndo(); if ($('#dlg').open) $('#dlg').close(); go(document.body.dataset.screen); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: Londra il 21/6/2024 → alba 03:43 UTC, tramonto 20:21 UTC (calcolatore NOAA); all'equatore l'equinozio dura ~12 h; oltre il circolo polare d'estate il sole non tramonta

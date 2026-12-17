@@ -592,6 +592,8 @@ function fromHub(openIt, create, demo) {
   if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
 }
 fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { let sp; try { sp = Object.values(JSON.parse(localStorage.getItem(SP_KEY)).projects).find(x => same(x.title)); } catch (e) {} if (!sp) return A.newp(); A.spdo({dataset:{id:sp.id}}); demoSheet(P()).then(save); });
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('continuity', s => { const cur = S.cur; S = s?.projects ? s : {cur:null, projects:{}}; Object.values(S.projects).forEach(fixP); S.cur = S.projects[cur] ? cur : null; hist.length = 0; $('#undo').disabled = true; if ($('#dlg').open) $('#dlg').close(); go(document.body.dataset.screen); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: import da Breakdown (ordine del cast, giornate, nessun doppione al secondo import) e cambio ereditato dalla scena prima

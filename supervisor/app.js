@@ -2612,5 +2612,7 @@ fromHub(same => { const p = S.projects.find(x => same(x.title)); if (p) openProj
       time:String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'), created:Date.now()}); }));
     const sc = np.scenes.find(s => s.num === num); if (sc) { sc.done = true; sc.doneDay = d1.id; } });
   migrate(np); S.projects.push(np); save(); openProject(np.id, false); });
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('supervisor', () => { clearTimeout(saveT); const {cur, view, tab, filter, q} = S; load(); Object.assign(S, {view, tab, filter, q}); if (S.projects.some(p => p.id === cur)) S.cur = cur; else S.view = 'home'; UNDO.length = 0; if (dlg.open) closeDlg(); render(); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }

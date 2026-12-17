@@ -840,6 +840,9 @@ $('#lang').innerHTML = LANGS.map(([k, l]) => `<option value="${k}" lang="${k}">$
 setLang(localStorage.getItem('cinema-lang') || localStorage.getItem('cs.lang') || autoLang());
 if (!Object.keys(st.mem.people).length) Object.values(st.sheets).forEach(learn);
 fetch('sheet.css').then(r => r.text()).then(t => { CSS = t; go(sessionStorage.getItem('cs.screen') || 'home'); hbtn();
+  // un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+  Progetti.sync('callsheet', s => { const cur = st.cur; st = s?.sheets ? s : {sheets:{}}; Object.values(st.sheets).forEach(fix); for (const [id, d] of Object.entries(st.sheets)) d.pid ||= id; st.mem ||= {people:{}, places:{}}; const gone = !st.sheets[cur]; use(gone ? Object.keys(st.sheets)[0] : cur); if ($('#dlg').open) $('#dlg').close(); hbtn(); go(gone ? 'home' : document.body.dataset.screen); }, () => D() && [D().pid, D().meta.title],
+    (from, to) => { versions(D().pid).forEach(([, d]) => { if (norm(d.meta.title) === norm(from)) d.meta.title = to; }); save(); });
   fromHub(same => { const g = projects().find(v => same(v[0][1].meta.title)); if (g) { use(g[0][0]); step = 0; save(); go('edit'); } return g; }, t => { go('home'); acts.newp(); $('#np_t').value = t; }); });
 // progetto scelto nella home di Cinema (?progetto=Titolo): apre quello con lo stesso titolo; se manca, propone di crearlo col titolo già scritto.
 // Il progetto d'esempio di Cinema invece si costruisce da solo, prendendo i dati dalle altre app come farebbe chi lo usa

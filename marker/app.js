@@ -83,8 +83,11 @@ const CNAME = {Blue:'Blu', Cyan:'Ciano', Green:'Verde', Yellow:'Giallo', Red:'Ro
 const PRESETS = () => [['Buona','Green'], ['Da rivedere','Yellow'], ['Errore','Red'], ['Momento','Blue'], ['Audio','Cyan'], ['Idea','Purple']].map(([name, color]) => ({id:uid(), name:tr(name), color})); // nella lingua dell'interfaccia: sono nomi che l'utente poi modifica
 
 // ---------- dati ----------
-const S = (() => { try { const s = JSON.parse((localStorage.getItem(KEY) || localStorage.getItem('segna.v1'))); if (s && s.sessions) return s; } catch (e) {} return {sessions:{}, cur:null}; })();
-const save = () => { const s = P(); if (s) s.upd = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); };
+let S = (() => { try { const s = JSON.parse((localStorage.getItem(KEY) || localStorage.getItem('segna.v1'))); if (s && s.sessions) return s; } catch (e) {} return {sessions:{}, cur:null}; })();
+const save = () => {
+  const s = P(); if (s) s.upd = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { alert(tr('Memoria del browser piena: scarica le sessioni in JSON e togli quelle vecchie.')); }
+};
 const P = () => S.sessions[S.cur];
 const fixS = s => ({id:uid(), title:'Senza titolo', day:today(), fps:'25', reel:'', off:0, presets:PRESETS(), marks:[], open:null, last:null, upd:Date.now(), ...s});
 const preset = (s, id) => id == null ? {name:'Intervallo', color:'Sand'} : s.presets.find(p => p.id === id) || {name:'Marker', color:'Blue'}; // null = intervallo ancora senza tipo
@@ -738,6 +741,8 @@ function fromHub(openIt, create, demo) {
   if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
 }
 fromHub(same => { const s = Object.values(S.sessions).find(x => same(x.title)); if (s) { S.cur = s.id; save(); go('sess'); } return s; }, t => { go('home'); A.news(); $('#ns_t').value = t; }, t => { const s = example(); s.title = t; S.sessions[s.id] = s; S.cur = s.id; save(); go('sess'); });
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('marker', s => { const cur = S.cur; S = s?.sessions ? s : {sessions:{}}; S.cur = S.sessions[cur] ? cur : null; UNDO.length = 0; if ($('#dlg').open) $('#dlg').close(); go(document.body.dataset.screen); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: timecode avanti e indietro, export dell'esempio coerenti

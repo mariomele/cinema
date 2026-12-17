@@ -766,6 +766,8 @@ function fromHub(openIt, create, demo) {
   if (!openIt(same)) (demo && same('Esempio · I pomodori della nonna') ? demo : create)(t.trim(), same);
 }
 fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { const p = example(); p.title = t; const sp = spProjects().find(x => same(x.title)); if (sp) fillFrom(p, sp); S.projects[p.id] = p; open(p.id); });
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('budget', s => { const cur = S.cur; S = s?.projects ? s : {cur:null, projects:{}}; Object.values(S.projects).forEach(fixP); S.cur = S.projects[cur] ? cur : null; hist.length = 0; $('#undo').disabled = true; if ($('#dlg').open) $('#dlg').close(); go(document.body.dataset.screen); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check dei conti: 2×100×3 con oneri + 50 senza + 4×25 in post; oneri 20% → 120, imprevisti 10% di 870 → 87, totale 957

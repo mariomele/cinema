@@ -540,6 +540,8 @@ fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); 
   if (sp) { spTotals(p, sp); sp.days.forEach(day => { const x = spDay(sp, day); applySp(target(p, x.date), x); }); }
   if (ck) ck.days.forEach(cd => { if (ck.takes.some(k => k.dayId === cd.id)) { const x = ckDay(ck, cd.id); applyCk(target(p, x.date), x); } });
   S.projects[p.id] = p; open(p.id, 'giorni'); });
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('report', s => { const {cur, day} = S; S = s?.projects ? s : {projects:{}}; Object.values(S.projects).forEach(fixP); S.cur = S.projects[cur] ? cur : null; S.day = day; hist.length = 0; $('#undo').disabled = true; if ($('#dlg').open) $('#dlg').close(); go(document.body.dataset.screen); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: ottavi, numeri di scena, avanzamento sul ritmo del piano, lettura di Breakdown e di Supervisor

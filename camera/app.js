@@ -553,6 +553,8 @@ function fromHub(openIt, create, demo) {
 fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, (t, same) => { const cp = ciakProjects().find(x => same(x.title)), p = {id:uid(), title:t, prod:'Produzioni Immaginarie', dop:'', dit:'', fps:'25', days:[], upd:Date.now()};
   (cp?.days || []).forEach(cd => { const d = {id:uid(), date:cd.date, note:'', cams:[]}; p.days.push(d); importCiak(p, d, cp, cd.id); });
   S.projects[p.id] = fixP(p); open(p.id); });
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('camera', s => { const cur = S.cur; S = s?.projects ? s : {cur:null, projects:{}}; Object.values(S.projects).forEach(fixP); S.cur = S.projects[cur] ? cur : null; hist.length = 0; $('#undo').disabled = true; if ($('#dlg').open) $('#dlg').close(); go(document.body.dataset.screen); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // i self-check dell'import clip (sopra «stato») girano anche in node, dalla cartella camera/:

@@ -405,6 +405,8 @@ fromHub(same => { const p = Object.values(S.projects).find(x => same(x.title)); 
   p.scenes.find(s => s.num === '1')?.shots.push(sh('Totale', 28, 'Fisso', 'La cucina, la nonna al fornello.'), sh('Primo piano', 85, 'Fisso', 'La nonna assaggia il sugo.'));
   p.scenes.find(s => s.num === '3')?.shots.push(sh('Mezza figura', 50, 'Camera a mano', 'Tutti a tavola, il barattolo passa di mano.'));
   save(); render(); });
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('shotlist', s => { const cur = S.cur; S = s?.projects ? s : {cur:null, projects:{}}; Object.values(S.projects).forEach(fixP); S.cur = S.projects[cur] ? cur : null; hist.length = 0; $('#undo').disabled = true; if ($('#dlg').open) $('#dlg').close(); go(document.body.dataset.screen); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: numeri delle inquadrature, scene da Breakdown

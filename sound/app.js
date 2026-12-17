@@ -359,6 +359,8 @@ function fromHub(openIt, create, demo) {
   if (!openIt(same)) (demo && same(DEMO) ? demo : create)(t.trim(), same);
 }
 fromHub(same => { const p = S.projects.find(x => same(x.title)); if (p) open(p.id); return p; }, t => { go('home'); A.newp(); $('#np_t').value = t; }, makeDemo);
+// un'altra scheda ha scritto questi progetti, o qui è cambiato il titolo: vedi ../assets/progetti.js
+Progetti.sync('sound', s => { S = Array.isArray(s?.projects) ? s : {v:1, projects:[]}; S.projects = S.projects.filter(p => p && typeof p === 'object').map(fixP); hist.length = 0; $('#undo').disabled = true; if ($('#dlg').open) $('#dlg').close(); go(document.body.dataset.screen); }, () => P() && [P().id, P().title]);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // self-check: numerazione di roll, file e timecode; esempio coerente; import da Supervisor senza doppioni e senza MOS; righe del CSV
